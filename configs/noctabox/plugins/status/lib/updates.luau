@@ -45,6 +45,10 @@ local function split(line)
   return line, nil
 end
 
+local function card(key, children)
+  return ui.column({ key = key, fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, children)
+end
+
 local function listView()
   local rows = {}
   for _, s in ipairs(SOURCES) do
@@ -65,16 +69,12 @@ local function listView()
     table.insert(rows, ui.label({ text = "Nothing to update", color = "on_surface_variant" }))
   end
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 460 }, {
-    ui.row({ gap = 6, align = "center" }, {
+    card("head", { ui.row({ gap = 6, align = "center" }, {
       ui.label({ text = "Pending updates", fontSize = 14, flexGrow = 1 }),
       ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function() view = "main" render() end }),
-    }),
+    }) }),
     ui.scroll({ flexGrow = 1, gap = 6, key = "list" }, rows),
   }))
-end
-
-local function card(key, children)
-  return ui.column({ key = key, fill = "surface_variant", radius = 10, padding = 10, gap = 4, border = "primary", borderWidth = 1 }, children)
 end
 
 local INFO = {
@@ -93,10 +93,10 @@ local INFO = {
 
 local function infoView()
   local cards = {
-    ui.row({ gap = 6, align = "center" }, {
+    card("head", { ui.row({ gap = 6, align = "center" }, {
       ui.label({ text = "Update checker", fontSize = 14, flexGrow = 1 }),
       ui.button({ glyph = "arrow-left", variant = "outline", controlSize = "sm", tooltip = "Back", onClick = function() view = "main" render() end }),
-    }),
+    }) }),
   }
   local sections = { table.unpack(INFO) }
   table.insert(sections, { "Mirrors", { "Reflector: fastest https mirrors, written to /etc/pacman.d/mirrorlist." } })
@@ -211,7 +211,7 @@ render = function()
   if orphans > 0 then
     table.insert(updates, action("Remove orphans (" .. orphans .. ")", "trash", { "orphans" }))
   end
-  local items = { ui.column({ gap = 2 }, top), card("updates", updates) }
+  local items = { card("head", top), card("updates", updates) }
   table.insert(items, card("mirrors", { ui.label({ text = "Mirrors", fontSize = 14 }), action("Reflector", "world", { "mirrors" }) }))
   table.insert(items, card("check", { intervalRows(), ui.button({
     text = "Check now",
