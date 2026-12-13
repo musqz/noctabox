@@ -5,6 +5,7 @@ bar_width = 2
 bar_spacing = 1
 
 [color]
+; theme = 'none'
 foreground = '#7aa2f7'
 gradient = 1
 gradient_count = 3
