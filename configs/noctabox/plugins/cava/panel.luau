@@ -204,7 +204,12 @@ end
 local MAX_COLORS = 8
 
 local function gradientColors()
-  local n = math.max(2, math.min(MAX_COLORS, tonumber(cfg.gradient_count) or 3))
+  -- cava uses every active line, and its default config has no gradient_count.
+  local count = 0
+  while count < MAX_COLORS and cfg["gradient_color_" .. (count + 1)] do
+    count = count + 1
+  end
+  local n = count >= 2 and count or 3
   local out, last = {}, "#59cc33"
   for i = 1, n do
     last = color("gradient_color_" .. i) or last
@@ -231,7 +236,9 @@ local function writeGradient(colors)
   for i = #colors + 1, MAX_COLORS do
     table.insert(exprs, string.format("-e 's|^[ ]*(gradient_color_%d .*)|; \\1|'", i))
   end
-  local cmd = 'sed -i -E --follow-symlinks ' .. table.concat(exprs, " ") .. ' "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"; pkill -x -USR1 cava; true'
+  -- sed only rewrites existing lines: give every color one first.
+  local add = 'f="${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"; for i in $(seq 1 ' .. #colors .. '); do grep -qE "^[ ;]*gradient_color_$i " "$f" || sed -i --follow-symlinks "/^\\[color\\]/a ; gradient_color_$i =" "$f"; done; '
+  local cmd = add .. 'sed -i -E --follow-symlinks ' .. table.concat(exprs, " ") .. ' "$f"; pkill -x -USR1 cava; true'
   noctalia.runAsync({ "sh", "-c", cmd }, function()
     writing = false
     finishWrite()
@@ -323,7 +330,7 @@ local function setFollow(on)
     -- Back to the manual gradient: gradient_count must match the colors that are defined.
     cmd = 'sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|; theme = \'none\'|" ' .. cfgFile .. '; '
       .. 'n=$(grep -oE "^gradient_color_[1-8] " ' .. cfgFile .. ' | sort -u | wc -l); [ "$n" -ge 2 ] && sed -i -E --follow-symlinks "s|^[ ;]*gradient_count .*|gradient_count = $n|" ' .. cfgFile .. '; '
-      .. 'pkill -x -USR1 cava; true'
+      .. 'noctabox cavactl reload'
   end
   noctalia.runAsync({ "sh", "-c", cmd }, function(result)
     writing = false
@@ -407,7 +414,7 @@ end
 -- cavactl has no reverse command; write the key straight into the cava config like the gradient does.
 local function setReverse(value)
   armed = false
-  noctalia.runAsync({ "sh", "-c", 'sed -i -E --follow-symlinks "s|^[ ;]*reverse *=.*|reverse = ' .. value .. '|" "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"; pkill -x -USR1 cava; true' }, function()
+  noctalia.runAsync({ "sh", "-c", 'sed -i -E --follow-symlinks "s|^[ ;]*reverse *=.*|reverse = ' .. value .. '|" "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"; noctabox cavactl reload' }, function()
     finishWrite()
   end)
 end
