@@ -149,9 +149,16 @@ elif mode == "radio":
             continue
         name, url = row[0].strip(), row[1].strip()
         if url == "-":
-            cur = {"name": name, "tracks": []}
-            cats.append(cur)
-        elif cur is not None and re.match(r"^https?://", url):
+            # the same name again (the added "Stations" group) goes on in the first one
+            cur = next((c for c in cats if c["name"] == name), None)
+            if cur is None:
+                cur = {"name": name, "tracks": []}
+                cats.append(cur)
+        elif re.match(r"^https?://", url):
+            # PyRadio's own list has no groups
+            if cur is None:
+                cur = {"name": "Stations", "tracks": []}
+                cats.append(cur)
             cur["tracks"].append({"title": name, "url": url})
     for c in cats:
         c["playlist"] = [t["url"] for t in c["tracks"]]
