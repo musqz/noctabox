@@ -65,7 +65,7 @@
 ## This allows xdg-desktop-portal-wlr to function (e.g. for screen-recording).
 ## noctabox start sets it to "noctabox:labwc:wlroots"; "noctabox" selects the noctabox
 ## default applications. It is only included here for completeness. labwc will not
-## over-write an already set environment variable.
+## over-write an already set environment variable. A value of your own must keep noctabox.
 ##
 
 # XDG_CURRENT_DESKTOP=noctabox:labwc:wlroots
