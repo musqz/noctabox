@@ -1,0 +1,6 @@
+gmrun
+jumpapp-ng
+wlrctl
+wl-screenrec
+luciole-git
+pix
