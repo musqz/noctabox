@@ -25,7 +25,6 @@ pkgbase = noctabox
 	depends = geany
 	depends = libnotify
 	depends = ddcutil
-	depends = terminator
 	depends = foot
 	depends = pacman-contrib
 	depends = reflector

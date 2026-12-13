@@ -9,7 +9,6 @@ slurp
 yad
 libnotify
 ddcutil
-terminator
 foot
 geany
 gtk-layer-shell

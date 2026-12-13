@@ -7,7 +7,7 @@ source = "wallpaper"
 wallpaper_scheme = "m3-tonal-spot"
 
 [theme.templates]
-builtin_ids = ["btop", "gtk3", "gtk4", "qt", "luciole"]
+builtin_ids = ["btop", "gtk3", "gtk4", "qt", "luciole", "foot"]
 
 [theme.templates.user.pyradio]
 input_path = "~/.config/noctabox/noctalia/PyRadio/mbcolors.pyradio-theme"

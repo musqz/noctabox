@@ -7,7 +7,7 @@ arch=('any')
 url='https://github.com/musqz/noctabox'
 license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imagemagick' 'libheif' 'labwc' 'noctalia>=5.5' 'kanshi' 'wlr-randr' 'wlopm' 'wtype' 'grim' 'slurp' 'yad'
-         'geany' 'libnotify' 'ddcutil' 'terminator' 'foot' 'pacman-contrib' 'reflector' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
+         'geany' 'libnotify' 'ddcutil' 'foot' 'pacman-contrib' 'reflector' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
          'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
          'jumpapp-ng' 'wlrctl' 'labwc-menu-generator' 'brightnessctl' 'libpulse' 'xdg-utils' 'xorg-xwayland' 'ttf-dejavu' 'dconf' 'beautysolar-icon-theme')
 optdepends=('cava: audio visualizer (noctabox cava)'
@@ -57,6 +57,7 @@ package() {
   install -Dm644 "$root"/configs/file-manager/actions/* -t "$pkgdir/usr/share/file-manager/actions"
   install -Dm755 "$root"/configs/luciole/scripts/* -t "$pkgdir/usr/share/noctabox/luciole-scripts"
   install -Dm644 "$root"/lib/demo/postits/* -t "$pkgdir/usr/share/noctabox/postits-demo"
+  install -Dm644 "$root/configs/foot/foot.ini" -t "$pkgdir/usr/share/noctabox/foot"
   install -Dm644 "$root/configs/cava/config" -t "$pkgdir/usr/share/noctabox/cava"
   install -Dm644 "$root"/configs/pix/scripts.xml -t "$pkgdir/usr/share/noctabox/pix"
   install -Dm644 "$root/configs/viewer-mimeapps.list" -t "$pkgdir/usr/share/noctabox"

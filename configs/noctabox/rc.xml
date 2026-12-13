@@ -55,7 +55,7 @@
   <keyboard>
     <default />
     <!-- Use a different terminal emulator -->
-    <keybind key="W-Return"><action name="Execute" command="terminator" /></keybind>
+    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <!--
       Remove a previously defined keybind
       A shorter alternative is <keybind key="W-F4" />
@@ -125,7 +125,7 @@
     <keybind key="W-A-d"><action name="Execute" command="noctalia msg desktop-widgets-toggle"/></keybind>
 
     <!-- noctabox keys -->
-    <keybind key="W-t"><action name="Execute"><command>terminator</command></action></keybind>
+    <keybind key="W-t"><action name="Execute"><command>foot</command></action></keybind>
     <keybind key="W-x"><action name="Execute"><command>noctalia msg panel-toggle session</command></action></keybind>
     <keybind key="F1" name.action="Execute" command.action="jumpapp -m firefox"/>
     <keybind key="F2" name.action="Execute" command.action="jumpapp -m doublecmd"/>
@@ -154,7 +154,7 @@
     <keybind key="A-grave"><action name="Iconify"/></keybind>
     <keybind key="W-q"><action name="Close" /></keybind>
     <keybind key="W-b"><action name="ToggleDecorations"/></keybind>
-    <keybind key="W-h"><action name="Execute"><command>terminator -x btop</command></action></keybind>
+    <keybind key="W-h"><action name="Execute"><command>foot btop</command></action></keybind>
 
      <!-- TABDOCK -->
     <keybind key="C-W-F1">
@@ -203,7 +203,7 @@
     <keybind key="C-KP_3"><action name="Execute" command="jumpapp -m -c dev.noctalia.luciole luciole" /></keybind>
     <!-- Not in the default setup: remove the two marker lines around the binds below, then change the commands to your own apps. -->
     <!--
-    <keybind key="C-KP_4"><action name="Execute" command="jumpapp -m /usr/bin/terminator" /></keybind>
+    <keybind key="C-KP_4"><action name="Execute" command="jumpapp -m /usr/bin/foot" /></keybind>
     <keybind key="C-KP_5"><action name="Execute" command="jumpapp -m /usr/bin/flatpak run com.stremio.Stremio" /></keybind>
     <keybind key="C-KP_6"><action name="Execute" command="jumpapp -m /usr/bin/firefox" /></keybind>
     <keybind key="C-KP_7"><action name="Execute" command="jumpapp -m /usr/bin/obsidian" /></keybind>

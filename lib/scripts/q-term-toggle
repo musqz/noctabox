@@ -5,7 +5,7 @@ side=${1:-right}
 T=q-term-$side
 
 if ! wlrctl toplevel find title:"$T"; then
-    terminator -T "$T" &
+    foot -o locked-title=yes -T "$T" &
 elif wlrctl toplevel find title:"$T" state:minimized; then
     wlrctl toplevel focus title:"$T"
 elif wlrctl toplevel find title:"$T" state:focused; then

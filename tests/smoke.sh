@@ -9,7 +9,7 @@ while read -r p; do check "package $p" pacman -T "$p"; done < <(grep -hv '^\s*\(
 check "package noctabox" pacman -Qq noctabox
 
 for f in "$dir"/lib/scripts/*; do check "command ${f##*/}" test -x "/usr/lib/noctabox/${f##*/}"; done
-for c in noctabox labwc noctalia terminator jumpapp pactl gtk-launch fittsmon-wl skippy-wl tabdock; do check "command $c" command -v "$c"; done
+for c in noctabox labwc noctalia foot jumpapp pactl gtk-launch fittsmon-wl skippy-wl tabdock; do check "command $c" command -v "$c"; done
 
 for u in noctabox-updates.timer noctabox-updates.path noctabox-status-warn.timer; do check "unit $u" systemctl --user is-active "$u"; done
 
