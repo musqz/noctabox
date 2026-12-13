@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+cfg="$HOME/.config/mabox-noctalia-ce"
+mkdir -p "$HOME/.config"
+[[ -d $cfg ]] || cp -rn /etc/skel/.config/mabox-noctalia-ce "$HOME/.config/"
+cp -rn /usr/share/mabox-noctalia-ce/noctalia "$HOME/.config/"
+command -v mb-migrate >/dev/null && mb-migrate
+mkdir -p "$HOME/.icons" "$HOME/.local/share/mabox-noctalia-ce"
+[[ -e $HOME/.icons/mabox-logo.svg || -L $HOME/.icons/mabox-logo.svg ]] \
+    || ln -s "$HOME/.local/share/mabox-noctalia-ce/mabox-logo.svg" "$HOME/.icons/mabox-logo.svg"
+conf="$HOME/.config/qt6ct/qt6ct.conf"
+[[ -e $conf ]] || { mkdir -p "${conf%/*}"; printf '[Appearance]\ncolor_scheme_path=%s/.config/qt6ct/colors/noctalia.conf\ncustom_palette=true\nstyle=Fusion\n' "$HOME" > "$conf"; }
+export PATH="$HOME/bin:$PATH"
+export MB_UMBRIEL_CONFIG="$cfg/umbriel.toml"
+command -v start-umbriel >/dev/null || { echo "mabox-umbriel-ce: install umbriel-git" >&2; exit 1; }
+mb-umbriel-config "$MB_UMBRIEL_CONFIG" >/dev/null || [[ -f $MB_UMBRIEL_CONFIG ]] || exit 1
+exec start-umbriel -c "$MB_UMBRIEL_CONFIG"

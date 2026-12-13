@@ -1,0 +1,44 @@
+{
+  "settings": {
+    "font": {
+      "label": "Font name",
+      "description": "Font family of the widget, for example JetBrains Mono. Empty uses the shell font. Configs, Widgets has a font chooser."
+    },
+    "size": {
+      "label": "Text size",
+      "description": "Text size in percent. The global Text size of the shell does not change this widget."
+    },
+    "width": {
+      "label": "Width",
+      "description": "Width of the widget card in pixels."
+    },
+    "height": {
+      "label": "Height",
+      "description": "Room reserved for the card, so folding and media do not move it or change the text size. A taller card is cut off. 0 follows the card."
+    },
+    "radius": {
+      "label": "Corner radius",
+      "description": "Corner radius of the widget card in pixels. The background rectangle of the editor has its own radius."
+    },
+    "hide": {
+      "label": "Hidden parts",
+      "description": "Parts to leave out: system packages time processor threads gpu memory processes network diskio filesystem media custom. Configs, Widgets has a switch for each."
+    },
+    "disks": {
+      "label": "Disks for Disk I/O",
+      "description": "Empty shows the system disk, all shows every mounted disk."
+    },
+    "private": {
+      "label": "Private network info",
+      "description": "Show IP, MAC and DNS addresses and the Wi-Fi name. Leave off before sharing a screenshot."
+    },
+    "two_columns": {
+      "label": "Two columns",
+      "description": "Show the card in two columns, each as wide as Width."
+    },
+    "right": {
+      "label": "Second column",
+      "description": "Parts in the second column: info processor gpu memory processes network diskio filesystem media custom. Configs, Widgets has a switch for each."
+    }
+  }
+}

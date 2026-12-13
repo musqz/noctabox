@@ -1,0 +1,109 @@
+# key,group,basic,description  (key as written in rc.xml; basic=1 shows in the Basics view)
+W-k,Panels,1,Show this hotkey list
+W-A-h,Panels,0,Type a shell history line (/hist)
+W-A-e,Panels,0,Type an Espanso snippet (/es)
+W-space,Panels,1,Launcher
+W-s,Panels,1,Control center
+W-x,Panels,1,"Session menu (logout, reboot, shutdown)"
+"W-,",Panels,0,Noctalia settings
+W-n,Panels,1,Notes
+C-W-n,Panels,0,Notes as pinned window
+C-W-c,Panels,0,Configs as pinned window
+W-c,Panels,0,Colors panel
+W-A-s,Panels,0,Status panel
+W-A-w,Panels,0,Wallpaper folders
+W-A-r,Panels,0,Capture panel (screenshot, recording)
+W-A-v,Panels,0,Cava settings
+W-p,Panels,1,Places
+C-W-p,Panels,0,Places as pinned window
+A-F1,Panels,0,Sessions
+W-A-q,Panels,0,Equalizer
+W-A-d,Desktop,0,Show or hide the desktop widgets
+W-A-i,Panels,1,System info and report
+W-A-k,Panels,0,Fittsmon zone commands on each monitor
+W-A-y,Panels,0,Show or hide the post-its
+C-W-s,Panels,0,Status as pinned window
+W-=,Panels,0,Wallpaper picker
+W-m,Panels,0,Music panel
+C-S-2,Panels,0,Add a track to the music list
+W-slash,Apps,0,File search (fsearch)
+C-KP_7,Apps,0,Obsidian
+W-Return,Apps,0,Terminal (foot)
+W-t,Apps,1,Terminal
+W-h,Apps,0,System monitor (btop)
+W-e,Apps,1,Text editor
+W-f,Apps,1,File manager
+W-w,Apps,1,Web browser
+W-v,Apps,0,Volume control
+W-r,Apps,0,Internet radio
+W-o,Apps,0,Todo list
+W-i,Apps,0,Install apps
+A-F2,Apps,0,Run a command
+F1,Apps,0,Firefox: focus or start
+F2,Apps,0,Double Commander: focus or start
+C-A-v,Apps,0,Cava: show or hide
+F12,Apps,1,Drop-down terminal
+C-S-1,Media,0,Play a stream from the clipboard
+XF86AudioRaiseVolume,Media,0,Volume up
+XF86AudioLowerVolume,Media,0,Volume down
+XF86AudioMute,Media,0,Mute
+XF86AudioPlay,Media,0,Play / pause
+XF86AudioStop,Media,0,Stop
+XF86AudioNext,Media,0,Next track
+XF86AudioPrev,Media,0,Previous track
+XF86MonBrightnessUp,Media,0,Brightness up
+XF86MonBrightnessDown,Media,0,Brightness down
+W-q,Windows,1,Close window
+W-b,Windows,0,Toggle window decorations
+A-grave,Windows,0,Minimize window
+W-Tab,Windows,1,Window switcher: next
+W-S-Tab,Windows,0,Window switcher: previous
+A-Tab,Windows,0,Window switcher: next (labwc)
+A-S-Tab,Windows,0,Window switcher: previous (labwc)
+A-Space,Windows,0,Root menu
+W-A-1,Windows,0,Snap left
+W-A-2,Windows,0,Snap right
+W-A-3,Windows,0,Snap top left
+W-A-4,Windows,0,Snap top right
+W-A-5,Windows,0,Snap bottom left
+W-A-6,Windows,0,Snap bottom right
+W-A-7,Windows,0,Maximize
+W-A-8,Windows,0,Move window to the next monitor
+W-A-t,Windows,0,Tile the windows you pick (up to 4)
+A-2,Windows,0,Tile the last 2 windows used
+A-3,Windows,0,Tile the last 3 windows used
+A-4,Windows,0,Tile the last 4 windows used
+W-KP_7,Windows,0,Snap top left (press again: 1/3 then 2/3 width)
+W-KP_8,Windows,0,Snap top half (press again: 1/3 centred)
+W-KP_9,Windows,0,Snap top right (press again: 1/3 then 2/3 width)
+W-KP_4,Windows,0,Snap left (press again: 1/3 then 2/3 width)
+W-KP_5,Windows,0,Snap full (press again: 1/3 then 80% centred)
+W-KP_6,Windows,0,Snap right (press again: 1/3 then 2/3 width)
+W-KP_1,Windows,0,Snap bottom left (press again: 1/3 then 2/3 width)
+W-KP_2,Windows,0,Snap bottom half (press again: 1/3 centred)
+W-KP_3,Windows,0,Snap bottom right (press again: 1/3 then 2/3 width)
+W-1,Workspaces,1,Workspace 1 (again: back to the previous one)
+W-2,Workspaces,1,Workspace 2 (again: back to the previous one)
+W-3,Workspaces,0,Workspace 3 (again: back to the previous one)
+W-4,Workspaces,0,Workspace 4 (again: back to the previous one)
+W-S-1,Workspaces,0,Send window to the previous workspace
+W-S-2,Workspaces,0,Send window to the next workspace
+C-A-Right,Workspaces,0,Send window to the next workspace
+C-A-Left,Workspaces,0,Send window to the previous workspace
+C-A-a,Desktop,0,Random wallpaper
+W-A-a,Desktop,0,Wallpaper slideshow on/off
+W-l,Desktop,1,Lock screen
+W-S-c,Desktop,0,Caffeine: keep the screen awake
+S-C-r,Desktop,0,Reload the labwc config
+C-S-a,Capture,1,Screenshot of an area
+S-W-r,Capture,0,Start / stop screen recording
+W-S-x,Capture,0,Stop recording and interval screenshots
+C-Insert,Capture,0,Show the last screenshot
+C-KP_1,Jump,0,Waterfox: focus or start
+C-KP_2,Jump,0,Geany: focus or start
+C-KP_3,Jump,0,Luciole: focus or start
+C-KP_0,Jump,0,scrcpy: focus or start
+W-grave,Tabdock,0,Find a tab
+C-W-F1,Tabdock,0,Panel wider
+C-W-F2,Tabdock,0,Panel narrower
+S-C-p,Tabdock,0,Pin or unpin the panel

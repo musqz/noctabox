@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Umbriel CE
+Comment=Umbriel with the Mabox Noctalia CE setup
+Exec=mabox-umbriel-ce
+Type=Application
+DesktopNames=Umbriel

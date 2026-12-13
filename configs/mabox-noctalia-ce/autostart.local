@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Your own startup programs. Started by autostart; delete this file if unused.
+# The Autostart panel (root menu, /autostart) manages the lines in this format:
+#   (sleep 5 && command) &      starts after 5 seconds
+#   #(sleep 5 && command) &     switched off
+# Other lines are left as they are.
+
+# fittsmon-wl: use your output names from wlr-randr
+#(sleep 7 && fittsmon-wl --monitor HDMI-A-1 DP-1) &
+#(sleep 5 && tabdock) &
+#(sleep 30 && /usr/bin/vorta) &
+#(sleep 8 && /opt/piavpn/bin/pia-client) &

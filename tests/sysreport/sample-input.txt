@@ -1,0 +1,14 @@
+user alice.smith (Alice Smith) on host fakebox-7 home /home/alice.smith
+mail alice@example.org url https://bob:hunter2@git.example.org/x.git
+ip 192.168.1.23 and 10.0.0.5 fe80::1a2b:3c4d:5e6f:7788 2001:db8:0:0:0:0:0:1 keep 127.0.0.1 0.0.0.0 ::1
+mac AA:BB:CC:11:22:33 and 00-1a-2b-3c-4d-5e
+uuid 123e4567-e89b-12d3-a456-426614174000
+machine-id a41abfd4e0e04db69fe63d5abcd8c635
+Serial: SN12345678  S/N: ZX99
+monitor "Philips PHL 275E1 0x0000E286 (HDMI-A-2)"
+ssid: HomeNet-5G
+token Zm9vYmFyQmF6MTIzNDU2Nzg5MGFiY0RlZkdoSWpLbE1u
+keep X.org v: 1.21.1.24 v: 1.2.3.4 time 12:34:56 pkg 2.40.1.1-1
+
+unit polkit-agent-helper@0-12294-1082287.service ok
+[31mcolor[0m ansi

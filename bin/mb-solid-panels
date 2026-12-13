@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Solid panels on a transparent bar.
+#   mb-solid-panels on      remember the wish, apply it
+#   mb-solid-panels off     forget the wish, restore the placements
+#   mb-solid-panels sync    apply or restore for the bars that are on now
+# The Mabox panels read the wish file and draw a solid background. The Noctalia panels that can hang on the bar get a
+# floating placement (Launcher, Clipboard, Control Center, Wallpaper, Session) while a transparent bar is on and the wish is set; the old placements are kept in
+# solid-panels.applied and come back when the wish ends or no transparent bar is on.
+set -euo pipefail
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/mabox-noctalia-ce
+wish=$state/solid-panels
+applied=$state/solid-panels.applied
+keys=(launcher_placement clipboard_placement control_center_placement wallpaper_placement session_placement)
+
+# True when a bar that is on has a background opacity below 1.
+transparent() {
+    python3 - <<'PY'
+import os, sys, tomllib
+home = os.path.expanduser("~")
+conf = os.path.join(os.environ.get("XDG_CONFIG_HOME", home + "/.config"), "noctalia", "config.toml")
+sets = os.path.join(os.environ.get("XDG_STATE_HOME", home + "/.local/state"), "noctalia", "settings.toml")
+bars = {}
+for path in (conf, sets):
+    try:
+        with open(path, "rb") as f:
+            for name, b in tomllib.load(f).get("bar", {}).items():
+                if isinstance(b, dict):
+                    bars.setdefault(name, {}).update({k: v for k, v in b.items() if not isinstance(v, dict)})
+    except (OSError, tomllib.TOMLDecodeError):
+        pass
+
+
+def clear(b):
+    try:
+        return b.get("enabled", True) and float(b.get("background_opacity", 1.0)) < 1
+    except (TypeError, ValueError):
+        return False
+
+
+sys.exit(0 if any(clear(b) for b in bars.values()) else 1)
+PY
+}
+
+fail=0
+
+# A failing noctalia call must not stop the others: the panels would stay half switched.
+set_placement() {
+    noctalia msg config-set "shell.panel.$1" "\"$2\"" >/dev/null 2>&1 || fail=1
+}
+
+# The old placements go into a temporary file that is moved into place after the loop.
+apply() {
+    [[ -f $applied ]] && return
+    mkdir -p "$state"
+    local k old tmp=$applied.new
+    : > "$tmp"
+    for k in "${keys[@]}"; do
+        old=$(noctalia msg config-get "shell.panel.$k" 2>/dev/null | tr -d "'\"" || true)
+        echo "$k=$old" >> "$tmp"
+        set_placement "$k" floating
+    done
+    mv -f "$tmp" "$applied"
+}
+
+restore() {
+    [[ -f $applied ]] || return 0
+    local k old
+    for k in "${keys[@]}"; do
+        old=$(sed -n "s/^$k=//p" "$applied")
+        set_placement "$k" "${old:-attached}"
+    done
+    rm -f "$applied"
+}
+
+# An earlier version kept the saved placements in the wish file itself.
+if [[ -s $wish && ! -f $applied ]] && grep -q '_placement=' "$wish"; then
+    cp "$wish" "$applied"
+    echo on > "$wish"
+fi
+
+case ${1:-} in
+    on)   mkdir -p "$state"; echo on > "$wish" ;;
+    off)  rm -f "$wish" ;;
+    sync) ;;
+    *)    echo "usage: ${0##*/} on|off|sync" >&2; exit 2 ;;
+esac
+
+# The Configs card shows while a transparent bar is on: the marker tells it without reading the bars again.
+mkdir -p "$state"
+if transparent; then
+    : > "$state/solid-panels.transparent"
+    if [[ -f $wish ]]; then apply; else restore; fi
+else
+    rm -f "$state/solid-panels.transparent"
+    restore
+fi
+exit $fail

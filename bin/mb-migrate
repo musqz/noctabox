@@ -1,0 +1,641 @@
+#!/usr/bin/env bash
+# One-time fixes for config files that were copied from an older release.
+# Add a migrate_N function per change; the last applied N is kept in the state dir.
+set -euo pipefail
+
+state_home=${XDG_STATE_HOME:-$HOME/.local/state}
+stamp=$state_home/mabox-noctalia-ce/config-version
+files=("${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/config.toml" "$state_home/noctalia/settings.toml")
+
+# Exact-string replace: a value the user changed no longer matches and stays.
+replace() {
+    local f c
+    for f in "${files[@]}"; do
+        [[ -f $f ]] || continue
+        c=$(<"$f")
+        printf '%s\n' "${c//"$1"/"$2"}" > "$f"
+    done
+}
+
+migrate_1() { replace 'exec mb-updates-ce menu' 'exec noctalia msg panel-toggle mabox/status:updates'; }
+migrate_2() {
+    local f=${files[0]}
+    [[ -f $f ]] || return 0
+    grep -q '^\[theme\.templates\.user\.mabox-logo\]' "$f" && return 0
+    cat >> "$f" <<'TOML'
+
+[theme.templates.user.mabox-logo]
+input_path = "~/.config/noctalia/templates/mabox-logo.svg"
+output_path = "~/.local/share/mabox-noctalia-ce/mabox-logo.svg"
+TOML
+}
+
+# Add the cava keybind and window rule; an existing one is the user's and stays.
+migrate_3() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && ! grep -q cava-transparent "$f" || return 0
+    grep -q "</keyboard>" "$f" && grep -q "</windowRules>" "$f" || return 0
+    sed -i 's#</keyboard>#    <keybind key="C-A-v" name.action="Execute" command.action="jumpapp -m -c cava-transparent mb-cava"/>\n  </keyboard>#' "$f"
+    sed -i 's#</windowRules>#    <windowRule identifier="cava-transparent">\n      <action name="SetDecorations" decorations="none"/>\n      <action name="AutoPlace" policy="center"/>\n      <action name="MoveToEdge" direction="down" snapWindows="no"/>\n    </windowRule>\n  </windowRules>#' "$f"
+}
+
+# Cava follows the wallpaper colors through a Noctalia template (mb-cava-theme is its hook); add the config block once the template is in place.
+migrate_4() {
+    local f=${files[0]}
+    local tpl=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/templates/cava-palette
+    [[ -f $f && -e $tpl ]] || return 0
+    grep -q '^\[theme\.templates\.user\.cava\]' "$f" && return 0
+    cat >> "$f" <<'TOML'
+
+[theme.templates.user.cava]
+input_path = "~/.config/noctalia/templates/cava-palette"
+output_path = "~/.cache/mabox-noctalia-ce/cava-palette"
+post_hook = "mb-cava-theme"
+TOML
+}
+
+# Window rules for the cava layer (always on top, always below); an existing file with them is left alone.
+migrate_5() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && ! grep -q cavatransparent-top "$f" || return 0
+    grep -q "</windowRules>" "$f" && grep -q 'identifier="cava-transparent"' "$f" || return 0
+    sed -i 's#</windowRules>#    <windowRule title="cavatransparent-top">\n      <action name="ToggleAlwaysOnTop"/>\n    </windowRule>\n    <windowRule title="cavatransparent-below">\n      <action name="ToggleAlwaysOnBottom"/>\n    </windowRule>\n  </windowRules>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# New Mabox plugins are enabled once by mb-plugins-enable, which the autostart runs after the plugin source is added.
+migrate_6() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/autostart
+    [[ -f $f ]] && ! grep -q mb-plugins-enable "$f" || return 0
+    grep -q "plugins source add mabox path" "$f" || return 0
+    sed -i '/plugins source add mabox path/a command -v mb-plugins-enable >/dev/null \&\& (sleep 6 \&\& mb-plugins-enable) >/dev/null 2>\&1 \&' "$f"
+}
+
+# W-A-v opens the Cava panel; a key the user already bound stays as it is.
+migrate_7() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && ! grep -q 'key="W-A-v"' "$f" || return 0
+    grep -q "</keyboard>" "$f" || return 0
+    sed -i 's#</keyboard>#    <keybind key="W-A-v" name.action="Execute" command.action="noctalia msg panel-open mabox/cava:main"/>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The Cava follow-colors choice needs the secondary color in the palette template.
+migrate_8() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/templates/cava-palette
+    [[ -f $f ]] && ! grep -q secondary "$f" || return 0
+    sed -i '/tertiary/i {{ colors.secondary.default.hex }}' "$f"
+}
+
+# W-c opens the Colors panel, C-W-c the pinned Colors window; a key the user already bound stays as it is.
+migrate_9() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="W-c"' "$f" || sed -i 's#</keyboard>#    <keybind key="W-c"><action name="Execute" command="noctalia msg panel-toggle mabox/colors:picker"/></keybind>\n  </keyboard>#' "$f"
+    grep -q 'key="C-W-c"' "$f" || sed -i 's#</keyboard>#    <keybind key="C-W-c"><action name="Execute" command="mb-pinned colors"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The Equalizer panel needs eq.conf in the user's pipewire config; it loads at the next PipeWire start.
+migrate_10() {
+    local src=/usr/share/mabox-noctalia-ce/pipewire/eq.conf dst=${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/eq.conf
+    [[ -f $src && ! -e $dst ]] || return 0
+    install -Dm644 "$src" "$dst"
+}
+
+# W-A-q opens the Equalizer panel; a key the user already bound stays as it is.
+migrate_11() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && ! grep -q 'key="W-A-q"' "$f" && grep -q "</keyboard>" "$f" || return 0
+    sed -i 's#</keyboard>#    <keybind key="W-A-q"><action name="Execute" command="noctalia msg panel-toggle mabox/equalizer:main"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# calamares_polkit passes DISPLAY to root; a terminal started by a GTK launcher has DISPLAY=wayland-0 and Calamares aborts.
+migrate_12() {
+    local src=/usr/share/applications/calamares.desktop dst=${XDG_DATA_HOME:-$HOME/.local/share}/applications/calamares.desktop
+    [[ -f $src && ! -e $dst ]] || return 0
+    mkdir -p "${dst%/*}"
+    sed 's#^Exec=/usr/bin/calamares_polkit.*#Exec=sudo -E env DISPLAY= /usr/bin/calamares#' "$src" > "$dst.tmp"
+    mv "$dst.tmp" "$dst"
+}
+
+# W-p opens the Places panel; a key the user already bound stays as it is.
+migrate_13() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && ! grep -q 'key="W-p"' "$f" && grep -q "</keyboard>" "$f" || return 0
+    sed -i 's#</keyboard>#    <keybind key="W-p"><action name="Execute" command="noctalia msg panel-toggle mabox/places:main"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Pinned windows move to C-W-<letter>: configs C-W-c, notes C-W-n, places C-W-p, status C-W-s. Colors keeps only W-c.
+# A key is moved only while it still has the old default command; a key the user already bound stays as it is.
+migrate_14() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="W-A-c">.*mb-pinned configs' "$f" &&
+        sed -i '/key="C-W-c">.*mb-pinned colors/d' "$f"
+    local old new name
+    for pair in W-A-c:C-W-c:configs W-A-n:C-W-n:notes W-S-s:C-W-s:status; do
+        IFS=: read -r old new name <<< "$pair"
+        grep -q "key=\"$new\"" "$f" || sed -i -E "s#key=\"$old\"(>.*mb-pinned $name)#key=\"$new\"\1#" "$f"
+    done
+    grep -q 'key="C-W-p"' "$f" || sed -i 's#</keyboard>#    <keybind key="C-W-p"><action name="Execute" command="mb-pinned places"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# W-y opens the Todo panel; a key the user already bound stays as it is.
+migrate_15() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="W-y"' "$f" || sed -i 's#</keyboard>#    <keybind key="W-y"><action name="Execute" command="noctalia msg panel-toggle mabox/todo:main"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Square and 3D logo templates for mb-logo.
+migrate_16() {
+    local f=${files[0]} n
+    [[ -f $f ]] || return 0
+    for n in square 3d; do
+        grep -q "^\[theme\.templates\.user\.mabox-logo-$n\]" "$f" && continue
+        printf '\n[theme.templates.user.mabox-logo-%s]\ninput_path = "~/.config/noctalia/templates/mabox-logo-%s.svg"\noutput_path = "~/.local/share/mabox-noctalia-ce/mabox-logo-%s.svg"\n' "$n" "$n" "$n" >> "$f"
+    done
+}
+
+# CE logo template for mb-logo.
+migrate_17() {
+    local f=${files[0]}
+    local tpl=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/templates/mabox-logo-ce.svg
+    [[ -f $f && -e $tpl ]] || return 0
+    grep -q '^\[theme\.templates\.user\.mabox-logo-ce\]' "$f" && return 0
+    printf '\n[theme.templates.user.mabox-logo-ce]\ninput_path = "~/.config/noctalia/templates/mabox-logo-ce.svg"\noutput_path = "~/.local/share/mabox-noctalia-ce/mabox-logo-ce.svg"\n' >> "$f"
+}
+
+# W-A-a toggles the wallpaper slideshow; a key the user already bound stays as it is.
+migrate_18() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="W-A-a"' "$f" || sed -i 's#</keyboard>#    <keybind key="W-A-a"><action name="Execute" command="mb-slideshow"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Right-click on the wallpaper widget opens the wallpaper folders panel; a file that already has the actions block stays.
+migrate_19() {
+    local f
+    for f in "${files[@]}"; do
+        [[ -f $f ]] || continue
+        grep -q '^[[:space:]]*\[widget\.wallpaper\]' "$f" || continue
+        grep -q '^[[:space:]]*\[widget\.wallpaper\.actions\]' "$f" && continue
+        printf '\n[widget.wallpaper.actions]\nright = "exec noctalia msg panel-open mabox/wallpaper-dirs:dirs"\n' >> "$f"
+    done
+}
+
+# The logo templates refresh the bar launcher image after every colour change.
+migrate_20() {
+    local f=${files[0]}
+    [[ -f $f ]] && ! grep -q 'mb-logo-refresh' "$f" || return 0
+    sed -i -E 's#^(output_path = "~/\.local/share/mabox-noctalia-ce/mabox-logo[^"]*\.svg")$#\1\npost_hook = "mb-logo-refresh"#' "$f"
+}
+
+# Two quake terminals side by side; a q-term rule the user resized keeps its size.
+migrate_21() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q '</windowRules>' "$f" && grep -q "</keyboard>" "$f" || return 0
+    sed -zEi 's#(<windowRule title="q-term">\s*<action name="SetDecorations" decorations="none"/>\s*)<action name="ResizeTo" width="2545" height="700"/>(\s*)<action name="MoveTo" x="10" y="45"/>#\1<action name="ResizeTo" width="1265" height="690"/>\2<action name="MoveTo" x="1285" y="60"/>#' "$f"
+    sed -i 's#<windowRule title="q-term">#<windowRule title="q-term-right">#' "$f"
+    grep -q 'title="q-term-left"' "$f" || sed -i 's#</windowRules>#    <windowRule title="q-term-left">\n      <action name="SetDecorations" decorations="none"/>\n      <action name="ResizeTo" width="1265" height="690"/>\n      <action name="MoveTo" x="10" y="60"/>\n    </windowRule>\n  </windowRules>#' "$f"
+    grep -q 'key="C-grave"' "$f" || sed -i 's#</keyboard>#    <keybind key="C-grave"><action name="Execute" command="q-term-toggle left"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# F20 hides the pointer (mb-hide-cursor, switched on in the Configs panel).
+migrate_22() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    local a=${f%/*}/autostart
+    [[ -f $a ]] && ! grep -q 'mb-hide-cursor' "$a" && { [[ -z $(tail -c1 "$a") ]] || echo >> "$a"; } && echo 'command -v mb-hide-cursor >/dev/null && mb-hide-cursor &' >> "$a"
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="F20"' "$f" || sed -i 's#</keyboard>#    <keybind key="F20"><action name="HideCursor"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# S-W-a opens the AI agents panel.
+migrate_23() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="S-W-a"' "$f" || sed -i 's#</keyboard>#    <keybind key="S-W-a"><action name="Execute" command="noctalia msg panel-toggle mabox/agents:main"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# eq.conf gets a 40 Hz high-pass and Q 1.4 on the bands; the user's startup gains are carried over (mb-eq save adds the headroom).
+migrate_24() {
+    local src=/usr/share/mabox-noctalia-ce/pipewire/eq.conf dst=${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/eq.conf
+    command -v mb-eq >/dev/null && [[ -f $src && -f $dst ]] && grep -q 'name = hpf' "$src" && ! grep -q 'name = hpf' "$dst" || return 0
+    local gains n
+    gains=$(for n in preamp eq1 eq2 eq3 eq4 eq5 eq6 eq7 eq8 eq9 eq10; do sed -n -E "s/.*name = $n .*\"Gain\" = (-?[0-9.]+).*/\1/p" "$dst"; done)
+    cp -f "$dst" "$dst.old"
+    install -Dm644 "$src" "$dst"
+    [[ $(wc -w <<<"$gains") == 11 ]] && mb-eq save $gains
+}
+
+# W-i and a right-click on the launcher button open the app installer panel.
+migrate_25() {
+    local c
+    for c in "${files[@]}"; do
+        [[ -f $c ]] || continue
+        grep -q '^[[:space:]]*\[widget\.launcher\]' "$c" || continue
+        grep -q '^[[:space:]]*\[widget\.launcher\.actions\]' "$c" && continue
+        printf '\n[widget.launcher.actions]\nright = "exec noctalia msg panel-toggle mabox/install:main"\n' >> "$c"
+    done
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="W-i"' "$f" || sed -i 's#</keyboard>#    <keybind key="W-i"><action name="Execute" command="noctalia msg panel-toggle mabox/install:main"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# W-m opens the music panel instead of the /music launcher.
+migrate_26() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
+    [[ -f $m ]] && sed -i 's#command="noctalia msg panel-open launcher /music"#command="noctalia msg panel-toggle mabox/music:player"#' "$m"
+    [[ -f $f ]] && grep -q 'key="W-m"><action name="Execute"><command>noctalia msg panel-open launcher /music</command>' "$f" || return 0
+    sed -i 's#\(key="W-m"><action name="Execute"><command>\)noctalia msg panel-open launcher /music#\1noctalia msg panel-toggle mabox/music:player#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The Autostart panel: default entries can be switched off through autostart.skip, and the menu opens the panel.
+migrate_27() {
+    local d=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce n
+    local a=$d/autostart m=$d/menu.xml
+    if [[ -f $a ]] && ! grep -q '^on() {' "$a"; then
+        sed -i '1i # Entries listed in autostart.skip (one name per line, set in the Autostart panel) do not start.\non() { ! grep -qx "$1" ~/.config/mabox-noctalia-ce/autostart.skip 2>/dev/null; }\n' "$a"
+        if grep -q '^on() {' "$a"; then
+            for n in skippy-wl kanshi mb-updates-ce mb-status-warn mb-hide-cursor; do
+                sed -i "s#^command -v $n >/dev/null#on $n \&\& &#" "$a"
+            done
+            sed -i 's#^(sleep 3 && \[ "\$(cat /sys/class/leds#on numlock \&\& &#' "$a"
+        fi
+    fi
+    if [[ -f $m ]] && grep -q 'xdg-open ~/.config/mabox-noctalia-ce/autostart"' "$m"; then
+        sed -i 's#<item label="Edit autostart"#<item label="Autostart"#; s#command="xdg-open ~/.config/mabox-noctalia-ce/autostart"#command="noctalia msg panel-toggle mabox/autostart:main"#' "$m"
+        labwc --reconfigure >/dev/null 2>&1 || true
+    fi
+}
+
+# Calamares needs the wayland session variables: sudo -E keeps them, the empty DISPLAY makes Qt use wayland (as in manjaro-sway).
+migrate_28() {
+    local dst=${XDG_DATA_HOME:-$HOME/.local/share}/applications/calamares.desktop
+    [[ -f $dst ]] && grep -q '^Exec=env DISPLAY=:0 /usr/bin/calamares_polkit' "$dst" || return 0
+    sed 's#^Exec=env DISPLAY=:0 /usr/bin/calamares_polkit.*#Exec=sudo -E env DISPLAY= /usr/bin/calamares#' "$dst" > "$dst.tmp" && mv "$dst.tmp" "$dst"
+}
+
+# W-A-y shows the post-its; a key the user already bound stays as it is.
+migrate_29() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    grep -q 'key="W-A-y"' "$f" || sed -i 's#</keyboard>#    <keybind key="W-A-y"><action name="Execute" command="mb-postits --front"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# renCal opens calendar files and the Noctalia calendar panel; a choice the user made stays.
+migrate_30() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list
+    grep -qs '^text/calendar=' "$f" && return 0
+    [[ -f /usr/share/applications/renCal.desktop || -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/renCal.desktop ]] || return 0
+    xdg-mime default renCal.desktop text/calendar || true
+}
+
+# pcmanfm-qt opens folders as tabs in the running window; run once, a later choice stays.
+migrate_31() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm-qt/default/settings.conf
+    if [[ ! -f $f ]]; then
+        mkdir -p "${f%/*}"
+        printf '[Behavior]\nSingleWindowMode=true\n' > "$f"
+    elif grep -q '^SingleWindowMode=' "$f"; then
+        sed -i 's/^SingleWindowMode=.*/SingleWindowMode=true/' "$f"
+    elif grep -q '^\[Behavior\]' "$f"; then
+        sed -i 's/^\[Behavior\][[:space:]]*$/[Behavior]\nSingleWindowMode=true/' "$f"
+    else
+        printf '\n[Behavior]\nSingleWindowMode=true\n' >> "$f"
+    fi
+}
+
+# Luciole follows the Noctalia colors through the template its package ships; add the block once, when Luciole is installed.
+migrate_32() {
+    local f=${files[0]}
+    [[ -f $f && -f /usr/share/luciole/templates/colors.toml ]] || return 0
+    grep -q '^\[theme\.templates\.user\.luciole\]' "$f" && return 0
+    cat >> "$f" <<'TOML'
+
+[theme.templates.user.luciole]
+input_path = "/usr/share/luciole/templates/colors.toml"
+output_path = "~/.config/luciole/colors.toml"
+TOML
+}
+
+# Luciole custom actions: the shipped scripts are linked into its scripts folder (root-owned targets are accepted); a script of the same name stays.
+migrate_33() {
+    local src=/usr/share/mabox-noctalia-ce/luciole-scripts
+    local dst=${XDG_DATA_HOME:-$HOME/.local/share}/luciole/scripts s
+    [[ -d $src ]] && command -v luciole >/dev/null || return 0
+    mkdir -p "$dst"
+    for s in "$src"/*; do
+        [[ -e $dst/${s##*/} || -L $dst/${s##*/} ]] || ln -s "$s" "$dst/${s##*/}"
+    done
+}
+
+# Sessions: mb-session reaches a workspace through the W-A-C-F1..6 binds; four workspaces at least. Keys the user bound stay.
+migrate_34() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml n
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    for n in 1 2 3 4 5 6; do
+        grep -q "key=\"W-A-C-F$n\"" "$f" || sed -i "s#</keyboard>#    <keybind key=\"W-A-C-F$n\"><action name=\"GoToDesktop\" to=\"$n\"/></keybind>\n  </keyboard>#" "$f"
+    done
+    sed -i 's#<desktops number="[123]" */\?>#<desktops number="4" />#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# A-F1 opens the Sessions panel and autostart can open it at login (off until switched on); a key the user already bound stays.
+migrate_35() {
+    local a=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/autostart
+    if [[ -f $a ]] && grep -q '^on() {' "$a" && ! grep -q 'mb-session login-run' "$a"; then
+        sed -i '/^command -v mb-plugins-enable/a on session \&\& command -v mb-session >/dev/null \&\& (sleep 8 \&\& mb-session login-run) >/dev/null 2>\&1 \&' "$a"
+    fi
+    local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
+    if [[ -f $m ]] && ! grep -q 'mb-session menu' "$m" && grep -q 'id="apps-menu"' "$m"; then
+        sed -i 's#^\( *\)<menu id="apps-menu"#\1<menu id="sessions-menu" label="Sessions" icon="preferences-system-windows" execute="mb-session menu" />\n&#' "$m"
+    fi
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && ! grep -q 'key="A-F1"' "$f" && grep -q "</keyboard>" "$f" || return 0
+    sed -i 's#</keyboard>#    <keybind key="A-F1"><action name="Execute" command="noctalia msg panel-toggle mabox/places:sessions"/></keybind>\n  </keyboard>#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The Sessions panel at login is the Autostart entry "session", off by default (autostart.skip); a login switched on before stays on.
+migrate_36() {
+    local d=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce
+    local st=${XDG_STATE_HOME:-$HOME/.local/state}/mabox-noctalia-ce/session-login
+    if [[ -f $st ]]; then
+        rm -f "$st"
+        [[ -f $d/autostart.skip ]] && sed -i '/^session[[:space:]]*$/d' "$d/autostart.skip"
+    elif ! grep -qx session "$d/autostart.skip" 2>/dev/null; then
+        mkdir -p "$d"
+        [[ -s $d/autostart.skip && -n $(tail -c1 "$d/autostart.skip") ]] && echo >> "$d/autostart.skip"
+        echo session >> "$d/autostart.skip"
+    fi
+    return 0
+}
+
+# The root menu opens the Bars panel.
+migrate_37() {
+    local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
+    [[ -f $m ]] && ! grep -q 'mabox/bars:main' "$m" && grep -q 'panel-toggle mabox/autostart:main' "$m" || return 0
+    sed -i '/panel-toggle mabox\/autostart:main/,/<\/item>/{/<\/item>/s#$#\n    <item label="Bars" icon="preferences-desktop">\n      <action name="Execute" command="noctalia msg panel-toggle mabox/bars:main" />\n    </item>#}' "$m"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The root menu loses the Wallpaper entry (Wallpaper folders and the slideshow stay).
+migrate_38() {
+    local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
+    [[ -f $m ]] && grep -q 'command="noctalia msg panel-toggle wallpaper"' "$m" || return 0
+    sed -i '/<item label="Wallpaper" /,/<\/item>/d' "$m"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The Bars entry is the first entry of the config block, before Config files.
+migrate_39() {
+    local m=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/menu.xml
+    [[ -f $m ]] && grep -q 'mabox/bars:main' "$m" && grep -q 'label="Config files" ' "$m" || return 0
+    python3 - "$m" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+item = re.compile(r'[ \t]*<item label="Bars"[^>]*>\s*<action name="Execute" command="noctalia msg panel-toggle mabox/bars:main" />\s*</item>\n')
+cfg = re.compile(r'[ \t]*<item label="Config files" ')
+m = item.search(s)
+cm = cfg.search(s)
+if m and cm and not s[:cm.start()].rstrip().endswith(m.group(0).strip()):
+    block = m.group(0)
+    s = item.sub('', s, count=1)
+    cm = cfg.search(s)
+    s = s[:cm.start()] + block + s[cm.start():]
+    open(p, 'w').write(s)
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Sessions is its own plugin (mabox/sessions), no longer a panel of Places.
+migrate_40() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q 'mabox/places:sessions' "$f" || return 0
+    sed -i 's#mabox/places:sessions#mabox/sessions:main#' "$f"
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# The Luciole scripts of the converter (mb-convert presets) are linked once more; scripts you already have stay.
+migrate_41() {
+    migrate_33
+}
+
+# Noctalia ships the Luciole colour template itself (builtin id "luciole"); the user block pointed at a file Luciole no longer installs.
+migrate_42() {
+    local f
+    for f in "${files[@]}"; do
+        [[ -f $f ]] || continue
+        python3 - "$f" <<'PY' || true
+import re, sys, tomllib
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+n = re.sub(r'^\[theme\.templates\.user\.luciole\]\n(?:(?!\[)[^\n]*\n?)*', lambda m: '' if '/usr/share/luciole/templates' in m.group(0) else m.group(0), s, flags=re.M)
+m = re.search(r'^builtin_ids\s*=\s*\[(.*?)\]', n, re.M | re.S)
+if m and '"luciole"' not in m.group(1) and "'luciole'" not in m.group(1):
+    inner = m.group(1).rstrip()
+    add = ' "luciole"' if inner == '' or inner.endswith(',') else ', "luciole"'
+    n = n[:m.start(1)] + inner + add + n[m.end(1):]
+if n != s:
+    tomllib.loads(n)
+    open(p, 'w', encoding='utf-8').write(n)
+PY
+    done
+}
+
+# The launcher floats: attached to a transparent bar it was transparent too. A placement saved in settings.toml wins over this default.
+migrate_43() {
+    local f=${files[0]}
+    [[ -f $f ]] || return 0
+    python3 - "$f" <<'PY' || true
+import re, sys, tomllib
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+try:
+    panel = tomllib.loads(s).get("shell", {}).get("panel")
+except tomllib.TOMLDecodeError:
+    sys.exit(0)
+if panel is None:
+    n = s.rstrip("\n") + '\n\n[shell.panel]\nlauncher_placement = "floating"\n'
+elif "launcher_placement" in panel:
+    sys.exit(0)
+else:
+    n = re.sub(r'^(\[shell\.panel\][ \t]*(?:#.*)?\n)', r'\1launcher_placement = "floating"\n', s, count=1, flags=re.M)
+try:
+    tomllib.loads(n)
+except tomllib.TOMLDecodeError:
+    sys.exit(0)
+if n != s:
+    open(p, "w", encoding="utf-8").write(n)
+PY
+}
+
+# gThumb is the image viewer: the screenshot key (C-Insert) opens it, with xdg-open as the fallback.
+migrate_44() {
+    local c=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce
+    python3 - "$c/rc.xml" <<'PY'
+import sys
+try:
+    s = open(sys.argv[1], encoding="utf-8").read()
+    old = """bash -c 'viewnior "$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1)"'"""
+    new = """bash -c 'f=$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); gthumb "$f" 2&gt;/dev/null || xdg-open "$f"'"""
+    if old in s:
+        open(sys.argv[1], "w", encoding="utf-8").write(s.replace(old, new, 1))
+except FileNotFoundError:
+    pass
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# gThumb (replaced by Pix in migrate_48): Tools > Scripts > Set as wallpaper (mb-wallpaper-image). An existing scripts.xml keeps its scripts.
+migrate_45() {
+    local src=${MB_SHARE:-/usr/share/mabox-noctalia-ce}/gthumb/scripts.xml
+    local dst=${XDG_CONFIG_HOME:-$HOME/.config}/gthumb/scripts.xml
+    [[ -f $src ]] || return 0
+    python3 - "$src" "$dst" <<'PY' || echo "mb-migrate: the gThumb wallpaper script was not added" >&2
+import os, shutil, sys
+import xml.etree.ElementTree as ET
+src, dst = sys.argv[1:3]
+if not os.path.exists(dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy(src, dst)
+    sys.exit(0)
+try:
+    tree = ET.parse(dst)
+except ET.ParseError:
+    sys.exit(0)
+root = tree.getroot()
+if any("mb-wallpaper-image" in s.get("command", "") for s in root.iter("script")):
+    sys.exit(0)
+root.append(ET.parse(src).getroot().find("script"))
+ET.indent(tree)
+tree.write(dst, encoding="UTF-8", xml_declaration=True)
+PY
+}
+
+# gThumb: Scripts > Set this dir as wallpaper dir (mb-wallpaper-dir). Same rules as migrate_45.
+migrate_46() {
+    local src=${MB_SHARE:-/usr/share/mabox-noctalia-ce}/gthumb/scripts.xml
+    local dst=${XDG_CONFIG_HOME:-$HOME/.config}/gthumb/scripts.xml
+    [[ -f $src && -f $dst ]] || return 0
+    python3 - "$src" "$dst" <<'PY' || echo "mb-migrate: the gThumb wallpaper dir script was not added" >&2
+import sys
+import xml.etree.ElementTree as ET
+src, dst = sys.argv[1:3]
+try:
+    tree = ET.parse(dst)
+except ET.ParseError:
+    sys.exit(0)
+root = tree.getroot()
+if any("mb-wallpaper-dir" in s.get("command", "") for s in root.iter("script")):
+    sys.exit(0)
+for s in ET.parse(src).getroot().iter("script"):
+    if "mb-wallpaper-dir" in s.get("command", ""):
+        root.append(s)
+ET.indent(tree)
+tree.write(dst, encoding="UTF-8", xml_declaration=True)
+PY
+}
+
+# W-1..W-4 go to workspace N, a second press goes back. Only the shipped W-1/W-2 prev/next binds are replaced.
+migrate_47() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml
+    [[ -f $f ]] && grep -q 'workspace-switch prev' "$f" || return 0
+    python3 - "$f" <<'PY' || echo "mb-migrate: the workspace keys were not changed" >&2
+import re
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = re.compile(r'( *)<keybind key="W-2"><action name="Execute" command="noctalia msg workspace-switch next"/></keybind>\n'
+                 r' *<keybind key="W-1"><action name="Execute" command="noctalia msg workspace-switch prev"/></keybind>\n')
+m = old.search(s)
+if not m:
+    sys.exit(0)
+new = "".join(f'{m.group(1)}<keybind key="W-{i}"><action name="GoToDesktop" to="{i}" toggle="yes"/></keybind>\n'
+              for i in range(1, 5) if i < 3 or f'key="W-{i}"' not in s)
+open(p, "w").write(s[:m.start()] + new + s[m.end():])
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Pix replaces gThumb; the screenshot key follows the default image app: post-it viewer setting, and the two wallpaper scripts in Tools > Scripts.
+migrate_48() {
+    local c=${XDG_CONFIG_HOME:-$HOME/.config}
+    python3 - "$c/mabox-noctalia-ce/rc.xml" "$c/mabox-noctalia-ce/postits.conf" <<'PY'
+import sys
+for path, old, new in ((sys.argv[1], 'gthumb "$f" 2&gt;/dev/null || ', ''), (sys.argv[2], "viewer gthumb", "viewer pix")):
+    try:
+        s = open(path, encoding="utf-8").read()
+        if old in s:
+            open(path, "w", encoding="utf-8").write(s.replace(old, new))
+    except (FileNotFoundError, UnicodeDecodeError):
+        pass
+PY
+    labwc --reconfigure >/dev/null 2>&1 || true
+    local src=${MB_SHARE:-/usr/share/mabox-noctalia-ce}/pix/scripts.xml
+    [[ -f $src ]] || return 0
+    python3 - "$src" "$c/pix/scripts.xml" <<'PY' || echo "mb-migrate: the Pix wallpaper scripts were not added" >&2
+import os, shutil, sys
+import xml.etree.ElementTree as ET
+src, dst = sys.argv[1:3]
+if not os.path.exists(dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy(src, dst)
+    sys.exit(0)
+try:
+    tree = ET.parse(dst)
+except ET.ParseError:
+    sys.exit(0)
+root = tree.getroot()
+have = [s.get("command", "") for s in root.iter("script")]
+for s in ET.parse(src).getroot().iter("script"):
+    prog = s.get("command", "").split()[0]
+    if not any(prog in c for c in have):
+        root.append(s)
+ET.indent(tree)
+tree.write(dst, encoding="UTF-8", xml_declaration=True)
+PY
+}
+
+# Tiling keys: W-A-t picks windows, A-2..A-4 tile the last 2..4 used. A key the user already bound stays.
+migrate_49() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/rc.xml key cmd
+    [[ -f $f ]] && grep -q "</keyboard>" "$f" || return 0
+    while read -r key cmd; do
+        grep -q "key=\"$key\"" "$f" || sed -i "s#</keyboard>#    <keybind key=\"$key\"><action name=\"Execute\" command=\"$cmd\"/></keybind>\n  </keyboard>#" "$f"
+    done <<'KEYS'
+W-A-t mb-tile
+A-2 mb-tile --last 2
+A-3 mb-tile --last 3
+A-4 mb-tile --last 4
+KEYS
+    labwc --reconfigure >/dev/null 2>&1 || true
+}
+
+# Logout stops graphical-session.target, so user services do not outlive the Wayland socket.
+migrate_50() {
+    local f=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/shutdown
+    [[ -f $f ]] || return 0
+    sed -i 's/^# systemctl --user stop graphical-session\.target$/[ "$LABWC_PID" = "$MB_SESSION_PID" ] \&\& systemctl --user stop graphical-session.target/' "$f"
+}
+
+applied=$(cat "$stamp" 2>/dev/null || echo 0)
+last=$(compgen -A function migrate_ | wc -l)
+for ((n = applied + 1; n <= last; n++)); do "migrate_$n"; done
+mkdir -p "${stamp%/*}"
+echo "$last" > "$stamp"

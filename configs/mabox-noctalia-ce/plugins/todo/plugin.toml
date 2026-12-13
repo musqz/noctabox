@@ -1,0 +1,51 @@
+id = "mabox/todo"
+name = "Todo"
+version = "0.1.0"
+plugin_api = 43
+author = "mabox"
+license = "MIT"
+icon = "checklist"
+description = "Todo lists in todo.txt format (~/.todo): due dates, priorities, inline edit, filter by +project and @context."
+tags = ["utility", "todo"]
+
+[[panel]]
+id = "main"
+entry = "panel.luau"
+width = 940
+height = "content"
+max_height = 690
+placement = "floating"
+position = "top_center"
+keyboard_focus = "on_demand"
+capture_keys = ["escape"]
+
+[[desktop_widget]]
+id = "today"
+entry = "widget.luau"
+
+  [[desktop_widget.setting]]
+  key = "max"
+  type = "int"
+  label_key = "settings.max.label"
+  description_key = "settings.max.description"
+  default = 8
+  min = 3
+  max = 15
+
+  [[desktop_widget.setting]]
+  key = "size"
+  type = "int"
+  label_key = "settings.size.label"
+  description_key = "settings.size.description"
+  default = 100
+  min = 50
+  max = 200
+
+  [[desktop_widget.setting]]
+  key = "radius"
+  type = "int"
+  label_key = "settings.radius.label"
+  description_key = "settings.radius.description"
+  default = 8
+  min = 0
+  max = 32
