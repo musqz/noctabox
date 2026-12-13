@@ -5,3 +5,7 @@ image/gif=pix.desktop
 image/webp=pix.desktop
 image/bmp=pix.desktop
 image/avif=pix.desktop
+image/svg+xml=pix.desktop
+image/tiff=pix.desktop
+image/x-tga=pix.desktop
+image/jxl=pix.desktop
