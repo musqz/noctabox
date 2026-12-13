@@ -499,7 +499,7 @@ end
 
 local function fsearch(text)
   if noctalia.string.trim(text or "") == "" then
-    noctalia.runAsync({ "runraisehide", "fsearch" })
+    noctalia.runAsync({ "jumpapp", "-m", "fsearch" })
   else
     noctalia.runAsync({ "fsearch", "-s", text })
   end
@@ -1439,6 +1439,10 @@ local function pathLine()
 end
 
 local function searchRow()
+  -- the field only feeds fsearch, which is optional
+  if not noctalia.commandExists("fsearch") then
+    return ui.box({ height = 0 })
+  end
   return ui.row({ gap = 6, align = "center" }, {
     ui.input({
       key = "search" .. searchNonce,
@@ -1471,13 +1475,15 @@ local function legend()
     { "refresh", "Reload the lists; loads missing thumbnails" },
     { "adjustments", "Show, hide and move the cards (this screen)" },
     { "chevrons-up", "Close open folders; again folds all cards; again unfolds them" },
-    { "chart-treemap", "Disk usage (QDirStat)" },
     { "folder", "Tree search: your places and bookmarks" },
     { "server", "Tree search: the mounted drives" },
     { "eye", "Tree search: hidden folders" },
     { "arrow-bar-to-up", "Jump to the folder you opened last that is still open" },
     { "photo", "Thumbnails: open folders show their images as pictures, no names" },
   }
+  if noctalia.commandExists("qdirstat") then
+    table.insert(items, 4, { "chart-treemap", "Disk usage (QDirStat)" })
+  end
   table.insert(items, { "layout-sidebar", "Dock: keep windows clear of the panel" })
   table.insert(items, { "layout-navbar", "Open as the top panel, close this window" })
   table.insert(items, { "arrows-left-right", "Move to the other side" })
@@ -1498,7 +1504,8 @@ render = function()
     editing = not editing
     render()
   end })
-  local usageButton = ui.button({ key = "usage", glyph = "chart-treemap", variant = "outline", controlSize = "sm", tooltip = "Disk usage (QDirStat)", onClick = function()
+  -- qdirstat is an AUR package: no button without it
+  local usageButton = not noctalia.commandExists("qdirstat") and ui.box({ width = 0 }) or ui.button({ key = "usage", glyph = "chart-treemap", variant = "outline", controlSize = "sm", tooltip = "Disk usage (QDirStat)", onClick = function()
     noctalia.runAsync({ "qdirstat", HOME or "/" })
     done()
   end })
