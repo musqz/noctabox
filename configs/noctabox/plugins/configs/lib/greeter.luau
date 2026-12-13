@@ -55,7 +55,7 @@ function M.probe(render)
   probed = false
   outputs = {}
   noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && readlink -f /etc/systemd/system/display-manager.service | grep -q greetd" }, function(result)
-    M.installed = (result.stdout or "") ~= ""
+    M.installed = result.exitCode == 0
     render()
   end)
 end
