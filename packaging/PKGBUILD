@@ -7,7 +7,7 @@ arch=('any')
 url='https://github.com/musqz/noctabox'
 license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imagemagick' 'libheif' 'labwc' 'noctalia>=5.5' 'kanshi' 'wlr-randr' 'wlopm' 'wtype' 'grim' 'slurp' 'yad'
-         'geany' 'libnotify' 'ddcutil' 'foot' 'pacman-contrib' 'reflector' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
+         'geany' 'libnotify' 'ddcutil' 'foot' 'pacman-contrib' 'reflector' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'gum' 'python-pywayland'
          'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
          'jumpapp-ng' 'wlrctl' 'labwc-menu-generator' 'brightnessctl' 'libpulse' 'xdg-utils' 'xorg-xwayland' 'ttf-dejavu' 'dconf' 'beautysolar-icon-theme')
 optdepends=('cava: audio visualizer (noctabox cava)'
