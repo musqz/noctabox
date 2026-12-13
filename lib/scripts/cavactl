@@ -3,6 +3,7 @@
 # noctabox cavactl foreground #rrggbb
 # noctabox cavactl bar_width|bar_spacing|framerate|noise_reduction N
 # noctabox cavactl resetcfg
+# noctabox cavactl reload          after editing the config elsewhere
 # Based on cavactl from mabox-colorizer by Daniel Napora (GPL-3.0):
 # https://git.maboxlinux.org/Mabox/mabox-colorizer
 set -euo pipefail
@@ -11,7 +12,7 @@ cfg=${XDG_CONFIG_HOME:-$HOME/.config}/cava/config
 default=$(dirname "$(readlink -f "$0")")/../../configs/cava/config
 [[ -f $default ]] || default=/usr/share/noctabox/cava/config
 
-usage() { echo "usage: noctabox cavactl mode|foreground|bar_width|bar_spacing|framerate|noise_reduction <value> | resetcfg" >&2; exit 2; }
+usage() { echo "usage: noctabox cavactl mode|foreground|bar_width|bar_spacing|framerate|noise_reduction <value> | resetcfg | reload" >&2; exit 2; }
 
 # set_key <section> <key> <value>: the active line, else a commented one, else a new line in the section.
 set_key() {
@@ -24,6 +25,14 @@ set_key() {
         grep -q "^\[$1\]" "$cfg" || printf '\n[%s]\n' "$1" >> "$cfg"
         sed -i --follow-symlinks "/^\[$1\]/a $2 = $3" "$cfg"
     fi
+}
+
+# cava refuses to load a gradient with fewer than two colors; its own default config has them all commented out.
+need_two_colors() {
+    grep -q "^[[:space:]]*gradient[[:space:]]*=[[:space:]]*1" "$cfg" || return 0
+    (( $(grep -c "^[[:space:]]*gradient_color_[1-8][[:space:]]*=" "$cfg") < 2 )) || return 0
+    set_key color gradient_color_1 "'#7aa2f7'"
+    set_key color gradient_color_2 "'#f7768e'"
 }
 
 mkdir -p "${cfg%/*}"
@@ -46,8 +55,10 @@ case ${1:-} in
     framerate) number; set_key general framerate "$value" ;;
     noise_reduction) number; set_key smoothing noise_reduction "$value" ;;
     resetcfg) cp "$default" "$cfg" ;;
+    reload) ;;
     *) usage ;;
 esac
 
+need_two_colors
 # -x: a bare "cava" would also match this script.
 pkill -USR1 -x cava || true

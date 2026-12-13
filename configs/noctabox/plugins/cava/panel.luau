@@ -204,7 +204,12 @@ end
 local MAX_COLORS = 8
 
 local function gradientColors()
-  local n = math.max(2, math.min(MAX_COLORS, tonumber(cfg.gradient_count) or 3))
+  -- cava uses every active line, and its default config has no gradient_count.
+  local count = 0
+  while count < MAX_COLORS and cfg["gradient_color_" .. (count + 1)] do
+    count = count + 1
+  end
+  local n = count >= 2 and count or 3
   local out, last = {}, "#59cc33"
   for i = 1, n do
     last = color("gradient_color_" .. i) or last
@@ -323,7 +328,7 @@ local function setFollow(on)
     -- Back to the manual gradient: gradient_count must match the colors that are defined.
     cmd = 'sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|; theme = \'none\'|" ' .. cfgFile .. '; '
       .. 'n=$(grep -oE "^gradient_color_[1-8] " ' .. cfgFile .. ' | sort -u | wc -l); [ "$n" -ge 2 ] && sed -i -E --follow-symlinks "s|^[ ;]*gradient_count .*|gradient_count = $n|" ' .. cfgFile .. '; '
-      .. 'pkill -x -USR1 cava; true'
+      .. 'noctabox cavactl reload'
   end
   noctalia.runAsync({ "sh", "-c", cmd }, function(result)
     writing = false
