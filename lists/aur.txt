@@ -1,6 +1,7 @@
 gmrun
 jumpapp-ng
 wlrctl
+lswt
 wl-screenrec
 luciole-git
 pix
