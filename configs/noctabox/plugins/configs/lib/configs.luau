@@ -1017,6 +1017,8 @@ render = function()
     table.insert(reloadBtns, 2, ui.button({ key = "fitts", selected = kbd.sel("fitts"), glyph = "mouse", variant = "ghost", controlSize = "sm", tooltip = "Show what the screen edges and corners do (fittsmon)", onClick = runFitts }))
   end
   local reload = ui.row({ gap = 6 }, reloadBtns)
+  -- Without solid panels this part would let the wallpaper through.
+  local bar = ui.column({ fill = "surface", radius = 10, padding = 8, gap = 4 }, { top, reload })
 
   local sideOpen = expanded["Pinned windows"]
   row += 1
@@ -1688,9 +1690,9 @@ render = function()
 
   local list = ui.scroll({ gap = 8, flexGrow = 1, key = "list", revealKey = kbd.reveal() }, cards)
   if pinned then
-    pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, top, reload, list }))
+    pinSide.render(pinned, ui.column({ gap = 8, padding = 10, flexGrow = 1 }, { title, bar, list }))
   else
-    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 552 }, { title, top, reload, list }))
+    panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 8, padding = 12, height = 552 }, { title, bar, list }))
   end
 end
 
