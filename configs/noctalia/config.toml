@@ -135,6 +135,9 @@ right = "exec jumpapp -m rencal"
 [widget.control-center]
 capsule = false
 
+[widget.control-center.actions]
+right = "exec noctalia msg panel-toggle noctabox/tools:widgets"
+
 [widget.cpu]
 capsule = false
 label_show_units = false
