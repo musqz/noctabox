@@ -156,15 +156,18 @@ fi
 
 settings=
 [[ -f $conf ]] && settings=$(<"$conf")
-image=$(sed -n 's/^wallpaper\.file *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
+# the last wallpaper.file line counts, as in the root part
+wpline='^[[:space:]]*wallpaper\.file[[:space:]]*='
+last=$(grep "$wpline" <<<"$settings" | tail -n 1 || true)
+image=$(sed -n 's/^[^=]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' <<<"$last")
 chosen=$image
 missing=''
 if [[ -n $chosen && ! -r $chosen ]]; then
-  missing="wallpaper not found: $chosen"
-  settings=$(sed '/^wallpaper\.file *=/d' <<<"$settings")
+  missing="cannot read the wallpaper: $chosen"
+  settings=$(sed "/$wpline/d" <<<"$settings")
   image='' chosen=''
 fi
-if grep -q '^wallpaper\.file *= *unset *$' <<<"$settings"; then
+if [[ $last =~ =[[:space:]]*unset[[:space:]]*$ ]]; then
   monitor=$(sed -n 's/^output\.name *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
   current=$(noctalia msg wallpaper-get ${monitor:+"$monitor"} 2>/dev/null) || current=
   [[ ${current,,} == *.avif ]] && image=$current
@@ -173,7 +176,7 @@ if [[ ${image,,} == *.avif ]]; then
   tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/noctabox-greeter.XXXXXX")
   trap 'rm -rf "$tmp"' EXIT
   if magick "${image}[0]" -depth 8 "$tmp/wallpaper.png"; then
-    settings=$(sed '/^wallpaper\.file *=/d' <<<"$settings")
+    settings=$(sed "/$wpline/d" <<<"$settings")
     settings+=$'\n'"wallpaper.file = \"$tmp/wallpaper.png\""
   elif [[ -n $chosen ]]; then
     exit 1
@@ -181,7 +184,7 @@ if [[ ${image,,} == *.avif ]]; then
     echo "noctabox greeter: could not convert the desktop wallpaper, other settings applied" >&2
   fi
 fi
-if [[ -z $settings ]]; then
+if ! grep -qE '^[[:space:]]*[a-z_.]+\.[a-z_]+[[:space:]]*=' <<<"$settings"; then
   [[ -z $missing ]] || { echo "noctabox greeter: $missing" >&2; exit 1; }
   echo "Nothing to change."
   exit 0
