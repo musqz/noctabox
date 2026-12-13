@@ -64,7 +64,7 @@ def section(title, body):
 
 UNIT_SUFFIXES = (".service", ".socket", ".timer", ".mount", ".automount", ".target",
                  ".path", ".slice", ".scope", ".device", ".swap")
-COMMON = {"root", "user", "admin", "arch", "manjaro", "noctabox", "localhost", "linux"}
+COMMON = {"root", "user", "admin", "arch", "noctabox", "localhost", "linux"}
 
 
 def known_names():
@@ -291,7 +291,6 @@ CATEGORIES = {
     ]),
     "graphics": ("Graphics and display", [
         ("inxi", "Graphics (inxi)", "inxi -c0 -Gazy"),
-        ("mhwd", "Installed drivers (mhwd)", "mhwd -li"),
         ("lspci", "Graphics card and kernel driver", "lspci -nnk | grep -A3 -E 'VGA|3D|Display'"),
         ("", "Session type", 'echo "session: $XDG_SESSION_TYPE  desktop: $XDG_CURRENT_DESKTOP"'),
         ("wlr-randr", "Monitors (wlr-randr)", "wlr-randr"),
@@ -323,7 +322,6 @@ CATEGORIES = {
     "boot": ("Boot and kernel", [
         ("uname", "Kernel", "uname -a"),
         ("", "Boot options", "cat /proc/cmdline"),
-        ("mhwd-kernel", "Installed kernels (mhwd-kernel)", "mhwd-kernel -li"),
         ("pacman", "Kernel packages", "pacman -Q | grep -E '^linux[0-9a-z-]* '"),
         ("systemd-analyze", "Boot time", "systemd-analyze; echo; systemd-analyze blame --no-pager | head -n 15"),
         ("systemctl", "Failed services", "systemctl --failed --no-pager; systemctl --user --failed --no-pager"),
@@ -331,7 +329,7 @@ CATEGORIES = {
     ]),
     "packages": ("Packages and updates", [
         ("inxi", "Repositories (inxi)", "inxi -c0 -razy"),
-        ("pacman-mirrors", "Branch and mirrors", "pacman-mirrors -G; echo; grep -E '^Server' /etc/pacman.d/mirrorlist | head -n 5"),
+        ("", "Mirrors", "grep -E '^Server' /etc/pacman.d/mirrorlist | head -n 5"),
         ("pacman", "Foreign / AUR packages", "pacman -Qm"),
         ("pacman", "Orphan packages", "pacman -Qdt || echo none"),
         ("", "Unmerged .pacnew files", "find /etc -name '*.pacnew' 2>/dev/null || true"),

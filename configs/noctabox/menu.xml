@@ -59,9 +59,6 @@
     <item label="Control center" icon="preferences-desktop-display">
       <action name="Execute" command="noctalia msg panel-toggle control-center" />
     </item>
-    <item label="Add/Remove software" icon="system-software-install">
-      <action name="Execute" command="pamac-manager" />
-    </item>
     <item label="Install apps" icon="system-software-install">
       <action name="Execute" command="noctalia msg panel-toggle noctabox/install:main" />
     </item>

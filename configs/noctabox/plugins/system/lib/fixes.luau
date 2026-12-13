@@ -1,6 +1,5 @@
 --!nonstrict
 -- Quick fixes: topic (a filter button), keywords (extra search words), when to use, what it does, a read-only check and the command run in a terminal.
--- arch_fix replaces fix when pacman-mirrors is missing (plain Arch).
 return {
   {
     title = "Update is blocked: unable to lock database",
@@ -17,8 +16,7 @@ return {
     keywords = "pgp signature key gpg trust corrupted invalid package keyring",
     when = "invalid or corrupted package (PGP signature), or unknown trust.",
     how = "Updates the keyrings, refreshes the trusted keys, then updates.",
-    fix = [==[sudo pacman -Sy --needed archlinux-keyring manjaro-keyring && sudo pacman-key --populate archlinux manjaro && sudo pacman -Su]==],
-    arch_fix = [==[sudo pacman -Sy --needed archlinux-keyring && sudo pacman-key --populate archlinux && sudo pacman -Su]==],
+    fix = [==[sudo pacman -Sy --needed $(pacman -Qq archlinux-keyring endeavouros-keyring cachyos-keyring 2>/dev/null) && sudo pacman-key --populate && sudo pacman -Su]==],
   },
   {
     title = "Downloads are slow or mirrors fail",
@@ -27,15 +25,14 @@ return {
     when = "failed retrieving file, 404 errors, or very slow updates.",
     how = "Picks the fastest up-to-date mirrors and refreshes the package lists.",
     check = [==[grep -E '^Server' /etc/pacman.d/mirrorlist | head -n 5]==],
-    fix = [==[sudo pacman-mirrors --fasttrack 5 && sudo pacman -Syyu]==],
-    arch_fix = [==[sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist && sudo pacman -Syyu]==],
+    fix = [==[sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist && sudo pacman -Syyu]==],
   },
   {
     title = "Full system update",
     topic = "Packages",
     keywords = "upgrade update syu outdated",
     when = "Before asking on the forum: many problems are fixed by updates.",
-    how = "Arch and Manjaro only support fully updated systems.",
+    how = "Arch only supports fully updated systems.",
     check = [==[checkupdates 2>/dev/null | wc -l | xargs echo 'packages waiting:']==],
     fix = [==[sudo pacman -Syu]==],
   },
@@ -112,14 +109,13 @@ return {
     fix = [==[pkill -x noctalia; while pgrep -x noctalia >/dev/null; do sleep 0.1; done; setsid -f noctalia -d >/dev/null 2>&1; sleep 1; pgrep -a -x noctalia && echo 'Noctalia restarted']==],
   },
   {
-    title = "Graphics driver check (Manjaro)",
+    title = "Graphics driver check",
     topic = "System",
-    keywords = "gpu nvidia amd intel mhwd black screen resolution games slow",
+    keywords = "gpu nvidia amd intel black screen resolution games slow",
     when = "Black screen, low resolution or games running slowly.",
-    how = "Lists installed and available drivers. The fix installs the proprietary (nonfree) driver, which is meant for NVIDIA; on AMD or Intel it fails or does nothing useful.",
-    check = [==[mhwd -li; echo; mhwd -l]==],
-    fix = [==[sudo mhwd -a pci nonfree 0300]==],
-    arch_fix = [==[echo 'On plain Arch, install the driver package for your GPU (mesa, vulkan-radeon, nvidia-open).']==],
+    how = "Shows the graphics card with its kernel driver, then the installed driver packages. Installing one is up to you.",
+    check = [==[lspci -k | grep -A3 -E 'VGA|3D|Display']==],
+    fix = [==[pacman -Q | grep -E 'nvidia|^mesa |^vulkan-'; echo; echo 'AMD: mesa vulkan-radeon. Intel: mesa vulkan-intel. NVIDIA (Turing or newer): nvidia-open, or nvidia-open-lts / -dkms for other kernels.']==],
   },
   {
     title = "Clear old failed-service warnings",
@@ -250,12 +246,11 @@ return {
   {
     title = "Still the old kernel after an update",
     topic = "System",
-    keywords = "kernel grub boot menu linux version mhwd-kernel bootloader",
+    keywords = "kernel grub boot menu linux version bootloader",
     when = "The system starts an older kernel than the one installed, or the boot menu misses an entry.",
     how = "Shows the running and installed kernels, then rebuilds the boot menu.",
-    check = [==[uname -r; mhwd-kernel -li 2>/dev/null || pacman -Q | grep -E '^linux[0-9]* ']==],
-    fix = [==[ -d /boot/grub ] || { echo 'No GRUB found: update your bootloader by hand.'; exit 1; }; sudo update-grub]==],
-    arch_fix = [==[ -d /boot/grub ] || { echo 'No GRUB found: update your bootloader by hand.'; exit 1; }; sudo grub-mkconfig -o /boot/grub/grub.cfg]==],
+    check = [==[uname -r; pacman -Q | grep -E '^linux[0-9a-z-]* ' | grep -vE -- '-(api|docs|firmware|headers)']==],
+    fix = [==[ -d /boot/grub ] || { echo 'No GRUB found: update your bootloader by hand.'; exit 1; }; sudo grub-mkconfig -o /boot/grub/grub.cfg]==],
   },
   {
     title = "Hotkeys do nothing after a config edit",

@@ -1,2 +1,2 @@
 # noctabox
-Labwc with noctalia for arch based distro's
+Labwc with Noctalia for Arch, EndeavourOS and CachyOS

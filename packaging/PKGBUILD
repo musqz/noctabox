@@ -7,7 +7,7 @@ arch=('any')
 url='https://github.com/musqz/noctabox'
 license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imagemagick' 'libheif' 'labwc' 'noctalia>=5.5' 'kanshi' 'wlr-randr' 'wlopm' 'wtype' 'grim' 'slurp' 'yad'
-         'geany' 'libnotify' 'ddcutil' 'terminator' 'foot' 'pacman-contrib' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
+         'geany' 'libnotify' 'ddcutil' 'terminator' 'foot' 'pacman-contrib' 'reflector' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
          'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
          'jumpapp-ng' 'wlrctl' 'labwc-menu-generator' 'brightnessctl' 'libpulse' 'xdg-utils' 'xorg-xwayland' 'ttf-dejavu')
 optdepends=('cava: audio visualizer (noctabox cava)'
@@ -23,7 +23,6 @@ optdepends=('cava: audio visualizer (noctabox cava)'
             'fittsmon: provides fittsmon-wl (github.com/musqz/fittsmon)'
             'fittsmon-wl-gui: fittsmon-wl config GUI (github.com/musqz/fittsmon-wl-gui)'
             'skippy-wl: window switcher keybinds (github.com/musqz/skippy-wl)'
-            'pamac-gtk3: Add/Remove software in the root menu'
             'wl-screenrec: screen recording keybind'
             'ffmpeg: converter menu'
             'mpv: Music panel'

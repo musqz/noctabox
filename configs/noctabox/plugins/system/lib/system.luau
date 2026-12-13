@@ -76,7 +76,6 @@ return function(stay)
       table.insert(TOPICS, f.topic)
     end
   end
-  local manjaro = true
   local note = ""
   local render
   local services
@@ -259,10 +258,6 @@ return function(stay)
     panel.close()
   end
 
-  local function fixCommand(f)
-    return not manjaro and f.arch_fix or f.fix
-  end
-
   local function check(i)
     local f = FIXES[i]
     checks[i] = "Checking"
@@ -293,7 +288,7 @@ read -r _
 ]]
 
   local function runFix(i)
-    terminal("sh", "-c", RUN_FIX, "sh", fixCommand(FIXES[i]))
+    terminal("sh", "-c", RUN_FIX, "sh", FIXES[i].fix)
   end
 
   local function reportText()
@@ -530,7 +525,7 @@ exec xdg-open "$d"]]
           kbd.stop(cid, shown * 2 + 1, 0, checkAction)
           table.insert(buttons, ring(cid, ui.button({ text = "Check", glyph = "search", variant = "outline", controlSize = "sm", onClick = checkAction })))
         end
-        table.insert(buttons, ui.button({ text = "Copy command", glyph = "copy", variant = "outline", controlSize = "sm", onClick = function() copy(fixCommand(f), "Command") end }))
+        table.insert(buttons, ui.button({ text = "Copy command", glyph = "copy", variant = "outline", controlSize = "sm", onClick = function() copy(f.fix, "Command") end }))
         kbd.stop(rid, shown * 2 + 1, 1, runAction)
         table.insert(buttons, ring(rid, ui.button({ text = "Run in terminal", glyph = "terminal-2", variant = "outline", controlSize = "sm", onClick = runAction })))
         table.insert(card, ui.label({ text = f.when, fontSize = 11, color = "on_surface_variant" }))
@@ -539,10 +534,10 @@ exec xdg-open "$d"]]
         table.insert(card, ui.column({ fill = "surface", radius = 6, padding = 6, border = "on_surface_variant", borderWidth = 1 }, {
           ui.input({
             key = "cmd" .. i .. "_" .. cmdNonce,
-            value = fixCommand(f),
+            value = f.fix,
             multiline = true,
             frameVisible = false,
-            height = 14 + 18 * math.ceil(#fixCommand(f) / 80),
+            height = 14 + 18 * math.ceil(#f.fix / 80),
             onChange = function()
               cmdNonce += 1
               render()
@@ -734,9 +729,6 @@ exec xdg-open "$d"]]
     fixQuery, fixTopic = "", ""
     services.reset()
     session += 1
-    noctalia.runAsync({ "sh", "-c", "command -v pacman-mirrors >/dev/null" }, function(result)
-      manjaro = result.exitCode == 0
-    end)
     note = ""
     loadSettings()
     applyPick()
