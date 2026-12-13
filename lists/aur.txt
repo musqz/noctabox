@@ -4,3 +4,4 @@ wlrctl
 wl-screenrec
 luciole-git
 pix
+beautysolar-icon-theme

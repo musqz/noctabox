@@ -186,7 +186,7 @@ report() {
     if ! command -v radicale >/dev/null; then echo "[todo] calendar (optional): sudo pacman -S radicale, then noctabox calendar-setup"
     elif systemctl --user is-enabled radicale >/dev/null 2>&1; then echo "[done] calendar: radicale service enabled (Noctalia: Settings > Calendar > Local (vdir))"
     else echo "[todo] calendar (optional): run noctabox calendar-setup, then Noctalia Settings > Calendar > Local (vdir)"; fi
-    for p in kitty beautysolar-icon-theme pyradio python-pywalfox; do
+    for p in kitty pyradio python-pywalfox; do
         pacman -Qq "$p" >/dev/null 2>&1 || opt+=("$p")
     done
     if (( ${#opt[@]} )); then echo "[todo] optional packages not installed: ${opt[*]}"; fi
