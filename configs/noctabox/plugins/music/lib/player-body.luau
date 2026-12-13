@@ -1300,7 +1300,7 @@ render = function()
       }),
       ui.spacer({ flexGrow = 1 }),
       ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Refresh: show what plays now and add it to Recent", onClick = function() syncNow() end }),
-      ui.button({ glyph = "radio", variant = "outline", controlSize = "sm", tooltip = "PyRadio", onClick = function() sh("jumpapp -m -c pyradio kitty --class pyradio -e pyradio") panel.close() end }),
+      ui.button({ glyph = "radio", variant = "outline", controlSize = "sm", tooltip = "PyRadio", onClick = function() sh("jumpapp -m -c pyradio foot --app-id=pyradio -e pyradio") panel.close() end }),
       ui.button({ glyph = "volume", variant = "outline", controlSize = "sm", tooltip = "Volume control", onClick = function() sh("pavucontrol") panel.close() end }),
       ui.button({ glyph = "adjustments-horizontal", variant = eqOn and "primary" or "outline", controlSize = "sm", tooltip = eqOn and "Equalizer (on)" or "Equalizer (off)", onClick = function() noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "noctabox/equalizer:main" }) panel.close() end }),
       ui.button({ glyph = "chart-bar", variant = cavaOn and "primary" or "outline", controlSize = "sm", tooltip = "Click: visualiser on or off, right click: Cava settings", onClick = toggleCava, onRightClick = function() noctalia.runAsync({ "noctalia", "msg", "panel-toggle", "noctabox/cava:main" }) end }),

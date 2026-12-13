@@ -138,7 +138,7 @@
     <keybind key="W-A-q"><action name="Execute" command="noctalia msg panel-toggle noctabox/equalizer:main"/></keybind>
     <keybind key="W-e" name.action="Execute" command.action="geany"/>
     <keybind key="W-f" name.action="Execute" command.action="noctabox files"/>
-    <keybind key="W-r" name.action="Execute" command.action="jumpapp -m -c pyradio kitty --class pyradio -e pyradio"/>
+    <keybind key="W-r" name.action="Execute" command.action="jumpapp -m -c pyradio foot --app-id=pyradio -e pyradio"/>
     <keybind key="W-w" name.action="Execute" command.action="firefox"/>
     <keybind key="W-v" name.action="Execute" command.action="pavucontrol"/>
     <keybind key="W-m"><action name="Execute"><command>noctalia msg panel-toggle noctabox/music:player</command></action></keybind>

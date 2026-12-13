@@ -123,7 +123,7 @@ declare -A label=(
     [pywalfox]="Firefox colours: follow the wallpaper (python-pywalfox)"
     [radio]="Radio: stations in the music player (pyradio)"
     [sysinfo]="System info: fastfetch and inxi for the System panel"
-    [kitty]="Kitty: second terminal for its keybind"
+    [kitty]="Kitty: second terminal"
     [login]="Login screen: greetd with the Noctalia greeter"
 )
 declare -A plan=(
