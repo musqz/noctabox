@@ -23,4 +23,10 @@ printf "[color]\ngradient = 1\ngradient_color_1 = '#111111'\n" > "$cfg"
 run framerate 60
 grep -q "#111111" "$cfg" && [[ $(active 'gradient_color_2 = ') == 1 ]] || { echo "FAIL single own color"; exit 1; }
 
+# Follow wallpaper colors on a new install, before any follow option was saved.
+printf '#!/bin/sh\necho "color:#d04040"\n' > "$tmp/bin/noctalia"
+chmod +x "$tmp/bin/noctalia"
+PATH="$tmp/bin:$PATH" XDG_CONFIG_HOME=$tmp ./noctabox cava-theme --force || { echo "FAIL follow without cava-follow"; exit 1; }
+grep -q "^gradient_color_2 = '#d04040'" "$tmp/cava/themes/noctalia" || { echo "FAIL theme colors"; exit 1; }
+
 echo ok
