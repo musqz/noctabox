@@ -46,7 +46,6 @@ package() {
   local root="$srcdir/$pkgname-$pkgver"
 
   install -Dm755 "$root/lib/mabox-noctalia-ce" "$pkgdir/usr/bin/mabox-noctalia-ce"
-  install -Dm755 "$root/lib/mabox-umbriel-ce" "$pkgdir/usr/bin/mabox-umbriel-ce"
   install -Dm755 "$root"/bin/* -t "$pkgdir/usr/bin"
   install -Dm644 "$root/lists/keys.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
   install -Dm644 "$root/lists/install.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
@@ -63,7 +62,6 @@ package() {
   install -Dm644 "$root"/configs/pix/scripts.xml -t "$pkgdir/usr/share/mabox-noctalia-ce/pix"
   install -Dm644 "$root/configs/noctalia-ce.desktop" \
     "$pkgdir/usr/share/wayland-sessions/noctalia-ce.desktop"
-  install -Dm644 "$root/configs/umbriel-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
 
   local skel="$pkgdir/etc/skel/.config"
   install -dm755 "$skel"

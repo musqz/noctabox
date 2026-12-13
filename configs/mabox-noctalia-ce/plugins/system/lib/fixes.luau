@@ -285,15 +285,6 @@ return {
     fix = [==[noctalia msg plugins list | awk '$4 == "enabled" { print $1 }' | while read -r id; do noctalia msg plugins disable "$id" </dev/null >/dev/null; noctalia msg plugins enable "$id" </dev/null >/dev/null; echo "reloaded $id"; done]==],
   },
   {
-    title = "Settings or new defaults were not applied after an update",
-    topic = "Noctalia",
-    keywords = "mb-migrate migration config version defaults update new keys autostart",
-    when = "An update added a key or setting you do not have.",
-    how = "Runs the pending config migrations once. It only changes what an update needs; your own settings stay.",
-    check = [==[echo "applied: $(cat "${XDG_STATE_HOME:-$HOME/.local/state}/mabox-noctalia-ce/config-version" 2>/dev/null || echo 0), available: $(grep -c '^migrate_' "$(command -v mb-migrate)")"]==],
-    fix = [==[mb-migrate && echo 'migrations done']==],
-  },
-  {
     title = "Notifications do not show up",
     topic = "Noctalia",
     keywords = "notification popup toast dunst mako swaync daemon notify-send",

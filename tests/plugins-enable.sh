@@ -31,15 +31,4 @@ run; check "existing install enables nothing on its first run" ""
 printf 'mabox/a enabled\nmabox/b disabled\nmabox/c disabled\n' > "$tmp/plugins"
 run; check "a plugin added later is enabled once, b stays disabled" "mabox/c "
 
-# migrate_6 puts the call into an existing autostart, once.
-conf=$tmp/conf
-mkdir -p "$conf/mabox-noctalia-ce" "$tmp/state2"
-printf 'noctalia &\n(sleep 3 && noctalia msg plugins source add mabox path /usr/share/mabox-noctalia-ce/plugins) >/dev/null 2>&1 &\necho after\n' > "$conf/mabox-noctalia-ce/autostart"
-for _ in 1 2; do
-    HOME=$tmp XDG_STATE_HOME=$tmp/state2 XDG_CONFIG_HOME=$conf bash "$root/bin/mb-migrate"
-    rm -f "$tmp/state2/mabox-noctalia-ce/config-version"
-done
-[[ $(grep -c mb-plugins-enable "$conf/mabox-noctalia-ce/autostart") == 1 ]] || { echo "FAIL migrate_6: expected one mb-plugins-enable line"; exit 1; }
-bash -n "$conf/mabox-noctalia-ce/autostart" || { echo "FAIL migrate_6: autostart is no longer valid"; exit 1; }
-
 echo ok

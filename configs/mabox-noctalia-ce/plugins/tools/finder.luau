@@ -18,7 +18,6 @@ local TOOLS = {
   { id = "recolor", title = "Recolor", glyph = "color-swatch", cmd = { "noctalia", "msg", "panel-toggle", "mabox/recolor:main" } },
   { id = "wallgen", title = "Wallgen", glyph = "sparkles", cmd = { "mb-wallgen", "--panel" } },
   { id = "crypto", title = "Crypto", glyph = "currency-bitcoin", cmd = { "noctalia", "msg", "panel-toggle", "mabox/crypto:main" }, pinned = "crypto" },
-  { id = "snapshot", title = "Snapshot", glyph = "disc", cmd = { "noctalia", "msg", "panel-open", "mabox/snapshot:main" } },
   { id = "reset", title = "Reset configs", glyph = "restore", cmd = { "noctalia", "msg", "panel-toggle", "mabox/reset:main" } },
   { id = "widgets", title = "Widgets panel", glyph = "layout-dashboard", cmd = { "noctalia", "msg", "panel-toggle", "mabox/tools:widgets" } },
   { id = "widget:sysinfo", title = "Widget: Sysinfo", glyph = "layout-dashboard", cmd = { "mb-widget", "toggle", "sysinfo" } },

@@ -11,7 +11,6 @@ local uiscale = require("./uiscale.luau")
 local solidpanels = require("./solidpanels.luau")
 local postits = require("./postits.luau")
 local tiling = require("./tiling.luau")
-local umbriel = require("./umbriel.luau")
 local greeter = require("./greeter.luau")
 local widgetradius = require("./widgetradius.luau")
 local toml = require("./tomlsection.luau")
@@ -484,7 +483,6 @@ refresh = function()
       end
       render()
     end)
-    umbriel.probe(render)
     greeter.probe(render)
     noctalia.runAsync({ "sh", "-c", "command -v fittsmon-wl" }, function(result)
       hasFitts = (result.stdout or "") ~= ""
@@ -1430,55 +1428,28 @@ render = function()
   end
   table.insert(cards, card(postRows, sync))
 
-  if not umbriel.active then
-    local tileOpen = expanded["Tiling"]
-    row += 1
-    stop("h-tile", 1, function() toggle("Tiling") end)
-    local tileRows = {
-      ui.button({
-        key = "h-tile",
-        selected = kbd.sel("h-tile"),
-        text = "Tiling",
-        glyph = tileOpen and "chevron-down" or "chevron-right",
-        variant = "outline",
-        controlSize = "sm",
-        contentAlign = "start",
-        tooltip = "The monitor mb-tile tiles windows on",
-        onClick = function() toggle("Tiling") end,
-      }),
-    }
-    if tileOpen then
-      for _, w in ipairs(tiling.rows(render)) do
-        table.insert(tileRows, w)
-      end
+  local tileOpen = expanded["Tiling"]
+  row += 1
+  stop("h-tile", 1, function() toggle("Tiling") end)
+  local tileRows = {
+    ui.button({
+      key = "h-tile",
+      selected = kbd.sel("h-tile"),
+      text = "Tiling",
+      glyph = tileOpen and "chevron-down" or "chevron-right",
+      variant = "outline",
+      controlSize = "sm",
+      contentAlign = "start",
+      tooltip = "The monitor mb-tile tiles windows on",
+      onClick = function() toggle("Tiling") end,
+    }),
+  }
+  if tileOpen then
+    for _, w in ipairs(tiling.rows(render)) do
+      table.insert(tileRows, w)
     end
-    table.insert(cards, card(tileRows, sync))
   end
-
-  if umbriel.installed then
-    local umbOpen = expanded["Umbriel"]
-    row += 1
-    stop("h-umb", 1, function() toggle("Umbriel") end)
-    local umbRows = {
-      ui.button({
-        key = "h-umb",
-        selected = kbd.sel("h-umb"),
-        text = "Umbriel",
-        glyph = umbOpen and "chevron-down" or "chevron-right",
-        variant = "outline",
-        controlSize = "sm",
-        contentAlign = "start",
-        tooltip = "Umbriel session: own keys and config rebuild",
-        onClick = function() toggle("Umbriel") end,
-      }),
-    }
-    if umbOpen then
-      for _, w in ipairs(umbriel.rows()) do
-        table.insert(umbRows, w)
-      end
-    end
-    table.insert(cards, card(umbRows, sync))
-  end
+  table.insert(cards, card(tileRows, sync))
 
   if greeter.installed then
     local grOpen = expanded["Greeter"]

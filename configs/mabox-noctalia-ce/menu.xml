@@ -65,9 +65,6 @@
     <item label="Install apps" icon="system-software-install">
       <action name="Execute" command="noctalia msg panel-toggle mabox/install:main" />
     </item>
-    <item label="Mabox Snapshot" icon="media-optical">
-      <action name="Execute" command="noctalia msg panel-toggle mabox/snapshot:main" />
-    </item>
     <separator />
     <item label="Wallpaper folders" icon="preferences-desktop-wallpaper">
       <action name="Execute" command="noctalia msg panel-toggle mabox/wallpaper-dirs:dirs" />

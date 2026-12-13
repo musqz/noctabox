@@ -3,7 +3,6 @@ cfg="$HOME/.config/mabox-noctalia-ce"
 mkdir -p "$HOME/.config"
 [[ -d $cfg ]] || cp -rn /etc/skel/.config/mabox-noctalia-ce "$HOME/.config/"
 cp -rn /usr/share/mabox-noctalia-ce/noctalia "$HOME/.config/"
-command -v mb-migrate >/dev/null && mb-migrate
 mkdir -p "$HOME/.icons" "$HOME/.local/share/mabox-noctalia-ce"
 [[ -e $HOME/.icons/mabox-logo.svg || -L $HOME/.icons/mabox-logo.svg ]] \
     || ln -s "$HOME/.local/share/mabox-noctalia-ce/mabox-logo.svg" "$HOME/.icons/mabox-logo.svg"
