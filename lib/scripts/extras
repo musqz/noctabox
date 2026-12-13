@@ -71,7 +71,7 @@ restore_login() {
     else
         sudo systemctl enable --force "$prev.service"
     fi
-    echo "Done. Reboot to use it."
+    echo "Done. Reboot to use it; logging out is not enough."
 }
 
 login_done() {
@@ -105,9 +105,15 @@ command = "$(command -v noctalia-greeter-session)"
 user = "greeter"
 EOF
     sudo systemctl enable --force greetd.service
-    echo "Login screen set. Reboot to use it. Way back: noctabox extras restore-login"
-    [[ $(systemctl get-default) == graphical.target ]] \
-        || echo "This system boots to a console. For the login screen: sudo systemctl set-default graphical.target"
+    echo "Login screen set. Way back: noctabox extras restore-login"
+    if [[ $(systemctl get-default) != graphical.target ]]; then
+        echo "This system boots to a console. For the login screen run this, then reboot:"
+        echo "  sudo systemctl set-default graphical.target"
+    elif gum confirm --default=false "Logging out is not enough. Reboot now?"; then
+        systemctl reboot
+    else
+        echo "Reboot to use it; logging out is not enough."
+    fi
 }
 
 # id, menu label and what it does; "login" stays last so a failure elsewhere cannot leave it half done.
