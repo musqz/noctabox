@@ -6,7 +6,7 @@
 #   noctabox updates repaint    redraw the button from the last result (used by noctabox status-warn)
 #   noctabox updates upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]   upgrade in a terminal, then recount
 #   noctabox updates orphans    list orphaned packages in a terminal and remove them after confirmation
-#   noctabox updates mirrors [fasttrack|continent|all|reflector]   refresh the mirror list in a terminal (pacman-mirrors or reflector)
+#   noctabox updates mirrors    refresh the mirror list in a terminal (reflector)
 set -euo pipefail
 
 dir="${XDG_RUNTIME_DIR:-/tmp}/noctabox-updates"
@@ -165,15 +165,17 @@ interval() {
 }
 
 upgrade() {
-    local what=${1:-all} cmd="" has_snap=0
+    local what=${1:-all} cmd="" has_snap=0 helper
+    helper=$(command -v yay || command -v paru) || helper=""
+    helper=${helper##*/}
     systemctl is-active --quiet snapd.socket snapd.service && has_snap=1
     case $what in
-        auronly) command -v yay >/dev/null && cmd='echo "==> AUR only update (yay -a)"; yay -Sua; ' ;;
+        auronly) [[ -n $helper ]] && cmd="echo '==> AUR only update ($helper)'; $helper -Sua; " ;;
         all|repo|aur)
-            if [[ $what == repo ]] || ! command -v yay >/dev/null; then
+            if [[ $what == repo || -z $helper ]]; then
                 cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; '
             else
-                cmd='echo "==> Repo + AUR update (yay)"; yay -Syu; '
+                cmd="echo '==> Repo + AUR update ($helper)'; $helper -Syu; "
             fi ;;
     esac
     case $what in
@@ -204,19 +206,10 @@ orphans() {
 }
 
 mirrors() {
-    local tool=pacman-mirrors cmd
-    case ${1:-fasttrack} in
-        fasttrack)  cmd='sudo pacman-mirrors -f 5' ;;
-        continent)  cmd='sudo pacman-mirrors --continent' ;;
-        all)        cmd='sudo env -u DISPLAY pacman-mirrors -i -c all' ;;
-        reflector)  tool=reflector; cmd='sudo reflector --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist' ;;
-        *) echo "usage: ${0##*/} mirrors [fasttrack|continent|all|reflector]" >&2; return 2 ;;
-    esac
     foot -T "update mirrors" bash -c '
-        command -v "$1" >/dev/null || { echo "$1 not installed"; read -rp "Press Enter to close. " _; exit 1; }
-        [[ $1 == reflector ]] && command -v pacman-mirrors >/dev/null && { echo "Manjaro/noctabox: use pacman-mirrors, reflector writes an Arch mirror list"; read -rp "Press Enter to close. " _; exit 1; }
-        if eval "$2"; then echo; echo "Mirrors updated. The next update uses them."; else echo; echo "Mirror update failed."; fi
-        read -rp "Press Enter to close. " _' _ "$tool" "$cmd" || true
+        command -v reflector >/dev/null || { echo "reflector not installed (pacman -S reflector)"; read -rp "Press Enter to close. " _; exit 1; }
+        if sudo reflector --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist; then echo; echo "Mirrors updated. The next update uses them."; else echo; echo "Mirror update failed."; fi
+        read -rp "Press Enter to close. " _' || true
 }
 
 case ${1:-check} in
@@ -225,6 +218,6 @@ case ${1:-check} in
     repaint) paint ;;
     interval) interval "${2:-}" ;;
     orphans) orphans ;;
-    mirrors) mirrors "${2:-fasttrack}" ;;
-    *) echo "usage: ${0##*/} [check|offline|interval [minutes]|upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]]" >&2; exit 2 ;;
+    mirrors) mirrors ;;
+    *) echo "usage: ${0##*/} [check|offline|interval [minutes]|upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]|orphans|mirrors]" >&2; exit 2 ;;
 esac

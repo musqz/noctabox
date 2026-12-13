@@ -92,9 +92,7 @@ local INFO = {
 }
 
 local function mirrorInfo()
-  if has.mirrors then
-    return { "Mirrors", { "Fasttrack: fastest up-to-date mirrors.", "Continent: mirrors near you.", "Choose (all): pick mirrors from a list (takes a minute)." } }
-  elseif has.reflector then
+  if has.reflector then
     return { "Mirrors", { "Reflector: fastest https mirrors, written to /etc/pacman.d/mirrorlist." } }
   end
 end
@@ -208,7 +206,7 @@ render = function()
   end
   table.insert(updates, action("Update all", "download", { "upgrade", "all" }, "primary"))
   table.insert(updates, action("Repo only (pacman)", "pacman", { "upgrade", "repo" }))
-  table.insert(updates, action("AUR only (yay -a)", "ghost", { "upgrade", "auronly" }))
+  table.insert(updates, action("AUR only", "ghost", { "upgrade", "auronly" }))
   for _, s in ipairs({ { "flatpak", "Flatpak" }, { "snap", "Snap" }, { "npm", "npm" }, { "pipx", "pipx" } }) do
     if (counts[s[1]] or 0) > 0 then
       table.insert(updates, action("Update " .. s[2], "package", { "upgrade", s[1] }))
@@ -218,17 +216,8 @@ render = function()
     table.insert(updates, action("Remove orphans (" .. orphans .. ")", "trash", { "orphans" }))
   end
   local items = { ui.column({ gap = 2 }, top), card("updates", updates) }
-  if has.mirrors or has.reflector then
-    local mirrors = { ui.label({ text = "Mirrors", fontSize = 14 }) }
-    if has.mirrors then
-      table.insert(mirrors, action("Fasttrack", "world", { "mirrors", "fasttrack" }))
-      table.insert(mirrors, action("Continent", "world", { "mirrors", "continent" }))
-      table.insert(mirrors, action("Choose (all)", "world", { "mirrors", "all" }))
-    end
-    if has.reflector and not has.mirrors then
-      table.insert(mirrors, action("Reflector", "world", { "mirrors", "reflector" }))
-    end
-    table.insert(items, card("mirrors", mirrors))
+  if has.reflector then
+    table.insert(items, card("mirrors", { ui.label({ text = "Mirrors", fontSize = 14 }), action("Reflector", "world", { "mirrors" }) }))
   end
   table.insert(items, card("check", { intervalRows(), ui.button({
     text = "Check now",
@@ -256,8 +245,8 @@ return function()
   load()
   render()
   loadInterval()
-  noctalia.runAsync({ "sh", "-c", "command -v pacman-mirrors >/dev/null && echo mirrors; command -v reflector >/dev/null && echo reflector; true" }, function(result)
-    has = { mirrors = string.find(result.stdout or "", "mirrors", 1, true) ~= nil, reflector = string.find(result.stdout or "", "reflector", 1, true) ~= nil }
+  noctalia.runAsync({ "sh", "-c", "command -v reflector" }, function(result)
+    has = { reflector = result.exitCode == 0 }
     render()
   end)
   noctalia.runAsync({ "sh", "-c", "pacman -Qtdq 2>/dev/null | grep -c . || true" }, function(result)
