@@ -207,7 +207,7 @@ orphans() {
 
 mirrors() {
     foot -T "update mirrors" bash -c '
-        if sudo reflector --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist; then echo; echo "Mirrors updated. The next update uses them."; else echo; echo "Mirror update failed."; fi
+        if sudo reflector --verbose --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist; then echo; grep "^Server" /etc/pacman.d/mirrorlist | head -n 5; echo; echo "Mirrors updated. The next update uses them."; else echo; echo "Mirror update failed."; fi
         read -rp "Press Enter to close. " _' || true
 }
 

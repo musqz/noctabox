@@ -25,7 +25,7 @@ return {
     when = "failed retrieving file, 404 errors, or very slow updates.",
     how = "Picks the fastest up-to-date mirrors and refreshes the package lists.",
     check = [==[grep -E '^Server' /etc/pacman.d/mirrorlist | head -n 5]==],
-    fix = [==[sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist && sudo pacman -Syyu]==],
+    fix = [==[sudo reflector --verbose --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist && sudo pacman -Syyu]==],
   },
   {
     title = "Full system update",
