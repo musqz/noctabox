@@ -125,7 +125,7 @@
     <keybind key="W-A-d"><action name="Execute" command="noctalia msg desktop-widgets-toggle"/></keybind>
 
     <!-- Mabox keys -->
-    <keybind key="W-t"><action name="Execute"><command>exo-open --launch TerminalEmulator</command></action></keybind>
+    <keybind key="W-t"><action name="Execute"><command>terminator</command></action></keybind>
     <keybind key="W-x"><action name="Execute"><command>noctalia msg panel-toggle session</command></action></keybind>
     <keybind key="F1" name.action="Execute" command.action="jumpapp -m firefox"/>
     <keybind key="F2" name.action="Execute" command.action="jumpapp -m doublecmd"/>
@@ -154,7 +154,7 @@
     <keybind key="A-grave"><action name="Iconify"/></keybind>
     <keybind key="W-q"><action name="Close" /></keybind>
     <keybind key="W-b"><action name="ToggleDecorations"/></keybind>
-    <keybind key="W-h"><action name="Execute"><command>exo-open --launch TerminalEmulator btop</command></action></keybind>
+    <keybind key="W-h"><action name="Execute"><command>terminator -x btop</command></action></keybind>
 
      <!-- TABDOCK -->
     <keybind key="C-W-F1">
