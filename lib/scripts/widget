@@ -29,9 +29,11 @@ for r in "${rows[@]}"; do
 done
 rows=("${kept[@]}")
 
-((${#rows[@]})) || { echo "noctabox widget: no desktop widgets found (is noctalia running?)" >&2; exit 1; }
+# A new install has no widgets: the list is empty and the menu still offers Edit layout.
+((${#rows[@]})) || [[ $cmd == list || $cmd == menu ]] || { echo "noctabox widget: no desktop widgets yet, add one with Edit layout" >&2; exit 1; }
 
 if [[ $cmd == list ]]; then
+    ((${#rows[@]})) || exit 0
     printf '%s\n' "${rows[@]}" | awk '{ print $2 " (" ($3 == "true" ? "on" : "off") ")" }'
     exit 0
 fi
@@ -48,7 +50,7 @@ if [[ $cmd == menu ]]; then
         label=${n^}; [[ $n == today ]] && label="Todo today"
         printf '  <item label="%s (%s)"><action name="Execute"><command>noctabox widget toggle %s</command></action></item>\n' "$label" "$mark" "$n"
     done
-    echo '  <separator />'
+    ((!${#rows[@]})) || echo '  <separator />'
     echo '  <item label="Edit layout"><action name="Execute"><command>noctalia msg desktop-widgets-toggle-edit</command></action></item>'
     echo '</openbox_pipe_menu>'
     exit 0

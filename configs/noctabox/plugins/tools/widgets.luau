@@ -2,6 +2,7 @@
 -- Dropdown with one switch per desktop widget; noctabox widget does the work.
 
 local rows = {}
+local loaded = false
 
 local logo = require("./lib/celogo.luau")
 local solid = require("./lib/solid.luau")
@@ -26,6 +27,7 @@ local function load()
         rows[at[name]].on = rows[at[name]].on or state == "on"
       end
     end
+    loaded = true
     render()
   end)
 end
@@ -48,6 +50,9 @@ render = function()
         noctalia.runAsync({ "noctabox", "widget", want and "on" or "off", w.name }, function() load() end)
       end }),
     }))
+  end
+  if loaded and #list == 0 then
+    list = { ui.label({ text = "No desktop widgets yet. Add one with Edit layout.", color = "on_surface" }) }
   end
   if #list > 0 then
     body[#body + 1] = ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, list)
