@@ -178,7 +178,7 @@ local function pictures(b)
   local vertical = b.position == "left" or b.position == "right"
   local imgs = {}
   if #(b.shots or {}) == 0 and b.picture ~= "" then
-    return ui.image({ key = "pi" .. b.name, path = b.picture, width = 420, height = 62, fit = "contain" })
+    return ui.image({ key = "pi" .. b.name, path = b.picture, width = 420, height = vertical and 150 or 62, fit = "contain" })
   end
   for i, f in ipairs(b.shots or {}) do
     table.insert(imgs, ui.image({ key = "im" .. b.name .. i, path = f, width = vertical and 44 or 250, height = vertical and 150 or 40, fit = "contain" }))

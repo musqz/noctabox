@@ -111,6 +111,15 @@ tooltip_format = "{:+%A %B %d}"
 [widget.clock.actions]
 right = "exec jumpapp -m rencal"
 
+[widget.clock_side]
+type = "clock"
+vertical_format = "{:%a\n%d %b\n%H:%M}"
+tooltip_format = "{:+%A %B %d}"
+color = "on_surface"
+
+[widget.clock_side.actions]
+right = "exec jumpapp -m rencal"
+
 [widget.control-center]
 # noctabox logo-refresh swaps in a copy in the theme colour.
 custom_image = "/usr/share/icons/noctabox-logo.svg"
