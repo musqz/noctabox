@@ -499,7 +499,7 @@ end
 
 local function fsearch(text)
   if noctalia.string.trim(text or "") == "" then
-    noctalia.runAsync({ "runraisehide", "fsearch" })
+    noctalia.runAsync({ "jumpapp", "-m", "fsearch" })
   else
     noctalia.runAsync({ "fsearch", "-s", text })
   end
@@ -1439,14 +1439,16 @@ local function pathLine()
 end
 
 local function searchRow()
-  -- fsearch is optional: without it the field still searches the places
-  local hasFsearch = noctalia.commandExists("fsearch")
+  -- the field only feeds fsearch, which is optional
+  if not noctalia.commandExists("fsearch") then
+    return ui.box({ height = 0 })
+  end
   return ui.row({ gap = 6, align = "center" }, {
     ui.input({
       key = "search" .. searchNonce,
       focus = not pinned,
       value = query,
-      placeholder = hasFsearch and "FSearch" or "Search",
+      placeholder = "FSearch",
       controlSize = "sm",
       flexGrow = 1,
       onChange = function(text)
@@ -1456,18 +1458,14 @@ local function searchRow()
           render()
         end
       end,
-      onSubmit = function()
-        if hasFsearch then
-          fsearch(query)
-        end
-      end,
+      onSubmit = function() fsearch(query) end,
     }),
     ui.button({ key = "clear", glyph = "backspace", variant = "ghost", controlSize = "sm", enabled = query ~= "", tooltip = "Clear the search", onClick = function()
       query = ""
       searchNonce += 1
       render()
     end }),
-    not hasFsearch and ui.box({ width = 0 }) or ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch", onClick = function() fsearch(query) end }),
+    ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch", onClick = function() fsearch(query) end }),
   })
 end
 

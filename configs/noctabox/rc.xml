@@ -146,7 +146,7 @@
     <keybind key="W-A-e"><action name="Execute"><command>noctalia msg panel-open launcher /es</command></action></keybind>
     <keybind key="C-S-1" name.action="Execute" command.action="noctabox mpv-play-stream"/>
     <keybind key="C-S-2"><action name="Execute" command="noctalia msg panel-toggle noctabox/music:add"/></keybind>
-    <keybind key="W-slash" name.action="Execute" command.action="runraisehide fsearch"/>
+    <keybind key="W-slash" name.action="Execute" command.action="jumpapp -m fsearch"/>
     <keybind key="W-o" name.action="Execute" command.action="TODOlist"/>
     <keybind key="W-Tab"><action name="Execute"><command>skippy-wl --show --next</command></action></keybind>
     <keybind key="W-S-Tab"><action name="Execute"><command>skippy-wl --show --prev</command></action></keybind>
