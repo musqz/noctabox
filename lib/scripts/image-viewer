@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Which viewer opens images in the noctabox session.
+# noctabox image-viewer          print the setting: system or pix
+# noctabox image-viewer system   your default application (pix when you have none)
+# noctabox image-viewer pix      always pix here; other desktops keep your default
+set -euo pipefail
+
+# A user list for this desktop goes before mimeapps.list, so it can be removed without touching the default.
+list=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox-mimeapps.list
+share=${NOCTABOX_APPLICATIONS:-/usr/share/applications}
+
+# Only a list written here carries the marker: a file of your own is never replaced or removed.
+ours() { [[ $(head -n 1 "$list" 2>/dev/null) == "# noctabox image-viewer" ]]; }
+keep_own() { [[ ! -e $list ]] || ours || { echo "noctabox image-viewer: $list is your own file, left as it is" >&2; exit 1; }; }
+
+case ${1:-} in
+    "") if ours; then echo pix; else echo system; fi ;;
+    system)
+        keep_own
+        rm -f -- "$list"
+        ;;
+    pix)
+        keep_own
+        [[ -f $share/pix.desktop ]] || { echo "noctabox image-viewer: pix is not installed" >&2; exit 1; }
+        mkdir -p "${list%/*}"
+        cp -- "$share/noctabox-mimeapps.list" "$list"
+        ;;
+    *) echo "usage: noctabox image-viewer [system|pix]" >&2; exit 2 ;;
+esac

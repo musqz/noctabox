@@ -791,6 +791,7 @@ local function addButton()
   end)
 end
 
+local viewer = nil
 local logoStyle = nil
 local logoArmed = false
 local logoArmToken = 0
@@ -841,6 +842,22 @@ local function setLogo(style)
       noctalia.notify("Configs", "Could not switch the logo: " .. noctalia.string.trim(result.stderr or ""))
     end
     loadLogo()
+  end)
+end
+
+local function loadViewer()
+  noctalia.runAsync({ "noctabox", "image-viewer" }, function(result)
+    viewer = noctalia.string.trim(result.stdout or "")
+    render()
+  end)
+end
+
+local function setViewer(choice)
+  noctalia.runAsync({ "noctabox", "image-viewer", choice }, function(result)
+    if result.exitCode ~= nil and result.exitCode ~= 0 then
+      noctalia.notify("Configs", noctalia.string.trim(result.stderr or ""))
+    end
+    loadViewer()
   end)
 end
 
@@ -1272,6 +1289,34 @@ render = function()
     table.insert(logoRows, ui.button({ key = "logo-add", selected = kbd.sel("logo-add"), text = "Add SVG", glyph = "plus", variant = "ghost", controlSize = "sm", tooltip = "Pick your own SVG file as the logo", onClick = pick }))
   end
   table.insert(cards, card(logoRows))
+
+  local imgOpen = expanded["Images"]
+  row += 1
+  stop("h-img", 1, function() toggle("Images") end)
+  local imgRows = {
+    ui.button({
+      key = "h-img",
+      selected = kbd.sel("h-img"),
+      text = "Images",
+      glyph = imgOpen and "chevron-down" or "chevron-right",
+      variant = "outline",
+      controlSize = "sm",
+      contentAlign = "start",
+      tooltip = "Which viewer opens screenshots and pictures",
+      onClick = function() toggle("Images") end,
+    }),
+  }
+  if imgOpen then
+    row += 1
+    local buttons = {}
+    for col, c in ipairs({ { "system", "System default" }, { "pix", "pix" } }) do
+      local function act() setViewer(c[1]) end
+      stop("iv-" .. c[1], col, act)
+      table.insert(buttons, ui.button({ key = "iv-" .. c[1], selected = kbd.sel("iv-" .. c[1]), text = (viewer == c[1] and "✓ " or "") .. c[2], variant = viewer == c[1] and "outline" or "ghost", controlSize = "sm", flexGrow = 1, onClick = act }))
+    end
+    table.insert(imgRows, ui.row({ gap = 4 }, buttons))
+  end
+  table.insert(cards, card(imgRows))
 
   local pwrOpen = expanded["Power"]
   if pwrOpen then
@@ -1713,6 +1758,7 @@ local function start()
   render()
   refresh()
   loadLogo()
+  loadViewer()
   loadIdle()
   lockscreen.load(render)
   solidpanels.sync(render)

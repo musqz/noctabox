@@ -1,0 +1,13 @@
+# noctabox image-viewer
+[Default Applications]
+image/png=pix.desktop
+image/jpeg=pix.desktop
+image/gif=pix.desktop
+image/webp=pix.desktop
+image/bmp=pix.desktop
+image/avif=pix.desktop
+image/svg+xml=pix.desktop
+image/tiff=pix.desktop
+image/x-tga=pix.desktop
+image/jxl=pix.desktop
+image/vnd.microsoft.icon=pix.desktop
