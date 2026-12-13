@@ -158,6 +158,12 @@ settings=
 [[ -f $conf ]] && settings=$(<"$conf")
 image=$(sed -n 's/^wallpaper\.file *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
 chosen=$image
+missing=''
+if [[ -n $chosen && ! -r $chosen ]]; then
+  missing="wallpaper not found: $chosen"
+  settings=$(sed '/^wallpaper\.file *=/d' <<<"$settings")
+  image='' chosen=''
+fi
 if grep -q '^wallpaper\.file *= *unset *$' <<<"$settings"; then
   monitor=$(sed -n 's/^output\.name *= *"\(.*\)" *$/\1/p' <<<"$settings" | tail -n 1)
   current=$(noctalia msg wallpaper-get ${monitor:+"$monitor"} 2>/dev/null) || current=
@@ -175,5 +181,10 @@ if [[ ${image,,} == *.avif ]]; then
     echo "noctabox greeter: could not convert the desktop wallpaper, other settings applied" >&2
   fi
 fi
-[[ -n $settings ]] || { echo "noctabox greeter: nothing to apply ($conf is empty)" >&2; exit 1; }
+if [[ -z $settings ]]; then
+  [[ -z $missing ]] || { echo "noctabox greeter: $missing" >&2; exit 1; }
+  echo "Nothing to change."
+  exit 0
+fi
 pkexec "$(readlink -f "$0")" --root <<<"$settings"
+[[ -z $missing ]] || echo "Other settings applied, $missing"
