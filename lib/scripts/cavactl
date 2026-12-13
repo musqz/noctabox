@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# noctabox cavactl mode solid|gradient
+# noctabox cavactl foreground #rrggbb
+# noctabox cavactl bar_width|bar_spacing|framerate|noise_reduction N
+# noctabox cavactl resetcfg
+# Based on cavactl from mabox-colorizer by Daniel Napora (GPL-3.0):
+# https://git.maboxlinux.org/Mabox/mabox-colorizer
+set -euo pipefail
+
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/cava/config
+default=$(dirname "$(readlink -f "$0")")/../../configs/cava/config
+[[ -f $default ]] || default=/usr/share/noctabox/cava/config
+
+usage() { echo "usage: noctabox cavactl mode|foreground|bar_width|bar_spacing|framerate|noise_reduction <value> | resetcfg" >&2; exit 2; }
+
+# set_key <section> <key> <value>: the active line, else a commented one, else a new line in the section.
+set_key() {
+    local active="^[[:space:]]*$2[[:space:]]*=" commented="^[[:space:]]*[;#][[:space:]]*$2[[:space:]]*="
+    if grep -q "$active" "$cfg"; then
+        sed -i --follow-symlinks "s|$active.*|$2 = $3|" "$cfg"
+    elif grep -q "$commented" "$cfg"; then
+        sed -i --follow-symlinks "0,/$commented/s|$commented.*|$2 = $3|" "$cfg"
+    else
+        grep -q "^\[$1\]" "$cfg" || printf '\n[%s]\n' "$1" >> "$cfg"
+        sed -i --follow-symlinks "/^\[$1\]/a $2 = $3" "$cfg"
+    fi
+}
+
+mkdir -p "${cfg%/*}"
+[[ -f $cfg ]] || cp "$default" "$cfg"
+
+value=${2:-}
+number() { [[ $value =~ ^[0-9]+$ ]] || usage; }
+case ${1:-} in
+    mode)
+        case $value in
+            solid) set_key color gradient 0 ;;
+            gradient) set_key color gradient 1 ;;
+            *) usage ;;
+        esac ;;
+    foreground)
+        [[ $value =~ ^#[0-9a-fA-F]{6}$ ]] || usage
+        set_key color foreground "'$value'"
+        set_key color gradient 0 ;;
+    bar_width | bar_spacing) number; set_key general "$1" "$value" ;;
+    framerate) number; set_key general framerate "$value" ;;
+    noise_reduction) number; set_key smoothing noise_reduction "$value" ;;
+    resetcfg) cp "$default" "$cfg" ;;
+    *) usage ;;
+esac
+
+# -x: a bare "cava" would also match this script.
+pkill -USR1 -x cava || true

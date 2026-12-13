@@ -5,7 +5,7 @@ plugin_api = 43
 author = "noctabox"
 license = "MIT"
 icon = "chart-bar"
-description = "Start and stop the transparent cava and change its colors, bars and framerate with cavactl."
+description = "Start and stop the transparent cava and change its colors, bars and framerate."
 tags = ["utility", "audio"]
 
 [[panel]]

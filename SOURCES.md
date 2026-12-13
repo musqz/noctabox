@@ -12,3 +12,5 @@ Gekopieerd uit mabox-noctalia-ce, commit c02611d.
 | `~/.config/mabox-noctalia-ce`, `~/.config/mabox` | `~/.config/noctabox` |
 | `~/.config/noctalia` | `~/.config/noctabox/noctalia` |
 | `MB_*` | `NOCTABOX_*` |
+
+`noctabox cavactl`: naar `cavactl` uit [mabox-colorizer](https://git.maboxlinux.org/Mabox/mabox-colorizer) van Daniel Napora (GPL-3.0).

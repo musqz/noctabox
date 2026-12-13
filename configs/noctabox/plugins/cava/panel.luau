@@ -1,5 +1,5 @@
 --!nonstrict
--- Cava: front end for cavactl (colors, bars, framerate) and the transparent cava window (noctabox cava).
+-- Cava: front end for noctabox cavactl (colors, bars, framerate) and the transparent cava window (noctabox cava).
 local logo = require("./lib/celogo.luau")
 local hotkey = require("./lib/hotkey.luau")
 local solid = require("./lib/solid.luau")
@@ -31,7 +31,7 @@ end
 local FOLLOW_FILE = '"$HOME/.config/noctabox/cava-follow"'
 
 local function load()
-  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cavactl=$(command -v cavactl)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_flip=$(sed -n \'s/^flip=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
+  noctalia.runAsync({ "sh", "-c", 'cat "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config" 2>/dev/null; echo; echo "cava=$(command -v cava)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_flip=$(sed -n \'s/^flip=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "${XDG_CONFIG_HOME:-$HOME/.config}/cava/themes/noctalia" 2>/dev/null' }, function(result)
     local out = result.stdout or ""
     local cfgText, themeText = string.match(out, "^(.-)\n%-%-theme\n(.*)$")
     cfg = parse(cfgText or out)
@@ -60,7 +60,7 @@ end
 
 local function ctl(...)
   armed = false
-  local argv = { "cavactl", ... }
+  local argv = { "noctabox", "cavactl", ... }
   noctalia.runAsync(argv, function()
     finishWrite()
   end)
@@ -107,7 +107,7 @@ local function swatch(label, key, command)
     ui.label({ text = label .. "  " .. (hex or "(not a hex color)"), flexGrow = 1 }),
     ui.button({ text = "Pick", variant = "outline", controlSize = "sm", onClick = function()
       noctalia.openColorPicker(hex or "#59cc33", function(picked)
-        -- cavactl writes the value into the config as is, so only a plain #rrggbb goes through.
+        -- cavactl only takes a plain #rrggbb.
         if picked ~= nil and string.match(picked, "^#%x%x%x%x%x%x$") then
           ctl(command, string.lower(picked))
         end
@@ -213,7 +213,7 @@ local function gradientColors()
   return out
 end
 
--- cavactl only knows three colors; this writes gradient_count and gradient_color_1..8 straight into the cava config.
+-- cavactl has no gradient editing; this writes gradient_count and gradient_color_1..8 straight into the cava config.
 -- One sed call keeps it a single rewrite; clicks wait until the file is read back.
 local writing = false
 local function writeGradient(colors)
@@ -231,7 +231,7 @@ local function writeGradient(colors)
   for i = #colors + 1, MAX_COLORS do
     table.insert(exprs, string.format("-e 's|^[ ]*(gradient_color_%d .*)|; \\1|'", i))
   end
-  local cmd = 'sed -i -E --follow-symlinks ' .. table.concat(exprs, " ") .. ' "$HOME/.config/cava/config"; pkill -x -USR1 cava; true'
+  local cmd = 'sed -i -E --follow-symlinks ' .. table.concat(exprs, " ") .. ' "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"; pkill -x -USR1 cava; true'
   noctalia.runAsync({ "sh", "-c", cmd }, function()
     writing = false
     finishWrite()
@@ -315,7 +315,7 @@ local function setFollow(on)
   armed = false
   followError = nil
   render()
-  local cfgFile = '"$HOME/.config/cava/config"'
+  local cfgFile = '"${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"'
   local cmd
   if on then
     cmd = 'noctabox cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && noctabox cava-theme'
@@ -407,7 +407,7 @@ end
 -- cavactl has no reverse command; write the key straight into the cava config like the gradient does.
 local function setReverse(value)
   armed = false
-  noctalia.runAsync({ "sh", "-c", 'sed -i -E --follow-symlinks "s|^[ ;]*reverse *=.*|reverse = ' .. value .. '|" "$HOME/.config/cava/config"; pkill -x -USR1 cava; true' }, function()
+  noctalia.runAsync({ "sh", "-c", 'sed -i -E --follow-symlinks "s|^[ ;]*reverse *=.*|reverse = ' .. value .. '|" "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"; pkill -x -USR1 cava; true' }, function()
     finishWrite()
   end)
 end
@@ -435,7 +435,7 @@ end
 local function configRow()
   return ui.row({ key = "cfg-row", gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
     ui.button({ text = "Edit config", variant = "outline", controlSize = "sm", onClick = function()
-      noctalia.runAsync({ "sh", "-c", 'xdg-open "$HOME/.config/cava/config"' })
+      noctalia.runAsync({ "sh", "-c", 'xdg-open "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"' })
       panel.close()
     end }),
     ui.button({ text = armed and "Confirm reset" or "Reset config", variant = armed and "destructive" or "outline", controlSize = "sm", onClick = function()
@@ -563,8 +563,8 @@ render = function()
   local rows = {}
   if not loaded then
     table.insert(rows, ui.label({ text = "Reading settings...", color = "on_surface_variant" }))
-  elseif cfg.cavactl == nil or cfg.cavactl == "" then
-    table.insert(rows, ui.label({ text = "cavactl is not installed.", color = "primary" }))
+  elseif cfg.cava == nil or cfg.cava == "" then
+    table.insert(rows, ui.label({ text = "cava is not installed.", color = "primary" }))
   else
     -- Two columns: Window and Color on the left, Bars and General on the right; the spectrum and the config row span both.
     rows = {
