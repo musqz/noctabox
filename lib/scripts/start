@@ -13,6 +13,8 @@ seed() { [[ -e $3 || -L $3 ]] || { mkdir -p "${3%/*}" && $1 "$2" "$3"; }; }
 share=/usr/share/noctabox
 seed cp "$share/pipewire/eq.conf" "${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/eq.conf"
 seed cp "$share/cava/config" "${XDG_CONFIG_HOME:-$HOME/.config}/cava/config"
+# the Noctalia foot template leaves a missing foot.ini alone when /etc/xdg has one
+seed cp "$share/foot/foot.ini" "${XDG_CONFIG_HOME:-$HOME/.config}/foot/foot.ini"
 seed cp "$share/pix/scripts.xml" "${XDG_CONFIG_HOME:-$HOME/.config}/pix/scripts.xml"
 for s in "$share"/luciole-scripts/*; do
     seed "ln -s" "$s" "${XDG_DATA_HOME:-$HOME/.local/share}/luciole/scripts/${s##*/}"
