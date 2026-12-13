@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Maintainer helper, not installed. Pick which live Noctalia settings become the shipped default.
-#   lib/noctabox-promote           numbered list of differences; pick numbers to write to configs/noctalia/config.toml
-#   lib/noctabox-promote --list    print the differences only (exit 1 when there are any)
-#   lib/noctabox-promote --all     write every difference without asking
+#   lib/promote           numbered list of differences; pick numbers to write to configs/noctalia/config.toml
+#   lib/promote --list    print the differences only (exit 1 when there are any)
+#   lib/promote --all     write every difference without asking
 # Live = ~/.config/noctabox/noctalia/config.toml with ~/.local/state/noctabox/noctalia/settings.toml on top.
 # Skipped keys are in lists/promote-skip.txt. Run it on a feature branch and commit the result as usual.
 import argparse

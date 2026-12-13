@@ -63,6 +63,11 @@ package() {
   install -Dm644 "$root/configs/noctabox.desktop" \
     "$pkgdir/usr/share/wayland-sessions/noctabox.desktop"
 
+  # Shown by the panels until Noctalia has written the themed logo.
+  install -dm755 "$pkgdir/usr/share/icons"
+  sed 's/{{colors.primary.default.hex}}/#7aa2f7/; s/{{colors.surface_container_highest.default.hex}}/#24283b/' \
+    "$root/configs/noctalia/templates/noctabox-logo.svg" > "$pkgdir/usr/share/icons/noctabox-logo.svg"
+
   local skel="$pkgdir/etc/skel/.config"
   install -dm755 "$skel"
   cp -r "$root/configs/noctabox" "$skel/"

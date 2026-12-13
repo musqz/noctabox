@@ -41,9 +41,7 @@ p=$(yad --file --directory --center --width=1000 --height=650 --title="Save loca
 noctalia msg panel-close; noctalia msg panel-open noctabox/system:system]]
 
 local LINKS = {
-  { label = "Manual", url = "https://maboxlinux.org/users-guide/" },
-  { label = "Forum", url = "https://forum.maboxlinux.org/" },
-  { label = "Website", url = "https://maboxlinux.org/" },
+  { label = "Website", url = "https://github.com/musqz/noctabox" },
 }
 
 -- setsid: the panel closing when the terminal takes focus would otherwise kill it.

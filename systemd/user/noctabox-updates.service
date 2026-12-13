@@ -3,5 +3,5 @@ Description=Check pending package updates for the noctalia bar
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/scripts/updates check
+ExecStart=/usr/bin/noctabox updates check
 SyslogIdentifier=noctabox updates

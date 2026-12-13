@@ -145,7 +145,7 @@ def main():
         with open(pidfile) as f:
             pid = int(f.read())
         with open(f"/proc/{pid}/cmdline", "rb") as f:
-            running = b"fitts" in f.read()
+            running = b"/fitts\0" in f.read()
         if running:
             os.kill(pid, 15)
             return 0

@@ -28,10 +28,10 @@ DEMO = "--demo" in sys.argv
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctabox-postits")
 LAYOUT = os.path.join(STATE, "layout-demo.json" if DEMO else "layout.json")
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
-DEMO_SRC = next((d for d in ("/usr/share/noctabox/postits-demo", os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "../lib/demo/postits"))) if os.path.isdir(d)), "")
+DEMO_SRC = next((d for d in ("/usr/share/noctabox/postits-demo", os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "../demo/postits"))) if os.path.isdir(d)), "")
 DEMO_DIR = os.path.join(RUNTIME, "noctabox-postits-demo")
 MIN_W, MIN_H = 140, 100
-DATA = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctalia/plugins/data/noctabox/notes")
+DATA = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctabox/noctalia/plugins/data/noctabox/notes")
 COLORS = {  # same names and values as plugins/notes/lib/notes.luau
     "red": "#e5534b", "orange": "#f0883e", "yellow": "#d4a72c", "green": "#57ab5a", "teal": "#22a08c",
     "cyan": "#5fd0ee", "blue": "#539bf5", "purple": "#986ee2", "pink": "#e275ad",
@@ -1335,7 +1335,7 @@ def main():
         with open(pidfile) as f:
             pid = int(f.read())
         with open(f"/proc/{pid}/cmdline", "rb") as f:
-            running = b"postits" in f.read()
+            running = b"/postits\0" in f.read()
         if running:
             os.kill(pid, 15)
             return 0

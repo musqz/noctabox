@@ -5,5 +5,5 @@ StartLimitIntervalSec=0
 [Service]
 Type=oneshot
 ExecStartPre=/usr/bin/sleep 15
-ExecStart=/usr/lib/scripts/updates offline
+ExecStart=/usr/bin/noctabox updates offline
 SyslogIdentifier=noctabox updates
