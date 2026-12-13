@@ -1,0 +1,43 @@
+id = "noctabox/notes"
+name = "Notes"
+version = "0.1.0"
+plugin_api = 43
+author = "noctabox"
+license = "MIT"
+icon = "notes"
+description = "Quick notes with colors: search by keyword, #tag or date, filter by color, copy. Plain files, so the folder can be synced."
+tags = ["utility", "notes"]
+
+[[panel]]
+id = "main"
+entry = "panel.luau"
+width = 760
+height = "content"
+max_height = 600
+placement = "attached"
+open_near_click = true
+capture_keys = ["alt+up", "alt+down", "alt+left", "alt+right", "alt+enter", "alt+c", "alt+e", "alt+s", "alt+q", "escape", "alt+0", "alt+1", "alt+2", "alt+3", "alt+4", "alt+5", "alt+6", "alt+7", "alt+8", "alt+9"]
+
+[[service]]
+id = "pin"
+entry = "pin.luau"
+
+[[layer]]
+id = "pinned-left"
+entry = "pinned-left.luau"
+layer = "top"
+anchors = ["left", "top", "bottom"]
+width = 330
+margins = { top = 10, bottom = 10, left = 10 }
+keyboard = "on_demand"
+output = "focused"
+
+[[layer]]
+id = "pinned-right"
+entry = "pinned-right.luau"
+layer = "top"
+anchors = ["right", "top", "bottom"]
+width = 330
+margins = { top = 10, bottom = 10, right = 10 }
+keyboard = "on_demand"
+output = "focused"

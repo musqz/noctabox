@@ -1,0 +1,62 @@
+# noctabox defaults. Switch them off in the Autostart panel (autostart.skip).
+# Your own programs go in autostart.local (Autostart panel, Open autostart.local), not in this file.
+#
+# Entries listed in autostart.skip (one name per line, set in the Autostart panel) do not start.
+on() { ! grep -qx "$1" ~/.config/noctabox/autostart.skip 2>/dev/null; }
+
+systemctl --user import-environment WAYLAND_DISPLAY
+systemctl --user --no-block start labwc-session.target
+on skippy-wl && command -v skippy-wl >/dev/null && systemctl --user --no-block start skippy-wl.service
+on kanshi && command -v kanshi >/dev/null && kanshi &
+on updates && systemctl --user --no-block start noctabox-updates.timer noctabox-updates.path
+on status-warn && systemctl --user --no-block start noctabox-status-warn.timer
+on hide-cursor && noctabox hide-cursor &
+
+on numlock && (sleep 3 && [ "$(cat /sys/class/leds/*numlock/brightness 2>/dev/null | head -1)" = "0" ] && wtype -k Num_Lock) &
+
+# Personal startup programs go in autostart.local (see the template there).
+[ -f ~/.config/noctabox/autostart.local ] && bash ~/.config/noctabox/autostart.local &
+
+noctalia &
+(sleep 3 && noctalia msg plugins source add noctabox path /usr/share/noctabox/plugins) >/dev/null 2>&1 &
+(sleep 6 && noctabox plugins-enable) >/dev/null 2>&1 &
+on session && (sleep 8 && noctabox session login-run) >/dev/null 2>&1 &
+
+# First login only: stock wallpaper. The marker is written first so a failed call never overrides a later choice.
+wp=/usr/share/backgrounds/noctabox-wallpaper.jpg
+wpmark=~/.local/state/noctabox/wallpaper-set
+[ -f "$wp" ] && [ ! -e "$wpmark" ] && { mkdir -p "${wpmark%/*}"; touch "$wpmark"; (for _ in 1 2 3 4 5 6 7 8; do sleep 3; noctalia msg wallpaper-set "$wp" && break; done) >/dev/null 2>&1 & }
+
+# Set background color.
+#swaybg -c '#113344' >/dev/null 2>&1 &
+
+# Configure output directives such as mode, position, scale and transform.
+# Use wlr-randr to get your output names.
+# Example ~/.config/kanshi/config below:
+#   profile {
+#     output HDMI-A-1 position 1366,0
+#     output eDP-1 position 0,0
+#   }
+
+
+# Launch a panel such as yambar or waybar.
+#waybar >/dev/null 2>&1 &
+
+# To delay the launch of a particular client it is suggested that the following
+# syntax is used: ( sleep X ; foo ) &
+# For example, with waybar a three second delay could be achieved with:
+#( sleep 3 ; waybar >/dev/null 2>&1 ) &
+
+# Enable notifications. Typically GNOME/KDE application notifications go
+# through the org.freedesktop.Notifications D-Bus API and require a client such
+# as mako to function correctly. Thunderbird is an example of this.
+#mako >/dev/null 2>&1 &
+
+# Lock screen after 5 minutes; turn off display after another 5 minutes.
+#
+# Note that in the context of idle system power management, it is *NOT* a good
+# idea to turn off displays by 'disabling outputs' for example by
+# `wlr-randr --output <whatever> --off` because this re-arranges windows
+# (since a837fef). Instead use a wlr-output-power-management client such as
+# https://git.sr.ht/~leon_plickat/wlopm
+

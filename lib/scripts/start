@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+cfg="$HOME/.config/noctabox"
+# Noctalia appends /noctalia: an existing ~/.config/noctalia is left alone.
+export NOCTALIA_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/noctabox"
+export NOCTALIA_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/noctabox"
+# The folder can exist without a config in it (playlists, settings of the scripts).
+mkdir -p "$cfg" "$NOCTALIA_CONFIG_HOME"
+[[ -f $cfg/rc.xml ]] || cp -rn /etc/skel/.config/noctabox/. "$cfg/"
+cp -rn /usr/share/noctabox/noctalia "$NOCTALIA_CONFIG_HOME/"
+
+# /etc/skel only reaches new users. seed <cp or ln -s> <source> <target>
+seed() { [[ -e $3 || -L $3 ]] || { mkdir -p "${3%/*}" && $1 "$2" "$3"; }; }
+share=/usr/share/noctabox
+seed cp "$share/pipewire/eq.conf" "${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/eq.conf"
+seed cp "$share/pix/scripts.xml" "${XDG_CONFIG_HOME:-$HOME/.config}/pix/scripts.xml"
+for s in "$share"/luciole-scripts/*; do
+    seed "ln -s" "$s" "${XDG_DATA_HOME:-$HOME/.local/share}/luciole/scripts/${s##*/}"
+done
+
+mkdir -p "$HOME/.icons" "$HOME/.local/share/noctabox"
+[[ -e $HOME/.icons/noctabox-logo.svg || -L $HOME/.icons/noctabox-logo.svg ]] \
+    || ln -s "$HOME/.local/share/noctabox/noctabox-logo.svg" "$HOME/.icons/noctabox-logo.svg"
+mkdir -p "$HOME/.local/share/themes/noctalia/openbox-3"
+conf="$HOME/.config/qt6ct/qt6ct.conf"
+[[ -e $conf ]] || { mkdir -p "${conf%/*}"; printf '[Appearance]\ncolor_scheme_path=%s/.config/qt6ct/colors/noctalia.conf\ncustom_palette=true\nstyle=Fusion\n' "$HOME" > "$conf"; }
+export PATH="$HOME/bin:$PATH"
+export QT_QPA_PLATFORMTHEME=qt6ct
+# exec keeps the PID: the shutdown file compares it with LABWC_PID.
+[[ -n ${WAYLAND_DISPLAY:-} ]] || export NOCTABOX_SESSION_PID=$$
+exec labwc -C "$cfg"

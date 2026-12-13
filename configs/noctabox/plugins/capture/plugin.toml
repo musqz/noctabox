@@ -1,0 +1,44 @@
+id = "noctabox/capture"
+name = "Capture"
+version = "0.1.0"
+plugin_api = 43
+author = "noctabox"
+license = "MIT"
+icon = "camera"
+description = "Screenshots, screen recording, interval screenshots and GIFs. Delay, format, fps and audio are set in the panel."
+dependencies = ["grim", "slurp", "wl-screenrec", "gifski"]
+tags = ["utility", "screenshot", "recording"]
+
+[[panel]]
+id = "main"
+entry = "panel.luau"
+width = 780
+height = "content"
+max_height = 1100
+placement = "attached"
+open_near_click = true
+capture_keys = ["alt+up", "alt+down", "alt+left", "alt+right", "alt+shift+up", "alt+shift+down", "alt+enter", "alt+s", "alt+q"]
+
+[[service]]
+id = "pin"
+entry = "pin.luau"
+
+[[layer]]
+id = "pinned-left"
+entry = "pinned-left.luau"
+layer = "top"
+anchors = ["left", "top", "bottom"]
+width = 330
+margins = { top = 10, bottom = 10, left = 10 }
+keyboard = "on_demand"
+output = "focused"
+
+[[layer]]
+id = "pinned-right"
+entry = "pinned-right.luau"
+layer = "top"
+anchors = ["right", "top", "bottom"]
+width = 330
+margins = { top = 10, bottom = 10, right = 10 }
+keyboard = "on_demand"
+output = "focused"

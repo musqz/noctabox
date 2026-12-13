@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# noctabox <command> [args...]
+set -euo pipefail
+
+here=$(dirname "$(readlink -f "$0")")
+lib=$here/lib/scripts
+[[ -d $lib ]] || lib=/usr/lib/noctabox
+
+case ${1:-} in
+    ""|-h|--help)
+        echo "usage: noctabox <command> [args...]"
+        printf '  %s\n' "$lib"/* | sed "s|$lib/||"
+        [[ -n ${1:-} ]] || exit 2
+        exit 0 ;;
+esac
+name=$1; shift
+[[ $name != */* && -x $lib/$name && ! -d $lib/$name ]] || { echo "noctabox: unknown command: $name" >&2; exit 127; }
+exec "$lib/$name" "$@"

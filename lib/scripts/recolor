@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Recolor images to a palette. Usage: noctabox recolor [-m clut|remap|smooth|lut] [-g GROUP] [-o OUTDIR] [-w WIDTH] [-b BLUR] [-B BALANCE] [-r] PALETTE SRC...
+# -r resumes: an image whose result is already in OUTDIR is skipped (printed as "skip: path").
+# -x takes comma separated hex colors to leave out of the palette.
+# BALANCE 0 to 100 favours dark (low) or light (high) palette colors, 50 changes nothing.
+# BLUR softens the source before mapping: 0 to 20, in tenths of a percent of the image width.
+# SRC is files or a directory. Output goes to ~/Pictures/<palette>/<group>/, never overwriting.
+set -euo pipefail
+
+mode=clut group=all out='' blur=0 balance=50 skip='' resume=0
+here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+dirs=("$HOME/.local/share/noctabox/palettes" /usr/share/noctabox/palettes "$here/../../lists/palettes")
+
+usage() { echo "usage: noctabox recolor [-m clut|remap|smooth|lut] [-g GROUP] [-o OUTDIR] [-w WIDTH] [-b BLUR] [-B BALANCE] [-x COLORS] [-r] PALETTE SRC..." >&2
+          echo "       noctabox recolor --list" >&2
+          echo "       noctabox recolor --colors [-g GROUP] PALETTE" >&2; exit 2; }
+find_pal() { local d; for d in "${dirs[@]}"; do [[ -f $d/$1.pal ]] && { echo "$d/$1.pal"; return 0; }; done; return 1; }
+
+if [[ ${1:-} == --list ]]; then
+    for d in "${dirs[@]}"; do
+        for f in "$d"/*.pal; do
+            [[ -f $f ]] || continue
+            echo "$(basename "$f" .pal): $(cut -d: -f1 "$f" | paste -sd' ')"
+        done
+    done | awk -F: '!seen[$1]++'
+    exit 0
+fi
+
+show=0
+[[ ${1:-} == --colors ]] && { show=1; shift; }
+width=0
+while getopts m:g:o:w:b:B:x:r opt; do
+    case $opt in
+        m) mode=$OPTARG ;;
+        g) group=$OPTARG ;;
+        o) out=$OPTARG ;;
+        w) width=$OPTARG ;;
+        b) blur=$OPTARG ;;
+        B) balance=$OPTARG ;;
+        x) skip=$OPTARG ;;
+        r) resume=1 ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[[ $blur =~ ^[0-9]+$ ]] && ((blur <= 20)) || { echo "bad blur: $blur" >&2; exit 2; }
+[[ $balance =~ ^[0-9]+$ ]] && ((balance <= 100)) || { echo "bad balance: $balance" >&2; exit 2; }
+# BALANCE as a gamma on the source, the same curve as noctabox wallgen: above 50 lighter, below 50 darker
+gamma=$(awk -v b="$balance" 'BEGIN { printf "%.3f", 2 ^ ((b - 50) / 35) }')
+((show && $# >= 1 || $# >= 2)) || usage
+[[ $mode == clut || $mode == remap || $mode == smooth || $mode == lut ]] || { echo "unknown mode: $mode" >&2; exit 2; }
+command -v magick >/dev/null || { echo "magick is not installed" >&2; exit 1; }
+
+palette=$1; shift
+[[ $palette != */* ]] || { echo "bad palette name: $palette" >&2; exit 2; }
+file=$(find_pal "$palette") || { echo "unknown palette: $palette (see --list)" >&2; exit 1; }
+line=$(tr -d '\r' <"$file" | awk -F: -v g="$group" '$1==g {print; exit}')
+[[ -n $line ]] || { echo "palette $palette has no group: $group" >&2; exit 1; }
+
+# colours sorted dark to light by luminance
+mapfile -t colors < <(echo "${line#*:}" | tr -s ' ' '\n' | awk 'NF {
+    h=substr($1,2); r=strtonum("0x" substr(h,1,2)); g=strtonum("0x" substr(h,3,2)); b=strtonum("0x" substr(h,5,2))
+    printf "%.2f %s\n", 0.2126*r+0.7152*g+0.0722*b, $1 }' | sort -n | cut -d' ' -f2)
+
+if [[ -n $skip ]]; then
+    mapfile -t colors < <(printf '%s\n' "${colors[@]}" | grep -vixF -f <(tr ',' '\n' <<<"$skip") || true)
+    ((${#colors[@]} > 0)) || { echo "no colors left" >&2; exit 1; }
+fi
+
+if ((show)); then printf '%s\n' "${colors[@]}"; exit 0; fi
+
+[[ -n $out ]] || out=$HOME/Pictures/$palette/$group
+mkdir -p "$out"
+
+tmp=$(mktemp -d)
+part=
+trap 'rm -rf "$tmp"; [[ -z $part ]] || rm -f "$part"' EXIT
+trap 'exit 143' TERM INT
+args=(); for c in "${colors[@]}"; do args+=("xc:$c"); done
+magick "${args[@]}" +append "$tmp/pal.png"
+
+# lut: gaussian blend of the palette colors over a 36-step color cube, applied with -hald-clut
+if [[ $mode == lut ]]; then
+    printf '%s\n' "${colors[@]}" | awk -v L=6 -v s=0.15 '
+        { h=substr($1,2); R[NR]=strtonum("0x" substr(h,1,2))/255; G[NR]=strtonum("0x" substr(h,3,2))/255; B[NR]=strtonum("0x" substr(h,5,2))/255 }
+        END { n=L*L; N=n*L; print "P3"; print N, N; print 255
+              for (i=0; i<N*N; i++) {
+                  r=(i%n)/(n-1); g=(int(i/n)%n)/(n-1); b=int(i/(n*n))/(n-1); sw=sr=sg=sb=0
+                  for (k=1; k<=NR; k++) { w=exp(-((r-R[k])^2+(g-G[k])^2+(b-B[k])^2)/(2*s*s)); sw+=w; sr+=w*R[k]; sg+=w*G[k]; sb+=w*B[k] }
+                  if (sw < 1e-12) { sr=r; sg=g; sb=b; sw=1 }
+                  printf "%d %d %d\n", sr/sw*255+.5, sg/sw*255+.5, sb/sw*255+.5 } }' |
+        magick - -depth 8 "$tmp/lut.png"
+fi
+
+files=()
+for s in "$@"; do
+    if [[ -d $s ]]; then
+        while IFS= read -r -d '' f; do files+=("$f"); done < <(find "$s" -maxdepth 1 -type f \
+            \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.avif' -o -iname '*.bmp' \) -print0 | sort -z)
+    elif [[ -f $s ]]; then
+        files+=("$s")
+    else
+        echo "not found: $s" >&2; exit 1
+    fi
+done
+((${#files[@]} > 0)) || { echo "no images found" >&2; exit 1; }
+
+rc=0 ok=1
+for f in "${files[@]}"; do
+    [[ $f == /* ]] || f=./$f
+    base=$(basename "$f"); name=${base%.*}; ext=${base##*.}
+    [[ $base == *.* ]] || { echo "skipped (no extension): $f" >&2; rc=1; continue; }
+    dest=$out/$name.$ext; n=1
+    if ((resume)) && [[ -s $dest ]]; then echo "skip: $dest"; continue; fi
+    ((resume)) && [[ -e $dest && ! -s $dest ]] && rm -f "$dest"
+    while [[ -e $dest ]]; do dest=$out/$name-$n.$ext; ((n++)); done
+    # written under a hidden name and renamed, so a stopped run never leaves a half image that resume would trust
+    final=$dest; dest=$out/.$name.part.$ext; part=$dest
+    pre=(); ((width > 0)) && pre=(-resize "${width}x>")
+    ((balance != 50)) && pre+=(-gamma "$gamma")
+    if ((blur > 0)); then
+        bw=$(magick identify -format %w "${f}[0]" 2>/dev/null) || bw=
+        [[ $bw =~ ^[0-9]+$ ]] || bw=1920
+        ((width > 0 && bw > width)) && bw=$width
+        pre+=(-blur "0x$(awk -v w="$bw" -v b="$blur" 'BEGIN{printf "%.2f", w*b/1000}')")
+    fi
+    case $mode in
+        clut)   magick "$f" "${pre[@]}" -colorspace Gray "$tmp/pal.png" -clut -type TrueColor "$dest" || ok=0 ;;
+        lut)    magick "$f" "${pre[@]}" "$tmp/lut.png" -hald-clut "$dest" || ok=0 ;;
+        remap)  magick "$f" "${pre[@]}" +dither -remap "$tmp/pal.png" "$dest" || ok=0 ;;
+        smooth) # flat areas with clean edges; filter sizes follow the image width
+                w=$(magick identify -format %w "${f}[0]" 2>/dev/null) || w=
+                [[ $w =~ ^[0-9]+$ ]] || w=1920
+                ((width > 0 && w > width)) && w=$width
+                k=$((w / 250)); ((k < 2)) && k=2
+                m=$((w / 140 | 1)); ((m < 3)) && m=3
+                b=$(awk -v w="$w" 'BEGIN{printf "%.2f", w/3000}')
+                magick "$f" "${pre[@]}" -kuwahara "$k" +dither -remap "$tmp/pal.png" -statistic Mode "${m}x${m}" -blur "0x$b" "$dest" || ok=0 ;;
+    esac
+    if ((ok)); then mv -f "$dest" "$final"; part=; echo "$final"; else echo "failed: $f" >&2; rm -f "$dest"; rc=1; ok=1; fi
+done
+exit $rc

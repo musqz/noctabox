@@ -1,0 +1,25 @@
+id = "noctabox/tools"
+name = "noctabox tools"
+version = "0.1.0"
+plugin_api = 43
+author = "noctabox"
+license = "MIT"
+icon = "tools"
+description = "Launcher entries for the noctabox plugins (type /nb), plus a dropdown panel and launcher entries to show or hide the desktop widgets."
+tags = ["launcher", "utility"]
+
+[[launcher_provider]]
+id = "finder"
+entry = "finder.luau"
+prefix = "nb"
+glyph = "tools"
+include_in_global_search = true
+
+[[panel]]
+id = "widgets"
+entry = "widgets.luau"
+width = 260
+height = "content"
+max_height = 400
+placement = "attached"
+open_near_click = true

@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# Count pending pacman/AUR/flatpak/snap/npm/pipx updates and show the result on the noctalia bar button [widget.updates].
+#   noctabox updates [check]    sync a temporary db, count, update the button, print the count
+#   noctabox updates offline    same without network (reuses the last synced db and AUR list)
+#   noctabox updates interval [minutes]   show or set the time between checks (60 to 1440)
+#   noctabox updates repaint    redraw the button from the last result (used by noctabox status-warn)
+#   noctabox updates upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]   upgrade in a terminal, then recount
+#   noctabox updates orphans    list orphaned packages in a terminal and remove them after confirmation
+#   noctabox updates mirrors [fasttrack|continent|all|reflector]   refresh the mirror list in a terminal (pacman-mirrors or reflector)
+set -euo pipefail
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/noctabox-updates"
+
+# The bar button shows the update state; a full disc (written by noctabox status-warn) takes over icon and color.
+paint() {
+    local g=circle-check c=on_surface t="checking updates" w wc="" wt=""
+    [[ -f $dir/bar ]] && { IFS='|' read -r g c t || true; } < "$dir/bar"
+    w="${XDG_RUNTIME_DIR:-/tmp}/noctabox-status-warn.full"
+    if [[ -s $w ]]; then
+        { read -r wc; read -r wt || true; } < "$w"
+        [[ $wc =~ ^#[0-9a-fA-F]{6}$ ]] || wc='#ff9800'
+        g=alert-triangle; c=$wc; t="$wt | $t"
+    fi
+    noctalia msg config-set widget.updates.glyph "\"$g\"" >/dev/null || true
+    noctalia msg config-set widget.updates.color "\"$c\"" >/dev/null || true
+    noctalia msg config-set widget.updates.tooltip "\"$t\"" >/dev/null || true
+}
+
+bar_state() {
+    mkdir -p "$dir"
+    printf '%s|%s|%s' "$1" "$2" "$3" > "$dir/bar"
+    paint
+}
+
+count_file() { grep -c . "$1" || true; }
+
+# npm only counts when the global prefix is user-owned and holds packages (system /usr is pacman's)
+has_npm() {
+    local prefix
+    command -v npm >/dev/null || return 1
+    prefix=$(npm prefix -g 2>/dev/null) && [[ -w $prefix/lib/node_modules ]] &&
+        [[ -n $(npm ls -g --depth=0 --parseable 2>/dev/null | tail -n +2 | grep -v '/npm$') ]]
+}
+
+has_pipx() { command -v pipx >/dev/null && [[ -n $(pipx list --short 2>/dev/null) ]]; }
+
+pipx_outdated() {
+    local venvs v name out
+    venvs=$(pipx environment --value PIPX_LOCAL_VENVS) || return 1
+    for v in "$venvs"/*/; do
+        name=$(basename "$v")
+        out=$(timeout 30 "$v/bin/python" -m pip list --outdated --format=freeze 2>/dev/null) || return 1
+        grep -i "^${name//[-_.]/[-_.]}==" <<< "$out" || true
+    done
+}
+
+check() {
+    local args=() rc=0 err repo aur=0 flat=0 snp=0 npmn=0 pipxn=0 n offline=0 tip
+    [[ ${1:-} == offline && -d /tmp/checkup-db-$UID ]] && offline=1
+    (( offline )) && args=(--nosync)
+    mkdir -p "$dir"
+    exec 9> "$dir/lock"
+    flock 9
+
+    checkupdates "${args[@]}" > "$dir/repo.new" || rc=$?
+    if (( rc == 1 )); then
+        rm -f "$dir/repo.new"
+        bar_state alert-circle on_surface_variant "update check failed"
+        echo "checkupdates failed" >&2
+        return 1
+    fi
+    mv "$dir/repo.new" "$dir/repo"
+    repo=$(count_file "$dir/repo")
+
+    touch "$dir/aur"
+    if (( ! offline )) && helper=$(command -v yay || command -v paru); then
+        # exit 1 with no error output means no AUR updates, not a failed check
+        rc=0
+        err=$("$helper" -Qua 2>&1 > "$dir/aur.new") || rc=$?
+        if (( rc == 0 )) || { (( rc == 1 )) && [[ -z $err ]]; }; then
+            mv "$dir/aur.new" "$dir/aur"
+        else
+            rm -f "$dir/aur.new"
+        fi
+    fi
+    # Without network the AUR list is not refreshed: drop what was upgraded since.
+    if (( offline )) && [[ -s $dir/aur ]]; then
+        local line name inst new
+        while IFS= read -r line; do
+            read -r name _ _ new _ <<< "$line"
+            inst=$(pacman -Q "$name" 2>/dev/null | cut -d' ' -f2) || true
+            [[ -n $inst && $(vercmp "$inst" "$new") -ge 0 ]] || echo "$line"
+        done < "$dir/aur" > "$dir/aur.new"
+        mv "$dir/aur.new" "$dir/aur"
+    fi
+    aur=$(count_file "$dir/aur")
+
+    touch "$dir/flatpak" "$dir/snap"
+    if (( ! offline )); then
+        if command -v flatpak >/dev/null &&
+           timeout 30 flatpak remote-ls --updates --columns=application > "$dir/flatpak.new" 2>/dev/null; then
+            mv "$dir/flatpak.new" "$dir/flatpak"
+        else
+            rm -f "$dir/flatpak.new"
+        fi
+        # snap hangs when snapd is stopped
+        : > "$dir/snap"
+        if command -v snap >/dev/null && systemctl is-active --quiet snapd.socket snapd.service &&
+           timeout 30 snap refresh --list 2>/dev/null | tail -n +2 > "$dir/snap.new"; then
+            mv "$dir/snap.new" "$dir/snap"
+        fi
+        rm -f "$dir/snap.new"
+    fi
+    touch "$dir/npm" "$dir/pipx"
+    if (( ! offline )); then
+        if has_npm; then
+            # exit 1 means outdated packages were found; anything else (timeout, offline) keeps the old list
+            rc=0; timeout 30 npm outdated -g --parseable > "$dir/npm.new" 2>/dev/null || rc=$?
+            # exit 1 with no output is a failed registry fetch, not an outdated list
+            { (( rc == 0 )) || { (( rc == 1 )) && [[ -s $dir/npm.new ]]; }; } && mv "$dir/npm.new" "$dir/npm"
+            rm -f "$dir/npm.new"
+        else
+            : > "$dir/npm"
+        fi
+        if has_pipx; then
+            pipx_outdated > "$dir/pipx.new" && mv "$dir/pipx.new" "$dir/pipx"
+            rm -f "$dir/pipx.new"
+        else
+            : > "$dir/pipx"
+        fi
+    fi
+    npmn=$(count_file "$dir/npm")
+    pipxn=$(count_file "$dir/pipx")
+    flat=$(count_file "$dir/flatpak")
+    snp=$(count_file "$dir/snap")
+
+    n=$((repo + aur + flat + snp + npmn + pipxn))
+    if (( n )); then
+        tip="$n updates ($repo repo, $aur AUR"
+        (( flat )) && tip+=", $flat flatpak"
+        (( snp )) && tip+=", $snp snap"
+        (( npmn )) && tip+=", $npmn npm"
+        (( pipxn )) && tip+=", $pipxn pipx"
+        bar_state package primary "$tip)"
+    else
+        bar_state circle-check on_surface "system up to date"
+    fi
+    echo "$n"
+}
+
+# The drop-in sorts after override.conf, so the last choice wins over a hand-edited one.
+interval() {
+    local d=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/noctabox-updates.timer.d
+    if [[ -z ${1:-} ]]; then
+        systemctl --user show noctabox-updates.timer -p TimersMonotonic |
+            sed -n 's/.*OnUnitActiveUSec=\([^;}]*[^;} ]\).*/\1/p'
+        return
+    fi
+    [[ $1 =~ ^[0-9]{1,4}$ ]] && (( 10#$1 >= 60 && 10#$1 <= 1440 )) || { echo "interval: whole minutes, 60 to 1440" >&2; return 2; }
+    mkdir -p "$d"
+    # An empty On...= clears every trigger, so the first run after start has to be set again.
+    printf '[Timer]\nOnUnitActiveSec=\nOnActiveSec=30\nOnUnitActiveSec=%smin\n' "$((10#$1))" > "$d/zz-interval.conf"
+    systemctl --user daemon-reload
+    systemctl --user try-restart noctabox-updates.timer
+}
+
+upgrade() {
+    local what=${1:-all} cmd="" has_snap=0
+    systemctl is-active --quiet snapd.socket snapd.service && has_snap=1
+    case $what in
+        auronly) command -v yay >/dev/null && cmd='echo "==> AUR only update (yay -a)"; yay -Sua; ' ;;
+        all|repo|aur)
+            if [[ $what == repo ]] || ! command -v yay >/dev/null; then
+                cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; '
+            else
+                cmd='echo "==> Repo + AUR update (yay)"; yay -Syu; '
+            fi ;;
+    esac
+    case $what in
+        all|flatpak) command -v flatpak >/dev/null && cmd+='echo; echo "==> Flatpak update"; flatpak update; ' ;;
+    esac
+    case $what in
+        all|npm) has_npm && cmd+='echo; echo "==> npm update"; npm update -g; ' ;;
+    esac
+    case $what in
+        all|pipx) has_pipx && cmd+='echo; echo "==> pipx update"; pipx upgrade-all; ' ;;
+    esac
+    case $what in
+        all|snap) (( has_snap )) && cmd+='echo; echo "==> Snap update"; sudo snap refresh; ' ;;
+    esac
+    [[ -n $cmd ]] || { echo "nothing to update for '$what'" >&2; return 1; }
+    foot -T "system update" bash -c 'eval "$1"; echo; read -rp "Done. Press Enter to close. " _' _ "$cmd" || true
+    check
+}
+
+orphans() {
+    foot -T "remove orphans" bash -c '
+        list=$(pacman -Qtdq)
+        [[ -n $list ]] || { echo "no orphans"; read -rp "Press Enter to close. " _; exit; }
+        echo "$list"; echo
+        read -rp "Enter to remove all (Ctrl-C to cancel) " _
+        sudo pacman -Rns $list
+        echo; read -rp "Done. Press Enter to close. " _' || true
+}
+
+mirrors() {
+    local tool=pacman-mirrors cmd
+    case ${1:-fasttrack} in
+        fasttrack)  cmd='sudo pacman-mirrors -f 5' ;;
+        continent)  cmd='sudo pacman-mirrors --continent' ;;
+        all)        cmd='sudo env -u DISPLAY pacman-mirrors -i -c all' ;;
+        reflector)  tool=reflector; cmd='sudo reflector --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist' ;;
+        *) echo "usage: ${0##*/} mirrors [fasttrack|continent|all|reflector]" >&2; return 2 ;;
+    esac
+    foot -T "update mirrors" bash -c '
+        command -v "$1" >/dev/null || { echo "$1 not installed"; read -rp "Press Enter to close. " _; exit 1; }
+        [[ $1 == reflector ]] && command -v pacman-mirrors >/dev/null && { echo "Manjaro/noctabox: use pacman-mirrors, reflector writes an Arch mirror list"; read -rp "Press Enter to close. " _; exit 1; }
+        if eval "$2"; then echo; echo "Mirrors updated. The next update uses them."; else echo; echo "Mirror update failed."; fi
+        read -rp "Press Enter to close. " _' _ "$tool" "$cmd" || true
+}
+
+case ${1:-check} in
+    check|offline) check "${1:-check}" ;;
+    upgrade) upgrade "${2:-all}" ;;
+    repaint) paint ;;
+    interval) interval "${2:-}" ;;
+    orphans) orphans ;;
+    mirrors) mirrors "${2:-fasttrack}" ;;
+    *) echo "usage: ${0##*/} [check|offline|interval [minutes]|upgrade [all|aur|auronly|repo|flatpak|snap|npm|pipx]|orphans|mirrors [fasttrack|continent|all|reflector]]" >&2; exit 2 ;;
+esac

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=noctabox
+Comment=A wayland stacking compositor
+Exec=noctabox start
+Icon=labwc
+Type=Application
+DesktopNames=labwc;wlroots

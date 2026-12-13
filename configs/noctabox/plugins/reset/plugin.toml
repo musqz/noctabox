@@ -1,0 +1,19 @@
+id = "noctabox/reset"
+name = "Reset"
+version = "0.1.0"
+plugin_api = 43
+author = "noctabox"
+license = "MIT"
+icon = "restore"
+description = "Compare the session configs with the shipped defaults and reset them (noctabox reset-wl)."
+tags = ["utility", "system"]
+
+[[panel]]
+id = "main"
+entry = "panel.luau"
+width = 420
+height = "content"
+max_height = 520
+placement = "attached"
+open_near_click = true
+capture_keys = ["alt+up", "alt+down", "alt+left", "alt+right", "alt+shift+up", "alt+shift+down", "alt+enter", "alt+s", "alt+q"]

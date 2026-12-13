@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Control the PipeWire equalizer sink (effect_input.eq, configs/pipewire/eq.conf).
+#   noctabox eq gains G0..G10   set preamp trim + 10 band gains (dB) on the running node; the preamp is lowered by the largest boost
+#   noctabox eq on | off        make the equalizer the default sink / restore the previous one
+#   noctabox eq status          prints "loaded" and "default" when they are true
+#   noctabox eq save G0..G10    write the gains into the startup config (keeps eq.conf.bak)
+set -euo pipefail
+
+sink=effect_input.eq
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/eq.conf
+prev=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/eq-prev
+nodes=(preamp eq1 eq2 eq3 eq4 eq5 eq6 eq7 eq8 eq9 eq10)
+
+# Moves the streams on sink index $2 to sink $1: a stream that was moved by hand stays where it is when the default changes.
+# Never used for "all streams": the equalizer's own output stream would be moved onto its input.
+move_streams() {
+    local id
+    for id in $(pactl list short sink-inputs | awk -v s="$2" '$2 == s { print $1 }'); do
+        pactl move-sink-input "$id" "$1" 2>/dev/null || true
+    done
+}
+
+node_id() { pactl list sinks short | awk -v s="$sink" '$2 == s { print $1; exit }'; }
+
+# Preamp trim minus the largest boost, counting about a third of each neighbouring band (they overlap at Q 1.4),
+# so the filters together stay at or below 0 dB.
+headroom() { awk -v a="$*" 'BEGIN { n = split(a, g, " "); m = 0; for (i = 2; i <= n; i++) { s = g[i] + (i > 2 ? 0.35 * g[i - 1] : 0) + (i < n ? 0.35 * g[i + 1] : 0); if (s > m) m = s }; printf "%.1f", g[1] - m }'; }
+
+check_gains() {
+    (($# == 11)) || { echo "noctabox eq: need 11 gains" >&2; exit 2; }
+    local g
+    for g; do [[ $g =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || { echo "noctabox eq: bad gain '$g'" >&2; exit 2; }; done
+}
+
+case ${1:-} in
+gains)
+    shift
+    check_gains "$@"
+    g=("$@")
+    g[0]=$(headroom "$@")
+    id=$(node_id)
+    [[ -n $id ]] || { echo "noctabox eq: $sink is not loaded" >&2; exit 1; }
+    params=
+    for i in "${!nodes[@]}"; do params+="\"${nodes[i]}:Gain\", ${g[i]}, "; done
+    pw-cli s "$id" Props "{params=[${params%, }]}" >/dev/null
+    ;;
+on)
+    [[ -n $(node_id) ]] || { echo "noctabox eq: $sink is not loaded" >&2; exit 1; }
+    cur=$(pactl get-default-sink)
+    if [[ $cur != "$sink" ]]; then
+        mkdir -p "${prev%/*}"
+        printf '%s\n' "$cur" > "$prev"
+    fi
+    # The equalizer sink has a volume of its own on top of the hardware sink; at 100% the level stays what the hardware sink sets.
+    pactl set-sink-volume "$sink" 100%
+    pactl set-default-sink "$sink"
+    ;;
+off)
+    if [[ $(pactl get-default-sink) == "$sink" ]]; then
+        old=$(cat "$prev" 2>/dev/null || true)
+        if [[ -z $old ]] || ! grep -qxF "$old" < <(pactl list sinks short | awk '{ print $2 }'); then
+            # No usable previous sink: take the first real one.
+            old=$(pactl list sinks short | awk -v s="$sink" '$2 != s { print $2; exit }')
+        fi
+        if [[ -n $old ]]; then pactl set-default-sink "$old"; fi
+    fi
+    # Streams left on the equalizer sink would still be filtered (and quiet) after the switch is off.
+    id=$(node_id)
+    if [[ -n $id ]]; then move_streams "$(pactl get-default-sink)" "$id"; fi
+    ;;
+status)
+    [[ -n $(node_id) ]] && echo loaded
+    [[ $(pactl get-default-sink) == "$sink" ]] && echo default
+    exit 0
+    ;;
+save)
+    shift
+    check_gains "$@"
+    g=("$@")
+    g[0]=$(headroom "$@")
+    [[ -f $conf ]] || { echo "noctabox eq: $conf not found" >&2; exit 1; }
+    for n in "${nodes[@]}"; do
+        grep -qE "name = $n .*\"Gain\" = " "$conf" || { echo "noctabox eq: no $n line in $conf" >&2; exit 1; }
+    done
+    cp -f "$conf" "$conf.bak"
+    for i in "${!nodes[@]}"; do
+        sed -i -E "s/(name = ${nodes[i]} .*\"Gain\" = )-?[0-9.]+/\1${g[i]}/" "$conf"
+    done
+    ;;
+*)
+    sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+    ;;
+esac

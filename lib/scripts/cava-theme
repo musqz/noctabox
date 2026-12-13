@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Write the cava theme "noctalia" with colors taken from the wallpaper picture.
+# Noctalia runs this as the hook of templates/cava-palette, so on every wallpaper change.
+# --force builds the theme even when the cava config does not use it yet.
+set -euo pipefail
+# awk prints a decimal point; sort has to read it as one in every locale.
+export LC_ALL=C
+
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/cava/config
+theme=${XDG_CONFIG_HOME:-$HOME/.config}/cava/themes/noctalia
+
+# Do nothing unless cava follows the theme.
+[[ ${1:-} == --force ]] || grep -q "^theme *= *'noctalia'" "$cfg" 2>/dev/null || exit 0
+
+die() { echo "noctabox cava-theme: $1" >&2; exit 1; }
+
+# The panel writes style (mono, duo, full) and flip (0, 1) to cava-follow.
+opts=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/cava-follow
+style=$(sed -n 's/^style=//p' "$opts" 2>/dev/null | tail -1)
+flip=$(sed -n 's/^flip=//p' "$opts" 2>/dev/null | tail -1)
+
+wallpaper=$(noctalia msg wallpaper-get) || die "no wallpaper from noctalia"
+# A solid color wallpaper is "color:#rrggbb".
+case $wallpaper in
+  color:*) picture=xc:${wallpaper#color:} ;;
+  *)
+    [[ -f $wallpaper ]] || die "$wallpaper not found"
+    picture="${wallpaper}[0]"
+    ;;
+esac
+
+# Up to 8 colors of the picture as "pixels red green blue".
+histogram=$(magick "$picture" -resize '200x200>' -alpha off -colorspace sRGB -depth 8 +dither -colors 8 -format %c histogram:info:- |
+  sed -nE 's/^ *([0-9]+):.*#([0-9A-Fa-f]{6}).*/\1 \2/p' |
+  while read -r n hex; do echo "$n $((16#${hex:0:2})) $((16#${hex:2:2})) $((16#${hex:4:2}))"; done) || die "cannot read $wallpaper"
+[[ -n $histogram ]] || die "no colors in $wallpaper"
+
+# Near-black bars are invisible, so those colors are left out unless nothing else remains.
+colors=$(awk '$2 > 50 || $3 > 50 || $4 > 50' <<<"$histogram")
+[[ -n $colors ]] || colors=$histogram
+
+hex() { awk '{printf "#%02x%02x%02x\n", $2, $3, $4}'; }
+
+# The two main colors: the most colorful common one, then the one that differs most from it.
+first=$(awk '{max = $2; min = $2; for (i = 3; i <= 4; i++) { if ($i > max) max = $i; if ($i < min) min = $i }
+  print (max - min + 1) * sqrt($1), $0}' <<<"$colors" | sort -rn | head -1 | cut -d' ' -f2-)
+second=$(awk -v first="$first" 'BEGIN {split(first, f)}
+  {print (($2 - f[2]) ^ 2 + ($3 - f[3]) ^ 2 + ($4 - f[4]) ^ 2) * $1 ^ 0.25, $0}' <<<"$colors" | sort -rg | head -1 | cut -d' ' -f2-)
+
+# Colors from bottom to top; cava needs at least two stops.
+case $style in
+  mono)
+    c=$first
+    [[ $flip != 1 ]] || c=$second
+    mapfile -t stops < <(printf '%s\n' "$c" "$c" | hex)
+    ;;
+  full) mapfile -t stops < <(awk '{print 0.2126 * $2 + 0.7152 * $3 + 0.0722 * $4, $0}' <<<"$colors" | sort -n | cut -d' ' -f2- | hex) ;;
+  *) mapfile -t stops < <(printf '%s\n' "$first" "$second" | hex) ;;
+esac
+((${#stops[@]} >= 2)) || stops+=("${stops[0]}")
+
+if [[ $flip == 1 && $style != mono ]]; then
+  mapfile -t stops < <(printf '%s\n' "${stops[@]}" | tac)
+fi
+
+mkdir -p "$(dirname "$theme")"
+tmp=$(mktemp "$theme.XXXXXX")
+{
+  printf '[color]\ngradient = 1\ngradient_count = %d\n' "${#stops[@]}"
+  for i in "${!stops[@]}"; do printf "gradient_color_%d = '%s'\n" "$((i + 1))" "${stops[i]}"; done
+} > "$tmp"
+chmod 644 "$tmp"
+mv "$tmp" "$theme"
+
+pkill -x -USR1 cava || true

@@ -1,0 +1,9 @@
+# Example shutdown file
+
+# This file is executed as a shell script when labwc is preparing to terminate
+# itself.
+# For further details see labwc-config(5).
+
+# Stop the session's user services, so they do not carry over into the next login.
+# A nested or test labwc has another PID and leaves them running.
+[ "$LABWC_PID" = "$NOCTABOX_SESSION_PID" ] && systemctl --user stop graphical-session.target

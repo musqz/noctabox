@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Restore the screens after noctabox screen-off.
+exec "$(dirname "$(readlink -f "$0")")/screen-off" on

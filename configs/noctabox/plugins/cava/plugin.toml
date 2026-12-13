@@ -1,0 +1,18 @@
+id = "noctabox/cava"
+name = "Cava"
+version = "0.1.0"
+plugin_api = 43
+author = "noctabox"
+license = "MIT"
+icon = "chart-bar"
+description = "Start and stop the transparent cava and change its colors, bars and framerate with cavactl."
+tags = ["utility", "audio"]
+
+[[panel]]
+id = "main"
+entry = "panel.luau"
+width = 780
+height = "content"
+max_height = 760
+placement = "attached"
+open_near_click = true

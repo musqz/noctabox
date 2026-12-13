@@ -16,7 +16,7 @@ done < <(git ls-files -z -- . ':!*.png' ':!*.jpg' ':!docs')
 # SC2336: cp -r is fine, this is Linux only
 shellcheck -S warning -e SC2336 "${sh[@]}"
 # these have no shebang
-shellcheck -S warning -e SC2336 -s bash configs/mabox-noctalia-ce/{autostart,shutdown}
+shellcheck -S warning -e SC2336 -s bash configs/noctabox/{autostart,shutdown}
 
 python3 - "${py[@]}" <<'PY'
 import subprocess, sys

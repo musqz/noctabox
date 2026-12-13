@@ -1,84 +1,84 @@
 # Maintainer: musqz
-pkgname=mabox-noctalia-ce
-pkgver=0.17.0
+pkgname=noctabox
+pkgver=0.1.0
 pkgrel=1
-pkgdesc='Mabox labwc + Noctalia session and default configs (CE)'
+pkgdesc='labwc + Noctalia session and default configs'
 arch=('any')
-url='https://github.com/musqz/mabox-noctalia-ce'
-license=('GPL')
-depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imagemagick' 'libheif' 'labwc' 'noctalia>=5.5' 'kanshi' 'wlr-randr' 'wlopm' 'wtype' 'wlrctl' 'grim' 'slurp' 'yad'
+url='https://github.com/musqz/noctabox'
+license=('GPL-3.0-or-later')
+depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imagemagick' 'libheif' 'labwc' 'noctalia>=5.5' 'kanshi' 'wlr-randr' 'wlopm' 'wtype' 'grim' 'slurp' 'yad'
          'geany' 'libnotify' 'ddcutil' 'terminator' 'foot' 'pacman-contrib' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
-         'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk')
-optdepends=('umbriel-git: the Umbriel CE session (Mabox repo)'
-            'mabox-colorizer: cavactl for the Cava panel'
-            'cava: audio visualizer (mb-cava); the C-A-v key also needs jumpapp-ng'
-            'mabox-snapshot: build an ISO from the Snapshot panel'
-            'mabox-persistence-usb: write an ISO to a USB stick from the Snapshot panel'
-            'quickbox-qt>=1.4: start an ISO in a VM from the Snapshot panel (mb-iso-next)'
-            'radicale: local calendar (mb-calendar-setup)'
+         'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
+         'jumpapp-ng' 'wlrctl' 'labwc-menu-generator' 'brightnessctl' 'libpulse' 'xdg-utils' 'xorg-xwayland' 'ttf-dejavu')
+optdepends=('cava: audio visualizer (noctabox cava)'
+            'radicale: local calendar (noctabox calendar-setup)'
             'inxi: hardware tab of the System panel'
             'fastfetch: system summary button in the System panel'
             'kitty: terminal keybind'
             'pavucontrol: volume control keybind'
             'pix: image viewer and wallpaper scripts'
-            'luciole-git: file manager used by mb-files (opened first)'
-            'pcmanfm-qt: file manager used by mb-files (menus fit the screen, folders open as tabs)'
+            'luciole-git: file manager used by noctabox files (opened first)'
+            'pcmanfm-qt: file manager used by noctabox files (menus fit the screen, folders open as tabs)'
             'kimageformats: AVIF thumbnails in pcmanfm-qt'
             'fittsmon: provides fittsmon-wl (github.com/musqz/fittsmon)'
             'fittsmon-wl-gui: fittsmon-wl config GUI (github.com/musqz/fittsmon-wl-gui)'
             'skippy-wl: window switcher keybinds (github.com/musqz/skippy-wl)'
             'pamac-gtk3: Add/Remove software in the root menu'
-            'jumpapp-ng: app launch/focus keybinds'
-            'rencal: calendar opened by right-click on the clock (needs jumpapp-ng)'
             'wl-screenrec: screen recording keybind'
             'ffmpeg: converter menu'
+            'mpv: Music panel'
+            'mpv-mpris: Music panel'
+            'socat: Music panel'
+            'yt-dlp: Music panel'
+            'playerctl: Music panel'
             'gifski: converter GIF output'
-            'colormenu: Built-in palettes for the Colors panel, colors shared with the Openbox session'
             'wl-clipboard: paste-ready note copy and music URLs'
-            'labwc-menu-generator-git: Applications menu'
             'beautysolar-icon-theme: default icon theme'
             'tabdock: Firefox tab panel autostart (github.com/musqz/tabdock)'
             'pyradio: PyRadio theme template'
             'python-pywalfox: Firefox theme template'
             'python-pillow: Places thumbnails the file managers have not made yet')
-install=mabox-noctalia-ce.install
+install=noctabox.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('3927f4a0f5ba5aa121d80cd360e7d3cd44d397b4f21e21ef3bca5022f60c9601')
+sha256sums=('SKIP')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver"
 
-  install -Dm755 "$root/lib/mabox-noctalia-ce" "$pkgdir/usr/bin/mabox-noctalia-ce"
-  install -Dm755 "$root/lib/mabox-umbriel-ce" "$pkgdir/usr/bin/mabox-umbriel-ce"
-  install -Dm755 "$root"/bin/* -t "$pkgdir/usr/bin"
-  install -Dm644 "$root/lists/keys.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
-  install -Dm644 "$root/lists/install.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
-  install -Dm644 "$root/lists/keys-profiles.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
-  install -Dm644 "$root/lists/session-apps.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
-  install -Dm644 "$root"/lists/bars/*.{toml,png} -t "$pkgdir/usr/share/mabox-noctalia-ce/bars"
-  install -Dm644 "$root"/lists/appkeys/*.csv -t "$pkgdir/usr/share/mabox-noctalia-ce/appkeys"
-  install -Dm644 "$root"/lists/palettes/*.pal -t "$pkgdir/usr/share/mabox-noctalia-ce/palettes"
+  install -Dm755 "$root/noctabox" -t "$pkgdir/usr/bin"
+  install -Dm755 "$root"/lib/scripts/* -t "$pkgdir/usr/lib/noctabox"
+  install -Dm644 "$root/lists/keys.csv" -t "$pkgdir/usr/share/noctabox"
+  install -Dm644 "$root/lists/install.csv" -t "$pkgdir/usr/share/noctabox"
+  install -Dm644 "$root/lists/keys-profiles.csv" -t "$pkgdir/usr/share/noctabox"
+  install -Dm644 "$root/lists/session-apps.csv" -t "$pkgdir/usr/share/noctabox"
+  install -Dm644 "$root"/lists/bars/*.{toml,png} -t "$pkgdir/usr/share/noctabox/bars"
+  install -Dm644 "$root"/lists/appkeys/*.csv -t "$pkgdir/usr/share/noctabox/appkeys"
+  install -Dm644 "$root"/lists/palettes/*.pal -t "$pkgdir/usr/share/noctabox/palettes"
   install -Dm644 "$root"/systemd/user/* -t "$pkgdir/usr/lib/systemd/user"
-  install -Dm644 "$root/configs/backgrounds/noctalia-wallpaper.jpg" -t "$pkgdir/usr/share/backgrounds"
+  install -Dm644 "$root/configs/backgrounds/noctabox-wallpaper.jpg" -t "$pkgdir/usr/share/backgrounds"
   install -Dm644 "$root"/configs/file-manager/actions/* -t "$pkgdir/usr/share/file-manager/actions"
-  install -Dm755 "$root"/configs/luciole/scripts/* -t "$pkgdir/usr/share/mabox-noctalia-ce/luciole-scripts"
-  install -Dm644 "$root"/lib/demo/postits/* -t "$pkgdir/usr/share/mabox-noctalia-ce/postits-demo"
-  install -Dm644 "$root"/configs/pix/scripts.xml -t "$pkgdir/usr/share/mabox-noctalia-ce/pix"
-  install -Dm644 "$root/configs/noctalia-ce.desktop" \
-    "$pkgdir/usr/share/wayland-sessions/noctalia-ce.desktop"
-  install -Dm644 "$root/configs/umbriel-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
+  install -Dm755 "$root"/configs/luciole/scripts/* -t "$pkgdir/usr/share/noctabox/luciole-scripts"
+  install -Dm644 "$root"/lib/demo/postits/* -t "$pkgdir/usr/share/noctabox/postits-demo"
+  install -Dm644 "$root"/configs/pix/scripts.xml -t "$pkgdir/usr/share/noctabox/pix"
+  install -Dm644 "$root/configs/noctabox.desktop" \
+    "$pkgdir/usr/share/wayland-sessions/noctabox.desktop"
+
+  # Shown by the panels until Noctalia has written the themed logo.
+  install -dm755 "$pkgdir/usr/share/icons"
+  sed 's/{{colors.primary.default.hex}}/#7aa2f7/; s/{{colors.surface_container_highest.default.hex}}/#24283b/' \
+    "$root/configs/noctalia/templates/noctabox-logo.svg" > "$pkgdir/usr/share/icons/noctabox-logo.svg"
 
   local skel="$pkgdir/etc/skel/.config"
   install -dm755 "$skel"
-  cp -r "$root/configs/mabox-noctalia-ce" "$skel/"
-  chmod 755 "$skel"/mabox-noctalia-ce/autostart
+  cp -r "$root/configs/noctabox" "$skel/"
+  chmod 755 "$skel"/noctabox/autostart
   install -Dm644 "$root/configs/pipewire/eq.conf" "$skel/pipewire/pipewire.conf.d/eq.conf"
-  rm -rf "$skel"/mabox-noctalia-ce/plugins
+  rm -rf "$skel"/noctabox/plugins
 
-  install -dm755 "$pkgdir/usr/share/mabox-noctalia-ce"
-  install -Dm644 "$root/configs/pipewire/eq.conf" -t "$pkgdir/usr/share/mabox-noctalia-ce/pipewire"
-  install -Dm644 "$root"/configs/eq-presets/*.json -t "$pkgdir/usr/share/mabox-noctalia-ce/eq-presets"
-  cp -r "$root/configs/noctalia" "$pkgdir/usr/share/mabox-noctalia-ce/"
-  cp -r "$root/configs/mabox-noctalia-ce/plugins" "$pkgdir/usr/share/mabox-noctalia-ce/"
+  install -dm755 "$pkgdir/usr/share/noctabox"
+  install -Dm644 "$root/configs/pipewire/eq.conf" -t "$pkgdir/usr/share/noctabox/pipewire"
+  install -Dm644 "$root"/configs/eq-presets/*.json -t "$pkgdir/usr/share/noctabox/eq-presets"
+  cp -r "$root/configs/noctalia" "$pkgdir/usr/share/noctabox/"
+  cp -r "$root/configs/noctabox/plugins" "$pkgdir/usr/share/noctabox/"
   find "$skel" -name "*.png" -exec chmod 644 {} +
 }

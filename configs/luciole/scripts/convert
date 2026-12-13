@@ -1,2 +1,2 @@
 #!/bin/sh
-exec mb-convert pick "$@"
+exec noctabox convert pick "$@"
