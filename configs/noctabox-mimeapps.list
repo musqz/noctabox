@@ -1,0 +1,7 @@
+[Default Applications]
+image/png=pix.desktop
+image/jpeg=pix.desktop
+image/gif=pix.desktop
+image/webp=pix.desktop
+image/bmp=pix.desktop
+image/avif=pix.desktop
