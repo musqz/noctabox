@@ -21,7 +21,6 @@ case ${1:-} in
         ;;
     viewer)
         keep_own
-        command -v pix >/dev/null || { echo "noctabox image-viewer: pix is not installed" >&2; exit 1; }
         mkdir -p "${list%/*}"
         cp -- "$share/viewer-mimeapps.list" "$list"
         ;;

@@ -1302,7 +1302,7 @@ render = function()
       variant = "outline",
       controlSize = "sm",
       contentAlign = "start",
-      tooltip = "What screenshots and pictures open in. Annotate is Noctalia's default; Viewer is your own viewer, or pix",
+      tooltip = "What screenshots and pictures open in. Annotate is Noctalia's default; Viewer is your own viewer, or pix. A default viewer you set applies in both",
       onClick = function() toggle("Images") end,
     }),
   }
