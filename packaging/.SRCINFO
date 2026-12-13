@@ -38,6 +38,7 @@ pkgbase = noctabox
 	depends = xdg-desktop-portal-gtk
 	depends = jumpapp-ng
 	depends = wlrctl
+	depends = lswt
 	depends = labwc-menu-generator
 	depends = brightnessctl
 	depends = libpulse
