@@ -12,6 +12,8 @@ set -euo pipefail
 dir=$(dirname "$(readlink -f "$0")")
 data="${XDG_DATA_HOME:-$HOME/.local/share}/mabox-noctalia-ce"
 state="$data/installed"
+ids=()
+for d in "$dir"/configs/mabox-noctalia-ce/plugins/*/; do d=${d%/}; ids+=("mabox/${d##*/}"); done
 plugins=/usr/share/mabox-noctalia-ce/plugins
 read_list() { grep -v '^\s*\(#\|$\)' "$1"; }
 
@@ -65,7 +67,7 @@ case ${1:-} in
         echo "Config restored from $tag-$pick. Log out and back in to apply it all."
         exit 0 ;;
     --uninstall)
-        for id in music colors notes status configs reset tools system sysinfo sys-info-graph keys insert capture wallpaper-dirs info quoter desk polaroids snapshot cava equalizer places crypto todo recolor agents install autostart bars sessions; do noctalia msg plugins disable "mabox/$id" >/dev/null 2>&1 || true; done
+        for id in "${ids[@]}"; do noctalia msg plugins disable "$id" >/dev/null 2>&1 || true; done
         noctalia msg plugins source remove mabox >/dev/null 2>&1 \
             || echo "Noctalia not running: run 'noctalia msg plugins source remove mabox' in the session." >&2
         [[ -s $state ]] || { echo "Nothing recorded in $state"; exit 0; }
@@ -90,17 +92,9 @@ esac
 mkdir -p "$(dirname "$state")"
 record() { printf '%s\n' "$@" >> "$state"; }
 
-ver=$(pacman -Q noctalia 2>/dev/null | cut -d' ' -f2 || true)
-if [[ -z $ver ]] || (( $(vercmp "$ver" 5.5) < 0 )); then
-    pacman -Sl maboxlinux >/dev/null 2>&1 || { echo "noctalia 5.5+ is required: enable repo [maboxlinux] in /etc/pacman.conf." >&2; exit 1; }
-fi
-
 mapfile -t repo < <(read_list "$dir/lists/pacman.txt")
 
-missing() {
-    local p
-    for p in "$@"; do pacman -Qq "$p" >/dev/null 2>&1 || echo "$p"; done
-}
+missing() { pacman -T "$@" || true; }
 
 mapfile -t need_repo < <(missing "${repo[@]}")
 
@@ -110,9 +104,31 @@ if (( ${#need_repo[@]} )); then
     record "${need_repo[@]}"
 fi
 
+# Needed by makepkg; not recorded, --uninstall leaves them.
+sudo pacman -S --needed base-devel git
+
 tmp=
 built=()
 trap '[[ -z $tmp ]] || rm -rf "$tmp"' EXIT
+
+mapfile -t aur < <(read_list "$dir/lists/aur.txt")
+mapfile -t need_aur < <(missing "${aur[@]}")
+if (( ${#need_aur[@]} )); then
+    echo "Installing from the AUR: ${need_aur[*]}"
+    if helper=$(command -v paru || command -v yay); then
+        "$helper" -S --needed "${need_aur[@]}"
+        record "${need_aur[@]}"
+    else
+        for p in "${need_aur[@]}"; do
+            tmp=$(mktemp -d)
+            git clone --depth 1 "https://aur.archlinux.org/$p.git" "$tmp/src"
+            (cd "$tmp/src" && makepkg -si)
+            record "$p"
+            rm -rf "$tmp"; tmp=
+        done
+    fi
+fi
+
 while read -r -u 3 cmd url; do
     command -v "$cmd" >/dev/null 2>&1 && continue
     echo "Building $cmd from $url"
@@ -139,18 +155,10 @@ tmp=$(mktemp -d)
 cp "$dir"/packaging/PKGBUILD "$dir"/packaging/*.install "$tmp/"
 (cd "$tmp" && makepkg -fsi --skipchecksums)
 [[ -z $new ]] || record mabox-noctalia-ce
-# Existing installs: disable the old musqz/* ids and keep their data under mabox/*.
-for id in music colors notes; do noctalia msg plugins disable "musqz/$id" >/dev/null 2>&1 || true; done
-pdata="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data"
-[[ -d $pdata/musqz && ! -e $pdata/mabox ]] && cp -r "$pdata/musqz" "$pdata/mabox"
-# Older installs: drop the copied plugins and the musqz-local source.
-noctalia msg plugins source remove musqz-local >/dev/null 2>&1 || true
-rm -rf "$data/plugins"
-if noctalia msg plugins source add mabox path "$plugins" >/dev/null 2>&1 \
-    && { noctalia msg plugins enable mabox/music; noctalia msg plugins enable mabox/colors; noctalia msg plugins enable mabox/notes; noctalia msg plugins enable mabox/status; noctalia msg plugins enable mabox/configs; noctalia msg plugins enable mabox/reset; noctalia msg plugins enable mabox/tools; noctalia msg plugins enable mabox/capture; noctalia msg plugins enable mabox/keys; noctalia msg plugins enable mabox/insert; noctalia msg plugins enable mabox/system; noctalia msg plugins enable mabox/sysinfo; noctalia msg plugins enable mabox/sys-info-graph; noctalia msg plugins enable mabox/wallpaper-dirs; noctalia msg plugins enable mabox/info; noctalia msg plugins enable mabox/polaroids; noctalia msg plugins enable mabox/snapshot; noctalia msg plugins enable mabox/cava; noctalia msg plugins enable mabox/equalizer; noctalia msg plugins enable mabox/places; noctalia msg plugins enable mabox/crypto; noctalia msg plugins enable mabox/todo; noctalia msg plugins enable mabox/recolor; noctalia msg plugins enable mabox/agents; noctalia msg plugins enable mabox/autostart; noctalia msg plugins enable mabox/bars; noctalia msg plugins enable mabox/sessions; noctalia msg plugins enable mabox/install; } >/dev/null 2>&1; then
+plugins_on=0
+if noctalia msg plugins source add mabox path "$plugins" >/dev/null 2>&1; then
     plugins_on=1
-else
-    plugins_on=0
+    for id in "${ids[@]}"; do noctalia msg plugins enable "$id" >/dev/null 2>&1 || plugins_on=0; done
 fi
 
 al=$conf/mabox-noctalia-ce/autostart.local
@@ -163,48 +171,16 @@ report() {
     local opt=() p
     echo; echo "Install summary"
     echo "[done] repo packages: ${#need_repo[@]} installed, $(( ${#repo[@]} - ${#need_repo[@]} )) already present"
+    echo "[done] AUR packages: ${#need_aur[@]} installed, $(( ${#aur[@]} - ${#need_aur[@]} )) already present"
     echo "[done] GitHub builds: ${built[*]:-none, all present}"
     echo "[done] mabox-noctalia-ce package built and installed"
     [[ -z ${al_new:-} ]] || echo "[done] created $al from the template"
     echo "[done] plugin source mabox: $plugins"
-    if (( plugins_on )); then echo "[done] plugins mabox/music, mabox/colors, mabox/notes, mabox/status, mabox/configs, mabox/reset, mabox/tools, mabox/capture, mabox/keys, mabox/insert, mabox/system, mabox/sysinfo, mabox/sys-info-graph, mabox/wallpaper-dirs, mabox/info, mabox/polaroids, mabox/snapshot, mabox/cava, mabox/equalizer, mabox/places, mabox/crypto, mabox/todo, mabox/recolor, mabox/agents, mabox/autostart, mabox/bars, mabox/sessions and mabox/install enabled"
-    else echo "[skip] plugins not enabled: noctalia not running or the source call failed"; fi
+    if (( plugins_on )); then echo "[done] ${#ids[@]} plugins enabled"
+    else echo "[skip] noctalia not running: plugins are enabled at the first Noctalia CE login"; fi
 
     echo; echo "To do by hand"
     [[ -d $conf/mabox-noctalia-ce ]] || echo "[todo] config: cp -rn /etc/skel/.config/mabox-noctalia-ce ~/.config/"
-    if (( ! plugins_on )); then
-        echo "[todo] in the session run:"
-        echo "         noctalia msg plugins source add mabox path $plugins"
-        echo "         noctalia msg plugins enable mabox/music"
-        echo "         noctalia msg plugins enable mabox/colors"
-        echo "         noctalia msg plugins enable mabox/notes"
-        echo "         noctalia msg plugins enable mabox/status"
-        echo "         noctalia msg plugins enable mabox/configs"
-        echo "         noctalia msg plugins enable mabox/reset"
-        echo "         noctalia msg plugins enable mabox/tools"
-        echo "         noctalia msg plugins enable mabox/keys"
-        echo "         noctalia msg plugins enable mabox/capture"
-        echo "         noctalia msg plugins enable mabox/insert"
-        echo "         noctalia msg plugins enable mabox/system"
-        echo "         noctalia msg plugins enable mabox/sysinfo"
-        echo "         noctalia msg plugins enable mabox/sys-info-graph"
-        echo "         noctalia msg plugins enable mabox/info"
-        echo "         noctalia msg plugins enable mabox/polaroids"
-        echo "         noctalia msg plugins enable mabox/wallpaper-dirs"
-        echo "         noctalia msg plugins enable mabox/equalizer"
-        echo "         noctalia msg plugins enable mabox/places"
-        echo "         noctalia msg plugins enable mabox/crypto"
-        echo "         noctalia msg plugins enable mabox/todo"
-        echo "         noctalia msg plugins enable mabox/recolor"
-        echo "         noctalia msg plugins enable mabox/agents"
-        if [[ -d $pdata/musqz ]]; then
-            for id in music colors notes; do echo "         noctalia msg plugins disable musqz/$id"; done
-        fi
-    fi
-    if grep -qs 'musqz/\(notes\|colors\|music\)' "$conf/mabox-noctalia-ce/rc.xml" "$conf/noctalia/config.toml"; then
-        echo "[todo] keybinds or bar button still use the old plugin ids; run:"
-        echo "         sed -i 's#musqz/\(notes\|colors\|music\)#mabox/\1#g' ~/.config/mabox-noctalia-ce/rc.xml ~/.config/noctalia/config.toml && labwc --reconfigure"
-    fi
     local skel=/etc/skel/.config/mabox-noctalia-ce live=$conf/mabox-noctalia-ce src_cfg=$dir/configs/mabox-noctalia-ce f pl out=()
     if [[ -d $live ]]; then
         while IFS= read -r f; do
@@ -233,7 +209,7 @@ report() {
     if ! command -v radicale >/dev/null; then echo "[todo] calendar (optional): sudo pacman -S radicale, then mb-calendar-setup"
     elif systemctl --user is-enabled radicale >/dev/null 2>&1; then echo "[done] calendar: radicale service enabled (Noctalia: Settings > Calendar > Local (vdir))"
     else echo "[todo] calendar (optional): run mb-calendar-setup, then Noctalia Settings > Calendar > Local (vdir)"; fi
-    for p in kitty pavucontrol pix ffmpeg colormenu beautysolar-icon-theme pyradio python-pywalfox quickbox-qt; do
+    for p in kitty beautysolar-icon-theme pyradio python-pywalfox; do
         pacman -Qq "$p" >/dev/null 2>&1 || opt+=("$p")
     done
     if (( ${#opt[@]} )); then echo "[todo] optional packages not installed: ${opt[*]}"; fi
