@@ -1,3 +1,14 @@
 # Bron
 
 Gekopieerd uit mabox-noctalia-ce, commit c02611d.
+
+| Bron | noctabox |
+|---|---|
+| `mb-<naam>`, `<naam>` in `bin/` | `noctabox <naam>` (`lib/scripts/<naam>`) |
+| `mb-updates-ce` | `noctabox updates` |
+| `lib/mabox-noctalia-ce` | `noctabox start` |
+| `lib/mb-promote` | `lib/promote` |
+| `mabox/<plugin>` | `noctabox/<plugin>` |
+| `~/.config/mabox-noctalia-ce`, `~/.config/mabox` | `~/.config/noctabox` |
+| `~/.config/noctalia` | `~/.config/noctabox/noctalia` |
+| `MB_*` | `NOCTABOX_*` |
