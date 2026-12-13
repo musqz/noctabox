@@ -1,5 +1,5 @@
 --!nonstrict
--- Cava: front end for cavactl (colors, bars, framerate) and the transparent cava window (noctabox cava).
+-- Cava: front end for noctabox cavactl (colors, bars, framerate) and the transparent cava window (noctabox cava).
 local logo = require("./lib/celogo.luau")
 local hotkey = require("./lib/hotkey.luau")
 local solid = require("./lib/solid.luau")
@@ -31,7 +31,7 @@ end
 local FOLLOW_FILE = '"$HOME/.config/noctabox/cava-follow"'
 
 local function load()
-  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cavactl=$(command -v cavactl)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_flip=$(sed -n \'s/^flip=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
+  noctalia.runAsync({ "sh", "-c", 'cat "$HOME/.config/cava/config" 2>/dev/null; echo; echo "cava=$(command -v cava)"; echo "running=$(wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 && echo 1)"; echo "layer=$(cat ' .. LAYER_FILE .. ' 2>/dev/null)"; echo "cavawidth=$(wlr-randr --json 2>/dev/null | jq -r \'[.[] | select(.enabled)][0] | (.modes[] | select(.current)) as $m | (if (.transform | tostring | test("90|270")) then $m.height else $m.width end) as $w | ($w / .scale * 0.6 | floor)\' 2>/dev/null)"; echo "follow_flip=$(sed -n \'s/^flip=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "follow_style=$(sed -n \'s/^style=//p\' ' .. FOLLOW_FILE .. ' 2>/dev/null)"; echo "--theme"; cat "$HOME/.config/cava/themes/noctalia" 2>/dev/null' }, function(result)
     local out = result.stdout or ""
     local cfgText, themeText = string.match(out, "^(.-)\n%-%-theme\n(.*)$")
     cfg = parse(cfgText or out)
@@ -60,7 +60,7 @@ end
 
 local function ctl(...)
   armed = false
-  local argv = { "cavactl", ... }
+  local argv = { "noctabox", "cavactl", ... }
   noctalia.runAsync(argv, function()
     finishWrite()
   end)
@@ -563,8 +563,8 @@ render = function()
   local rows = {}
   if not loaded then
     table.insert(rows, ui.label({ text = "Reading settings...", color = "on_surface_variant" }))
-  elseif cfg.cavactl == nil or cfg.cavactl == "" then
-    table.insert(rows, ui.label({ text = "cavactl is not installed.", color = "primary" }))
+  elseif cfg.cava == nil or cfg.cava == "" then
+    table.insert(rows, ui.label({ text = "cava is not installed.", color = "primary" }))
   else
     -- Two columns: Window and Color on the left, Bars and General on the right; the spectrum and the config row span both.
     rows = {
