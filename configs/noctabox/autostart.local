@@ -8,5 +8,3 @@
 # fittsmon-wl: use your output names from wlr-randr
 #(sleep 7 && fittsmon-wl --monitor HDMI-A-1 DP-1) &
 #(sleep 5 && tabdock) &
-#(sleep 30 && /usr/bin/vorta) &
-#(sleep 8 && /opt/piavpn/bin/pia-client) &
