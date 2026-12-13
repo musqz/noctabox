@@ -517,7 +517,7 @@ local function stopJob()
   end)
 end
 
-local USE = [[d=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/wallpaper-dirs
+local USE = [[d=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/wallpaper-dirs
 mkdir -p "$d"
 grep -qxF -- "$1" "$d/dirs" 2>/dev/null || echo "$1" >> "$d/dirs"
 noctabox wallpaper-dir "$1"]]

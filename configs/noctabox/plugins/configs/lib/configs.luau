@@ -82,7 +82,7 @@ END { m = split(used, ord, "|"); for (j = 1; j <= m; j++) { c = ord[j]; if (c !=
 
 -- Same columns as BUTTONS, read from the user's config.toml, else the packaged one.
 local DEFAULTS = [[
-f=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/config.toml
+f=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/noctalia/config.toml
 [ -r "$f" ] || f=/usr/share/noctabox/noctalia/config.toml
 [ -r "$f" ] && awk '
 function unq(v,   q) { q = substr(v, 1, 1); v = substr(v, 2, length(v) - 2); if (q == "\"") { gsub(/\\\\/, "\001", v); gsub(/\\"/, "\"", v); gsub(/\001/, "\\", v) } return v }

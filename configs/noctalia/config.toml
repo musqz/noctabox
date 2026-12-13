@@ -10,46 +10,46 @@ wallpaper_scheme = "m3-tonal-spot"
 builtin_ids = ["btop", "gtk3", "gtk4", "qt", "luciole"]
 
 [theme.templates.user.pyradio]
-input_path = "~/.config/noctalia/PyRadio/mbcolors.pyradio-theme"
+input_path = "~/.config/noctabox/noctalia/PyRadio/mbcolors.pyradio-theme"
 output_path = "~/.config/pyradio/themes/mbcolors.pyradio-theme"
 
 [theme.templates.user.pywalfox]
-input_path = "~/.config/noctalia/Pywalfox/colors.json"
+input_path = "~/.config/noctabox/noctalia/Pywalfox/colors.json"
 output_path = "~/.cache/wal/colors.json"
 post_hook = "pywalfox update"
 
 [theme.templates.user.geany]
-input_path = "~/.config/noctalia/Geany/noctalia.conf"
+input_path = "~/.config/noctabox/noctalia/Geany/noctalia.conf"
 output_path = "~/.config/geany/colorschemes/noctalia.conf"
 
 [theme.templates.user.labwc]
-input_path = "~/.config/noctalia/templates/labwc.conf"
+input_path = "~/.config/noctabox/noctalia/templates/labwc.conf"
 output_path = "~/.local/share/themes/noctalia/openbox-3/themerc"
 
 [theme.templates.user.noctabox-logo]
-input_path = "~/.config/noctalia/templates/noctabox-logo.svg"
+input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo.svg"
 output_path = "~/.local/share/noctabox/noctabox-logo.svg"
-post_hook = "noctabox-logo-refresh"
+post_hook = "noctabox logo-refresh"
 
 [theme.templates.user.noctabox-logo-square]
-input_path = "~/.config/noctalia/templates/noctabox-logo-square.svg"
+input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo-square.svg"
 output_path = "~/.local/share/noctabox/noctabox-logo-square.svg"
-post_hook = "noctabox-logo-refresh"
+post_hook = "noctabox logo-refresh"
 
 [theme.templates.user.noctabox-logo-3d]
-input_path = "~/.config/noctalia/templates/noctabox-logo-3d.svg"
+input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo-3d.svg"
 output_path = "~/.local/share/noctabox/noctabox-logo-3d.svg"
-post_hook = "noctabox-logo-refresh"
+post_hook = "noctabox logo-refresh"
 
 [theme.templates.user.noctabox-logo-ce]
-input_path = "~/.config/noctalia/templates/noctabox-logo-ce.svg"
+input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo-ce.svg"
 output_path = "~/.local/share/noctabox/noctabox-logo-ce.svg"
-post_hook = "noctabox-logo-refresh"
+post_hook = "noctabox logo-refresh"
 
 [theme.templates.user.cava]
-input_path = "~/.config/noctalia/templates/cava-palette"
+input_path = "~/.config/noctabox/noctalia/templates/cava-palette"
 output_path = "~/.cache/noctabox/cava-palette"
-post_hook = "noctabox-cava-theme"
+post_hook = "noctabox cava-theme"
 
 [system.monitor]
 enabled = true

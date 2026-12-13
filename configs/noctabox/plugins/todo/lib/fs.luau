@@ -13,7 +13,7 @@ local function uiScale()
     base = (noctalia.getenv("HOME") or "") .. "/.local/state"
   end
   local inside, v = false, nil
-  for line in string.gmatch(noctalia.readFile(base .. "/noctalia/settings.toml") or "", "[^\n]+") do
+  for line in string.gmatch(noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or "", "[^\n]+") do
     local h = string.match(line, "^%s*%[([^%]]+)%]%s*$")
     if h then
       inside = h == "accessibility"

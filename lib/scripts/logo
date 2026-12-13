@@ -55,5 +55,5 @@ fi
 
 mkdir -p "${link%/*}"
 ln -sfn "$target" "$link"
-noctabox-logo-refresh || true
+noctabox logo-refresh || true
 echo "$style"

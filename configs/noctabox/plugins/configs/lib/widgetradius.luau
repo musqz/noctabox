@@ -21,7 +21,7 @@ local function widgets()
   end
   local byId, order = {}, {}
   local id, inSettings = nil, false
-  for line in string.gmatch(noctalia.readFile(base .. "/noctalia/settings.toml") or "", "[^\n]+") do
+  for line in string.gmatch(noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or "", "[^\n]+") do
     local header = string.match(line, "^%s*%[([^%]]+)%]%s*$")
     if string.match(line, "^%s*%[%[") then
       id = nil

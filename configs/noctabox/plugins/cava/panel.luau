@@ -318,7 +318,7 @@ local function setFollow(on)
   local cfgFile = '"$HOME/.config/cava/config"'
   local cmd
   if on then
-    cmd = 'noctabox-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && noctabox-cava-theme'
+    cmd = 'noctabox cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && noctabox cava-theme'
   else
     -- Back to the manual gradient: gradient_count must match the colors that are defined.
     cmd = 'sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|; theme = \'none\'|" ' .. cfgFile .. '; '
@@ -334,13 +334,13 @@ local function setFollow(on)
   end)
 end
 
--- The style and direction of the followed colors live in cava-follow; noctabox-cava-theme rebuilds the theme from them.
+-- The style and direction of the followed colors live in cava-follow; noctabox cava-theme rebuilds the theme from them.
 local function setFollowOption(key, value)
   if writing then
     return
   end
   writing = true
-  local cmd = 'f=' .. FOLLOW_FILE .. '; mkdir -p "$(dirname "$f")"; touch "$f"; sed -i "/^' .. key .. '=/d" "$f"; echo "' .. key .. '=' .. value .. '" >> "$f"; noctabox-cava-theme'
+  local cmd = 'f=' .. FOLLOW_FILE .. '; mkdir -p "$(dirname "$f")"; touch "$f"; sed -i "/^' .. key .. '=/d" "$f"; echo "' .. key .. '=' .. value .. '" >> "$f"; noctabox cava-theme'
   noctalia.runAsync({ "sh", "-c", cmd }, function()
     writing = false
     load()

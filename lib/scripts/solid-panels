@@ -18,8 +18,8 @@ transparent() {
     python3 - <<'PY'
 import os, sys, tomllib
 home = os.path.expanduser("~")
-conf = os.path.join(os.environ.get("XDG_CONFIG_HOME", home + "/.config"), "noctalia", "config.toml")
-sets = os.path.join(os.environ.get("XDG_STATE_HOME", home + "/.local/state"), "noctalia", "settings.toml")
+conf = os.path.join(os.environ.get("XDG_CONFIG_HOME", home + "/.config"), "noctabox", "noctalia", "config.toml")
+sets = os.path.join(os.environ.get("XDG_STATE_HOME", home + "/.local/state"), "noctabox", "noctalia", "settings.toml")
 bars = {}
 for path in (conf, sets):
     try:

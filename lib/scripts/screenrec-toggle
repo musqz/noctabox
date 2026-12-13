@@ -24,7 +24,7 @@ fi
 output='' fps='' container=mp4 audio=none
 recdir=$HOME/Videos/Recordings
 # Defaults from the Capture panel, so the bar button records with the same choices.
-saved=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/capture/settings
+saved=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/capture/settings
 if [[ -f $saved ]]; then
     v=$(sed -n 's/^rec_container=//p' "$saved"); [[ $v == mp4 || $v == mkv ]] && container=$v
     v=$(sed -n 's/^rec_fps=//p' "$saved"); [[ $v =~ ^[0-9]+$ ]] && fps=$v

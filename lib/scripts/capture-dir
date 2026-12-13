@@ -7,6 +7,6 @@ case ${1-} in
     gif) key=gif_dir def=Pictures/Animations ;;
     *) echo "usage: noctabox capture-dir shot|rec|iv|gif" >&2; exit 2 ;;
 esac
-v=$(sed -n "s/^$key=//p" "${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/capture/settings" 2>/dev/null | tail -n1) || v=
+v=$(sed -n "s/^$key=//p" "${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/capture/settings" 2>/dev/null | tail -n1) || v=
 v=${v/#\~/$HOME}
 echo "${v:-$HOME/$def}"

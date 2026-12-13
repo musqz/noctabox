@@ -198,8 +198,8 @@
       <action name="Execute" command="noctalia msg screenshot-annotate" />
     </item>
     <separator />
-    <menu id="shot-delay-screen" label="Screen after..." execute="noctabox-screenshot-menu screenshot-fullscreen" />
-    <menu id="shot-delay-area" label="Select area, shot after..." execute="noctabox-screenshot-menu screenshot-region" />
+    <menu id="shot-delay-screen" label="Screen after..." execute="noctabox screenshot-menu screenshot-fullscreen" />
+    <menu id="shot-delay-area" label="Select area, shot after..." execute="noctabox screenshot-menu screenshot-region" />
   </menu>
   <menu id="record-menu" label="Screen recording" icon="media-record">
     <item label="Record region / stop">

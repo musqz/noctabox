@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 cfg="$HOME/.config/noctabox"
+# Noctalia appends /noctalia: an existing ~/.config/noctalia is left alone.
+export NOCTALIA_CONFIG_HOME="$cfg"
+export NOCTALIA_STATE_HOME="$HOME/.local/state/noctabox"
 mkdir -p "$HOME/.config"
 [[ -d $cfg ]] || cp -rn /etc/skel/.config/noctabox "$HOME/.config/"
-cp -rn /usr/share/noctabox/noctalia "$HOME/.config/"
+cp -rn /usr/share/noctabox/noctalia "$cfg/"
 mkdir -p "$HOME/.icons" "$HOME/.local/share/noctabox"
 [[ -e $HOME/.icons/noctabox-logo.svg || -L $HOME/.icons/noctabox-logo.svg ]] \
     || ln -s "$HOME/.local/share/noctabox/noctabox-logo.svg" "$HOME/.icons/noctabox-logo.svg"

@@ -12,33 +12,30 @@ set -euo pipefail
 dir=$(dirname "$(readlink -f "$0")")
 data="${XDG_DATA_HOME:-$HOME/.local/share}/noctabox"
 state="$data/installed"
-ids=()
-for d in "$dir"/configs/noctabox/plugins/*/; do d=${d%/}; ids+=("noctabox/${d##*/}"); done
-plugins=/usr/share/noctabox/plugins
 read_list() { grep -v '^\s*\(#\|$\)' "$1"; }
 
 conf="$HOME/.config"
 backup_config() {
-    local tag=${1:-bak} ts d
-    ts=$(date +%Y%m%d-%H%M%S)
-    for d in noctabox noctalia; do
-        [[ -d $conf/$d ]] || continue
-        cp -a "$conf/$d" "$conf/$d.$tag-$ts" || { rm -rf "$conf/$d.$tag-$ts"; echo "Backup of $conf/$d failed; nothing changed." >&2; exit 1; }
-        echo "Backup: $conf/$d.$tag-$ts"
-    done
+    local tag=${1:-bak} d=$conf/noctabox bak
+    [[ -d $d ]] || return 0
+    bak=$d.$tag-$(date +%Y%m%d-%H%M%S)
+    cp -a "$d" "$bak" || { rm -rf "$bak"; echo "Backup of $d failed; nothing changed." >&2; exit 1; }
+    echo "Backup: $bak"
 }
 
 case ${1:-} in
     "") ;;
     --save-config)
-        [[ -d $conf/noctabox || -d $conf/noctalia ]] || { echo "Nothing to save." >&2; exit 1; }
+        [[ -d $conf/noctabox ]] || { echo "Nothing to save." >&2; exit 1; }
         backup_config save
         exit 0 ;;
     --sync-configs)
         git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { echo "$dir is not a git checkout." >&2; exit 1; }
         n=0
         while IFS= read -r -d '' f; do
-            live="$conf/${f#configs/}"
+            live=${f#configs/}
+            [[ $live != noctalia/* ]] || live=noctabox/$live
+            live="$conf/$live"
             [[ -f $live ]] && ! cmp -s "$live" "$dir/$f" || continue
             cp "$live" "$dir/$f"
             echo "synced ${f#configs/}"
@@ -58,18 +55,12 @@ case ${1:-} in
             exit 1
         fi
         backup_config
-        for d in noctabox noctalia; do
-            [[ -d $conf/$d.$tag-$pick ]] || continue
-            rm -rf "$conf/${d:?}"
-            cp -a "$conf/$d.$tag-$pick" "$conf/$d"
-        done
+        rm -rf "$conf/noctabox"
+        cp -a "$conf/noctabox.$tag-$pick" "$conf/noctabox"
         labwc --reconfigure >/dev/null 2>&1 || true
         echo "Config restored from $tag-$pick. Log out and back in to apply it all."
         exit 0 ;;
     --uninstall)
-        for id in "${ids[@]}"; do noctalia msg plugins disable "$id" >/dev/null 2>&1 || true; done
-        noctalia msg plugins source remove noctabox >/dev/null 2>&1 \
-            || echo "Noctalia not running: run 'noctalia msg plugins source remove noctabox' in the session." >&2
         [[ -s $state ]] || { echo "Nothing recorded in $state"; exit 0; }
         mapfile -t pkgs < <(while read -r p; do pacman -Qq "$p" 2>/dev/null; done < "$state")
         (( ${#pkgs[@]} )) && sudo pacman -Rns "${pkgs[@]}"
@@ -77,12 +68,11 @@ case ${1:-} in
         exit 0 ;;
     --reset-config)
         backup_config
-        rm -rf "$conf/noctabox"
-        mkdir -p "$conf/noctalia"
-        cp -r "$dir/configs/noctabox" "$conf/"
-        rm -rf "$conf/noctabox/plugins"
+        # Copied over, not replaced: playlists, sessions and the rest of your files stay.
+        mkdir -p "$conf/noctabox/noctalia"
+        (cd "$dir/configs/noctabox" && tar -cf - --exclude=./plugins .) | tar -xf - -C "$conf/noctabox"
         chmod 755 "$conf/noctabox/autostart"
-        cp -rf "$dir/configs/noctalia/." "$conf/noctalia/"
+        cp -rf "$dir/configs/noctalia/." "$conf/noctabox/noctalia/"
         labwc --reconfigure >/dev/null 2>&1 || true
         echo "Config reset from $dir/configs. Log out and back in to apply it all."
         exit 0 ;;
@@ -155,12 +145,6 @@ tmp=$(mktemp -d)
 cp "$dir"/packaging/PKGBUILD "$dir"/packaging/*.install "$tmp/"
 (cd "$tmp" && makepkg -fsi --skipchecksums)
 [[ -z $new ]] || record noctabox
-plugins_on=0
-if noctalia msg plugins source add noctabox path "$plugins" >/dev/null 2>&1; then
-    plugins_on=1
-    for id in "${ids[@]}"; do noctalia msg plugins enable "$id" >/dev/null 2>&1 || plugins_on=0; done
-fi
-
 al=$conf/noctabox/autostart.local
 if [[ -d $conf/noctabox && ! -e $al ]]; then
     cp "$dir/configs/noctabox/autostart.local" "$al"
@@ -175,10 +159,6 @@ report() {
     echo "[done] GitHub builds: ${built[*]:-none, all present}"
     echo "[done] noctabox package built and installed"
     [[ -z ${al_new:-} ]] || echo "[done] created $al from the template"
-    echo "[done] plugin source noctabox: $plugins"
-    if (( plugins_on )); then echo "[done] ${#ids[@]} plugins enabled"
-    else echo "[skip] noctalia not running: plugins are enabled at the first noctabox login"; fi
-
     echo; echo "To do by hand"
     [[ -d $conf/noctabox ]] || echo "[todo] config: cp -rn /etc/skel/.config/noctabox ~/.config/"
     local skel=/etc/skel/.config/noctabox live=$conf/noctabox src_cfg=$dir/configs/noctabox f pl out=()

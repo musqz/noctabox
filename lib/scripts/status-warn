@@ -2,7 +2,7 @@
 # Turn the updates bar button into a disc warning when a disc is at or over the alert level of the noctabox/status plugin.
 set -euo pipefail
 
-conf="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/status/settings"
+conf="${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/status/settings"
 limit=90
 warn='#ff9800'
 if [[ -f $conf ]]; then

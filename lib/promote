@@ -3,7 +3,7 @@
 #   lib/noctabox-promote           numbered list of differences; pick numbers to write to configs/noctalia/config.toml
 #   lib/noctabox-promote --list    print the differences only (exit 1 when there are any)
 #   lib/noctabox-promote --all     write every difference without asking
-# Live = ~/.config/noctalia/config.toml with ~/.local/state/noctalia/settings.toml on top.
+# Live = ~/.config/noctabox/noctalia/config.toml with ~/.local/state/noctabox/noctalia/settings.toml on top.
 # Skipped keys are in lists/promote-skip.txt. Run it on a feature branch and commit the result as usual.
 import argparse
 import json
@@ -222,7 +222,7 @@ def main() -> int:
     args = ap.parse_args()
 
     default = flatten(load(args.default))
-    live = flatten(merge(load(config_home / "noctalia/config.toml"), load(state_home / "noctalia/settings.toml")))
+    live = flatten(merge(load(config_home / "noctabox/noctalia/config.toml"), load(state_home / "noctabox/noctalia/settings.toml")))
     items = differences(default, live, skip_words())
 
     if args.list or not items:

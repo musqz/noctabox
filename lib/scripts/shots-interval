@@ -21,7 +21,7 @@ load_conf() {
         [[ -n $v ]] && dir=${v/#\~/$HOME}
     fi
     # the Capture panel setting wins
-    v=$(sed -n 's/^iv_dir=//p' "${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/capture/settings" 2>/dev/null | tail -n1) || v=
+    v=$(sed -n 's/^iv_dir=//p' "${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/capture/settings" 2>/dev/null | tail -n1) || v=
     [[ -n $v ]] && dir=${v/#\~/$HOME}
     return 0
 }

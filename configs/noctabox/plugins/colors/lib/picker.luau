@@ -16,7 +16,7 @@ local DIRS = {
   ["My palettes"] = MY,
   ["Built-in"] = "/usr/share/colormenu/palettes",
   Wallpaper = HOME .. "/.config/colormenu/palettes/wallp",
-  Noctalia = HOME .. "/.config/noctalia/palettes",
+  Noctalia = HOME .. "/.config/noctabox/noctalia/palettes",
 }
 local PROFILES = { "Recent", "My palettes", "Built-in", "Wallpaper", "Noctalia", "Settings" }
 local FORMATS = { "hex", "rgb", "rgba" }

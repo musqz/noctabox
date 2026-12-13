@@ -6,7 +6,7 @@ local M = {}
 local PY = [=[import json, os, shutil, sys, tempfile
 act, path = sys.argv[1], sys.argv[2]
 base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
-f = base + "/noctalia/settings.toml"
+f = base + "/noctabox/noctalia/settings.toml"
 try:
     lines = open(f, errors="replace").read().split("\n")
 except OSError:

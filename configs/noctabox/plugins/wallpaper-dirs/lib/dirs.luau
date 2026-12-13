@@ -53,7 +53,7 @@ local function stateValue(section, key)
     base = noctalia.getenv("HOME") .. "/.local/state"
   end
   local inside = false
-  for line in string.gmatch(noctalia.readFile(base .. "/noctalia/settings.toml") or "", "[^\n]+") do
+  for line in string.gmatch(noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or "", "[^\n]+") do
     local h = string.match(line, "^%s*%[([^%]]+)%]%s*$")
     if string.match(line, "^%s*%[%[") then
       inside = false

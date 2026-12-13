@@ -14,7 +14,7 @@
 
 The shipped bars (names starting noctabox-) cannot be renamed or deleted; their keys come
 from lists/bars/*.toml once, and the user tunes them afterwards. The pictures live in
-~/.local/state/noctalia/plugins/data/noctabox/bars.
+~/.local/state/noctabox/noctalia/plugins/data/noctabox/bars.
 """
 import json
 import os
@@ -27,7 +27,7 @@ import time
 import tomllib
 
 HOME = os.environ["HOME"]
-STATE = os.environ.get("XDG_STATE_HOME", HOME + "/.local/state") + "/noctalia"
+STATE = os.environ.get("XDG_STATE_HOME", HOME + "/.local/state") + "/noctabox/noctalia"
 SETTINGS = STATE + "/settings.toml"
 DATA = STATE + "/plugins/data/noctabox/bars"
 HEADER = re.compile(r"^\s*\[([^\[\]]+)\]\s*(#.*)?$")

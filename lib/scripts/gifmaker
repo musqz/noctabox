@@ -39,7 +39,7 @@ icnf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/interval-shots.conf
 v=$(sed -n 's/^screenshot_dir=//p' "$icnf" 2>/dev/null | tail -n1)
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
 # The Capture panel folders win.
-cap=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/capture/settings
+cap=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/capture/settings
 v=$(sed -n 's/^iv_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
 v=$(sed -n 's/^gif_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=

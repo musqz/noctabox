@@ -215,7 +215,7 @@ function M.changed()
   if not base or base == "" then
     base = (noctalia.getenv("HOME") or "") .. "/.local/state"
   end
-  local text = noctalia.readFile(base .. "/noctalia/settings.toml") or ""
+  local text = noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or ""
   local _, from = string.find(text, "[desktop_widgets.widget." .. shownId .. ".settings]", 1, true)
   if not from then
     return false

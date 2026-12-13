@@ -12,7 +12,7 @@ theme=${XDG_CONFIG_HOME:-$HOME/.config}/cava/themes/noctalia
 # Do nothing unless cava follows the theme.
 [[ ${1:-} == --force ]] || grep -q "^theme *= *'noctalia'" "$cfg" 2>/dev/null || exit 0
 
-die() { echo "noctabox-cava-theme: $1" >&2; exit 1; }
+die() { echo "noctabox cava-theme: $1" >&2; exit 1; }
 
 # The panel writes style (mono, duo, full) and flip (0, 1) to cava-follow.
 opts=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/cava-follow

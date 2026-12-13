@@ -11,8 +11,8 @@ set -euo pipefail
 
 skel=/etc/skel/.config/noctabox
 live=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox
-nconf=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia
-nstate=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia
+nconf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/noctalia
+nstate=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia
 
 items=(rc menu autostart environment themerc shutdown noctalia)
 state_tables='^[[:space:]]*\[(bar|dock|widget|theme|shell\.panel)[].]'

@@ -9,7 +9,7 @@ function M.section(header)
     base = noctalia.getenv("HOME") .. "/.local/state"
   end
   local out, inside = {}, false
-  for line in string.gmatch(noctalia.readFile(base .. "/noctalia/settings.toml") or "", "[^\n]+") do
+  for line in string.gmatch(noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or "", "[^\n]+") do
     local h = string.match(line, "^%s*%[([^%]]+)%]%s*$")
     if h then
       inside = h == header
