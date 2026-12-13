@@ -60,7 +60,7 @@ package() {
   install -Dm644 "$root"/lib/demo/postits/* -t "$pkgdir/usr/share/noctabox/postits-demo"
   install -Dm644 "$root/configs/cava/config" -t "$pkgdir/usr/share/noctabox/cava"
   install -Dm644 "$root"/configs/pix/scripts.xml -t "$pkgdir/usr/share/noctabox/pix"
-  install -Dm644 "$root/configs/noctabox-mimeapps.list" -t "$pkgdir/usr/share/applications"
+  install -Dm644 "$root/configs/viewer-mimeapps.list" -t "$pkgdir/usr/share/noctabox"
   install -Dm644 "$root/configs/noctabox.desktop" \
     "$pkgdir/usr/share/wayland-sessions/noctabox.desktop"
 
