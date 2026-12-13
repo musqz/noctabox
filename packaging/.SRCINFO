@@ -32,6 +32,7 @@ pkgbase = noctabox
 	depends = qt6ct
 	depends = nwg-look
 	depends = jq
+	depends = gum
 	depends = python-pywayland
 	depends = xdg-desktop-portal-wlr
 	depends = xdg-desktop-portal-gtk

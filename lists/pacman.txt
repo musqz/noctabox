@@ -33,6 +33,7 @@ ttf-dejavu
 xdg-utils
 curl
 jq
+gum
 mpv
 mpv-mpris
 socat

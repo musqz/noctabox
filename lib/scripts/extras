@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# Optional additions to noctabox: noctabox extras [restore-login [name]]
+set -euo pipefail
+
+usage() {
+    cat <<EOF
+usage: noctabox extras                       pick optional additions from a list
+       noctabox extras restore-login [name]  back to the previous login manager
+       noctabox extras -h | --help
+
+The list: greetd login screen, calendar, Firefox colours, radio, system info, kitty.
+Each shows what it will do and asks before doing it.
+
+Login screen: nothing changes until you reboot, the old login manager stays installed.
+If the new login screen fails: press Ctrl+Alt+F3, log in and run
+  noctabox extras restore-login
+EOF
+}
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/previous-login-manager
+greetd_conf=/etc/greetd/config.toml
+greeter_setup=/usr/share/noctalia-greeter/setup_greeter_system.sh
+
+# The enabled login manager, empty for none.
+login_manager() {
+    local link=/etc/systemd/system/display-manager.service
+    [[ ! -L $link ]] || basename "$(readlink "$link")" .service
+}
+
+has() { pacman -Qq "$@" >/dev/null 2>&1; }
+
+tmp=
+trap '[[ -z $tmp ]] || rm -rf "$tmp"' EXIT
+
+add() {
+    local helper p
+    if helper=$(command -v paru || command -v yay); then
+        "$helper" -S --needed "$@"
+        return
+    fi
+    for p in "$@"; do
+        if pacman -Si "$p" >/dev/null 2>&1; then
+            sudo pacman -S --needed "$p"
+        else
+            tmp=$(mktemp -d)
+            git clone --depth 1 "https://aur.archlinux.org/$p.git" "$tmp/src"
+            (cd "$tmp/src" && makepkg -si)
+            rm -rf "$tmp"; tmp=
+        fi
+    done
+}
+
+# The state file holds the previous login manager and, for greetd, the config it replaced.
+restore_login() {
+    local now prev=${1:-} old='' answer
+    now=$(login_manager)
+    if [[ -z $prev && -f $state ]]; then
+        { read -r prev; read -r old || true; } < "$state"
+    fi
+    [[ -n $prev ]] || { systemctl cat lightdm.service >/dev/null 2>&1 && prev=lightdm; } || true
+    [[ -n $prev ]] || { echo "No previous login manager known: noctabox extras restore-login <name>" >&2; exit 1; }
+    [[ $prev == greetd && -f $old ]] || old=
+    [[ -n $old || $prev != "${now:-none}" ]] || { echo "$prev is already the login manager."; return; }
+    [[ $prev == none ]] || systemctl cat "$prev.service" >/dev/null 2>&1 \
+        || { echo "$prev is not installed." >&2; exit 1; }
+    read -rp "Login manager: ${now:-none} -> $prev${old:+ with $old}. Continue? [y/N] " answer
+    [[ $answer == [yY]* ]] || return 0
+    [[ -z $old ]] || sudo cp -a "$old" "$greetd_conf"
+    if [[ $prev == none ]]; then
+        sudo systemctl disable "$now"
+    else
+        sudo systemctl enable --force "$prev.service"
+    fi
+    echo "Done. Reboot to use it."
+}
+
+login_done() {
+    [[ $(login_manager) == greetd ]] && grep -q noctalia-greeter-session "$greetd_conf" 2>/dev/null
+}
+
+login_install() {
+    local now old='' pkg=noctalia-greeter
+    now=$(login_manager)
+    if ! has noctalia-greeter && ! has noctalia-greeter-git; then
+        pacman -Si "$pkg" >/dev/null 2>&1 || pkg=noctalia-greeter-git
+        add greetd "$pkg"
+    fi
+    [[ -x $greeter_setup ]] && command -v noctalia-greeter-session >/dev/null \
+        || { echo "noctalia-greeter is incomplete; the login manager is unchanged." >&2; return 1; }
+    # without GREETER_USER it takes the user of the old config
+    sudo env GREETER_USER=greeter "$greeter_setup" >/dev/null
+    if [[ -f $greetd_conf ]]; then
+        old=$greetd_conf.bak-$(date +%Y%m%d-%H%M%S)
+        sudo cp -a "$greetd_conf" "$old"
+    fi
+    # saved before the write, so restore-login works if a later step fails
+    mkdir -p "${state%/*}"
+    printf '%s\n' "${now:-none}" "$old" > "$state"
+    sudo tee "$greetd_conf" >/dev/null <<EOF
+[terminal]
+vt = 1
+
+[default_session]
+command = "$(command -v noctalia-greeter-session)"
+user = "greeter"
+EOF
+    sudo systemctl enable --force greetd.service
+    echo "Login screen set. Reboot to use it. Way back: noctabox extras restore-login"
+    [[ $(systemctl get-default) == graphical.target ]] \
+        || echo "This system boots to a console. For the login screen: sudo systemctl set-default graphical.target"
+}
+
+# id, menu label and what it does; "login" stays last so a failure elsewhere cannot leave it half done.
+ids=(calendar pywalfox radio sysinfo kitty login)
+declare -A label=(
+    [calendar]="Calendar: local calendar with radicale"
+    [pywalfox]="Firefox colours: follow the wallpaper (python-pywalfox)"
+    [radio]="Radio: stations in the music player (pyradio)"
+    [sysinfo]="System info: fastfetch and inxi for the System panel"
+    [kitty]="Kitty: second terminal for its keybind"
+    [login]="Login screen: greetd with the Noctalia greeter"
+)
+declare -A plan=(
+    [calendar]="install radicale, run noctabox calendar-setup"
+    [pywalfox]="install python-pywalfox, run pywalfox install"
+    [radio]="install pyradio"
+    [sysinfo]="install fastfetch inxi"
+    [kitty]="install kitty"
+    [login]="install greetd and noctalia-greeter, back up and write $greetd_conf, enable greetd instead of the current login manager"
+)
+
+is_done() {
+    case $1 in
+        calendar) has radicale && systemctl --user is-enabled radicale >/dev/null 2>&1 \
+            && systemctl --user is-active radicale >/dev/null 2>&1 ;;
+        pywalfox) has python-pywalfox && { [[ -f $HOME/.mozilla/native-messaging-hosts/pywalfox.json ]] \
+            || [[ -f /usr/lib/mozilla/native-messaging-hosts/pywalfox.json ]]; } ;;
+        radio) has pyradio ;;
+        sysinfo) has fastfetch inxi ;;
+        kitty) has kitty ;;
+        login) login_done ;;
+    esac
+}
+
+run() {
+    case $1 in
+        calendar) add radicale; "$(dirname "$(readlink -f "$0")")/calendar-setup" ;;
+        pywalfox)
+            add python-pywalfox
+            pywalfox install
+            echo "Add the Pywalfox add-on in Firefox to finish." ;;
+        radio) add pyradio ;;
+        sysinfo) add fastfetch inxi ;;
+        kitty) add kitty ;;
+        login) login_install ;;
+    esac
+}
+
+case ${1:-} in
+    "") ;;
+    -h|--help) usage; exit 0 ;;
+    restore-login) restore_login "${2:-}"; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+open=()
+for id in "${ids[@]}"; do
+    if is_done "$id"; then echo "[done] ${label[$id]}"; else open+=("${label[$id]}"); fi
+done
+(( ${#open[@]} )) || { echo "Everything is already set up."; exit 0; }
+
+picked=$(gum choose --no-limit --header "Space ticks, Enter confirms, Esc quits" "${open[@]}") || exit 0
+[[ -n $picked ]] || { echo "Nothing picked."; exit 0; }
+todo=()
+for id in "${ids[@]}"; do
+    grep -qxF "${label[$id]}" <<<"$picked" && todo+=("$id")
+done
+
+echo "This will:"
+for id in "${todo[@]}"; do echo "  - ${plan[$id]}"; done
+gum confirm "Continue?" || exit 0
+
+for id in "${todo[@]}"; do
+    echo; echo "== ${label[$id]}"
+    run "$id"
+done
