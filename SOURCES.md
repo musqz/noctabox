@@ -14,3 +14,5 @@ Gekopieerd uit mabox-noctalia-ce, commit c02611d.
 | `MB_*` | `NOCTABOX_*` |
 
 `noctabox cavactl`: naar `cavactl` uit [mabox-colorizer](https://git.maboxlinux.org/Mabox/mabox-colorizer) van Daniel Napora (GPL-3.0).
+
+The wallpapers in `configs/backgrounds/` are drawn for noctabox (GPL-3.0-or-later); the SVG is the source.
