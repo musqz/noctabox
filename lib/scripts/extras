@@ -50,17 +50,22 @@ add() {
     done
 }
 
+# The state file holds the previous login manager and, for greetd, the config it replaced.
 restore_login() {
-    local now prev=${1:-} answer
+    local now prev=${1:-} old='' answer
     now=$(login_manager)
-    [[ -n $prev || ! -f $state ]] || prev=$(<"$state")
+    if [[ -z $prev && -f $state ]]; then
+        { read -r prev; read -r old || true; } < "$state"
+    fi
     [[ -n $prev ]] || { systemctl cat lightdm.service >/dev/null 2>&1 && prev=lightdm; } || true
     [[ -n $prev ]] || { echo "No previous login manager known: noctabox extras restore-login <name>" >&2; exit 1; }
-    [[ $prev != "${now:-none}" ]] || { echo "$prev is already the login manager."; return; }
+    [[ $prev == greetd && -f $old ]] || old=
+    [[ -n $old || $prev != "${now:-none}" ]] || { echo "$prev is already the login manager."; return; }
     [[ $prev == none ]] || systemctl cat "$prev.service" >/dev/null 2>&1 \
         || { echo "$prev is not installed." >&2; exit 1; }
-    read -rp "Login manager: ${now:-none} -> $prev. Continue? [y/N] " answer
+    read -rp "Login manager: ${now:-none} -> $prev${old:+ with $old}. Continue? [y/N] " answer
     [[ $answer == [yY]* ]] || return 0
+    [[ -z $old ]] || sudo cp -a "$old" "$greetd_conf"
     if [[ $prev == none ]]; then
         sudo systemctl disable "$now"
     else
@@ -74,7 +79,7 @@ login_done() {
 }
 
 login_install() {
-    local now pkg=noctalia-greeter
+    local now old='' pkg=noctalia-greeter
     now=$(login_manager)
     if ! has noctalia-greeter && ! has noctalia-greeter-git; then
         pacman -Si "$pkg" >/dev/null 2>&1 || pkg=noctalia-greeter-git
@@ -82,8 +87,15 @@ login_install() {
     fi
     [[ -x $greeter_setup ]] && command -v noctalia-greeter-session >/dev/null \
         || { echo "noctalia-greeter is incomplete; the login manager is unchanged." >&2; return 1; }
-    sudo "$greeter_setup" >/dev/null
-    [[ ! -f $greetd_conf ]] || sudo cp -a "$greetd_conf" "$greetd_conf.bak-$(date +%Y%m%d-%H%M%S)"
+    # without GREETER_USER it takes the user of the old config
+    sudo env GREETER_USER=greeter "$greeter_setup" >/dev/null
+    if [[ -f $greetd_conf ]]; then
+        old=$greetd_conf.bak-$(date +%Y%m%d-%H%M%S)
+        sudo cp -a "$greetd_conf" "$old"
+    fi
+    # saved before the write, so restore-login works if a later step fails
+    mkdir -p "${state%/*}"
+    printf '%s\n' "${now:-none}" "$old" > "$state"
     sudo tee "$greetd_conf" >/dev/null <<EOF
 [terminal]
 vt = 1
@@ -92,12 +104,10 @@ vt = 1
 command = "$(command -v noctalia-greeter-session)"
 user = "greeter"
 EOF
-    if [[ $now != greetd ]]; then
-        mkdir -p "${state%/*}"
-        printf '%s\n' "${now:-none}" > "$state"
-    fi
     sudo systemctl enable --force greetd.service
     echo "Login screen set. Reboot to use it. Way back: noctabox extras restore-login"
+    [[ $(systemctl get-default) == graphical.target ]] \
+        || echo "This system boots to a console. For the login screen: sudo systemctl set-default graphical.target"
 }
 
 # id, menu label and what it does; "login" stays last so a failure elsewhere cannot leave it half done.
@@ -121,8 +131,10 @@ declare -A plan=(
 
 is_done() {
     case $1 in
-        calendar) has radicale && systemctl --user is-enabled radicale >/dev/null 2>&1 ;;
-        pywalfox) has python-pywalfox ;;
+        calendar) has radicale && systemctl --user is-enabled radicale >/dev/null 2>&1 \
+            && systemctl --user is-active radicale >/dev/null 2>&1 ;;
+        pywalfox) has python-pywalfox && { [[ -f $HOME/.mozilla/native-messaging-hosts/pywalfox.json ]] \
+            || [[ -f /usr/lib/mozilla/native-messaging-hosts/pywalfox.json ]]; } ;;
         radio) has pyradio ;;
         sysinfo) has fastfetch inxi ;;
         kitty) has kitty ;;
