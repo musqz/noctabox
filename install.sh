@@ -160,7 +160,7 @@ report() {
     echo "[done] noctabox package built and installed"
     [[ -z ${al_new:-} ]] || echo "[done] created $al from the template"
     echo; echo "To do by hand"
-    [[ -d $conf/noctabox ]] || echo "[todo] config: cp -rn /etc/skel/.config/noctabox ~/.config/"
+    [[ -f $conf/noctabox/autostart ]] || echo "[todo] config: cp -rn /etc/skel/.config/noctabox ~/.config/"
     local skel=/etc/skel/.config/noctabox live=$conf/noctabox src_cfg=$dir/configs/noctabox f pl out=()
     if [[ -d $live ]]; then
         while IFS= read -r f; do
@@ -174,7 +174,7 @@ report() {
         else echo "[done] config matches the package default"; fi
     fi
     pl=$conf/noctabox/music/yt_music_list.csv src=$dir/configs/music/yt_music_list.csv
-    if [[ ! -e $pl ]]; then echo "[todo] default /music playlist: mkdir -p ${pl%/*} && cp -n $src $pl"
+    if [[ ! -e $pl ]]; then install -Dm644 "$src" "$pl"; echo "[done] copied the default /music playlist to $pl"
     elif ! cmp -s "$src" "$pl"; then echo "[todo] /music playlist differs from the default: meld $src $pl"; fi
     if [[ -f /usr/share/wayland-sessions/noctabox.desktop ]]; then echo "[todo] pick \"noctabox\" at the login screen"
     else echo "[todo] noctabox.desktop session file is missing: reinstall the package"; fi
