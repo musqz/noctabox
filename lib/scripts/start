@@ -38,8 +38,10 @@ system_keyboard() {
         || export XKB_DEFAULT_OPTIONS="${XKB_DEFAULT_OPTIONS:+$XKB_DEFAULT_OPTIONS,}grp:alt_shift_toggle"
 }
 system_keyboard
-# GTK apps and Noctalia read the icon theme from dconf. Set only while no theme was ever chosen.
+# GTK apps and Noctalia read the icon theme from dconf, which wins over gtk settings.ini.
+# Set only while neither holds a choice.
 [[ ! -d /usr/share/icons/BeautySolar || -n $(dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null) ]] \
+    || grep -qs '^gtk-icon-theme-name' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" \
     || gsettings set org.gnome.desktop.interface icon-theme BeautySolar 2>/dev/null
 export PATH="$HOME/bin:$PATH"
 export QT_QPA_PLATFORMTHEME=qt6ct
