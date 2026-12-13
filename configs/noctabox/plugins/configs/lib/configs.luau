@@ -766,7 +766,7 @@ local function addButton()
     return
   end
   local argv = { "sh", "-c", ADD, "sh", name,
-    "type", tomlString("custom_button"), "color", tomlString("on_surface"), "capsule", "false" }
+    "type", tomlString("custom_button"), "color", tomlString("on_surface") }
   for _, f in ipairs(FIELDS) do
     local v = newBtn[f[1]]
     if f[1] ~= "tooltip" and f[1] ~= "glyph" then

@@ -48,7 +48,6 @@ type = "custom_button"
 glyph = "camera"
 color = "on_surface"
 tooltip = "L:Area shot R:Panel"
-capsule = false
 
 [widget.screenrec.actions]
 left = "exec noctabox screenshot screenshot-region"
@@ -78,7 +77,6 @@ type = "custom_button"
 glyph = "circle-check"
 color = "on_surface"
 tooltip = "checking updates"
-capsule = false
 
 [widget.updates.actions]
 left = "exec noctalia msg panel-toggle noctabox/status:updates"
@@ -90,18 +88,14 @@ colorize_icons = true
 
 [widget.audio_visualizer]
 bands = 49
-capsule = false
 centered = false
 width = 163
 
 [widget.bluetooth]
-capsule = false
 
 [widget.brightness]
-capsule = false
 
 [widget.clipboard]
-capsule = false
 
 [widget.clock]
 anchor = true
@@ -118,7 +112,6 @@ tooltip_format = "{:+%A %B %d}"
 right = "exec jumpapp -m rencal"
 
 [widget.control-center]
-capsule = false
 # noctabox logo-refresh swaps in a copy in the theme colour.
 custom_image = "/usr/share/icons/noctabox-logo.svg"
 
@@ -126,7 +119,6 @@ custom_image = "/usr/share/icons/noctabox-logo.svg"
 right = "exec noctalia msg panel-toggle noctabox/tools:widgets"
 
 [widget.cpu]
-capsule = false
 label_show_units = false
 show_value = false
 
@@ -149,26 +141,19 @@ show_progress = true
 show_tooltip = false
 
 [widget.network]
-capsule = false
 show_label = false
 vpn_status = "hidden"
 
 [widget.network_rx]
-capsule = false
 network_speed_compact = true
 show_value = false
 
 [widget.session]
-capsule = false
 
 [widget.taskbar]
 colorize_icons = true
 
 [widget.tray]
-capsule = false
-capsule_fill = "on_primary"
-capsule_padding = 0
-capsule_radius = 3
 colorize_icons = true
 detached_panel = true
 font_scale = 0.96
@@ -178,19 +163,16 @@ scale = 1.1
 show_tooltip = true
 
 [widget.volume]
-capsule = false
 
 [widget.volume.actions]
 right = "exec noctalia msg panel-toggle noctabox/equalizer:main"
 
 [widget.wallpaper]
-capsule = false
 
 [widget.wallpaper.actions]
 right = "exec noctalia msg panel-open noctabox/wallpaper-dirs:dirs"
 
 [widget.workspaces]
-capsule = false
 colorize_icons = true
 empty_color = "primary"
 focused_output_only = true
@@ -204,7 +186,6 @@ show_tooltip = false
 style = "focus_hint"
 
 [widget.equalizer]
-capsule = false
 color = "on_surface"
 glyph = "adjustments-horizontal"
 type = "custom_button"
