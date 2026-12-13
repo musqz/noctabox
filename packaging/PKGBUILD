@@ -54,7 +54,7 @@ package() {
   install -Dm644 "$root"/lists/appkeys/*.csv -t "$pkgdir/usr/share/noctabox/appkeys"
   install -Dm644 "$root"/lists/palettes/*.pal -t "$pkgdir/usr/share/noctabox/palettes"
   install -Dm644 "$root"/systemd/user/* -t "$pkgdir/usr/lib/systemd/user"
-  install -Dm644 "$root/configs/backgrounds/noctabox-wallpaper.jpg" -t "$pkgdir/usr/share/backgrounds"
+  install -Dm644 "$root"/configs/backgrounds/*.png -t "$pkgdir/usr/share/backgrounds"
   install -Dm644 "$root"/configs/file-manager/actions/* -t "$pkgdir/usr/share/file-manager/actions"
   install -Dm755 "$root"/configs/luciole/scripts/* -t "$pkgdir/usr/share/noctabox/luciole-scripts"
   install -Dm644 "$root"/lib/demo/postits/* -t "$pkgdir/usr/share/noctabox/postits-demo"
