@@ -17,6 +17,10 @@ for s in "$share"/luciole-scripts/*; do
     seed "ln -s" "$s" "${XDG_DATA_HOME:-$HOME/.local/share}/luciole/scripts/${s##*/}"
 done
 
+# Panels keep a background on a transparent bar. Seeded once: the Configs card turns it off.
+st=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox
+[[ -e $st/solid-panels.seeded ]] || { mkdir -p "$st" && echo on > "$st/solid-panels" && touch "$st/solid-panels.seeded"; }
+
 mkdir -p "$HOME/.icons" "$HOME/.local/share/noctabox"
 [[ -e $HOME/.icons/noctabox-logo.svg || -L $HOME/.icons/noctabox-logo.svg ]] \
     || ln -s "$HOME/.local/share/noctabox/noctabox-logo.svg" "$HOME/.icons/noctabox-logo.svg"
