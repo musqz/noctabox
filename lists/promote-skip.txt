@@ -11,3 +11,4 @@ monitor
 ddcutil
 timezone
 widget.updates.tooltip
+widget.control-center.custom_image

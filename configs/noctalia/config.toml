@@ -27,23 +27,8 @@ input_path = "~/.config/noctabox/noctalia/templates/labwc.conf"
 output_path = "~/.local/share/themes/noctalia/openbox-3/themerc"
 
 [theme.templates.user.noctabox-logo]
-input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo.svg"
+input_path = "~/.config/noctabox/noctalia/templates/noctabox-moonbox.svg"
 output_path = "~/.local/share/noctabox/noctabox-logo.svg"
-post_hook = "noctabox logo-refresh"
-
-[theme.templates.user.noctabox-logo-square]
-input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo-square.svg"
-output_path = "~/.local/share/noctabox/noctabox-logo-square.svg"
-post_hook = "noctabox logo-refresh"
-
-[theme.templates.user.noctabox-logo-3d]
-input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo-3d.svg"
-output_path = "~/.local/share/noctabox/noctabox-logo-3d.svg"
-post_hook = "noctabox logo-refresh"
-
-[theme.templates.user.noctabox-logo-ce]
-input_path = "~/.config/noctabox/noctalia/templates/noctabox-logo-ce.svg"
-output_path = "~/.local/share/noctabox/noctabox-logo-ce.svg"
 post_hook = "noctabox logo-refresh"
 
 [theme.templates.user.cava]
@@ -134,6 +119,8 @@ right = "exec jumpapp -m rencal"
 
 [widget.control-center]
 capsule = false
+# noctabox logo-refresh swaps in a copy in the theme colour.
+custom_image = "/usr/share/icons/noctabox-logo.svg"
 
 [widget.control-center.actions]
 right = "exec noctalia msg panel-toggle noctabox/tools:widgets"

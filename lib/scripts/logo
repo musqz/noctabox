@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
-# Pick the noctabox logo that ~/.icons/noctabox-logo.svg points to: round, square, 3d, ce or your own SVG.
+# Pick the noctabox logo that ~/.icons/noctabox-logo.svg points to: moonbox or your own SVG.
 # noctabox logo             print the current style
-# noctabox logo round|square|3d|ce|custom
+# noctabox logo moonbox|custom
 # noctabox logo FILE.svg    copy FILE.svg and use it as the custom logo
-# noctabox logo remove      delete the custom logo and switch back to round
+# noctabox logo remove      delete the custom logo and switch back to moonbox
 set -euo pipefail
 
 share=$HOME/.local/share/noctabox
 link=$HOME/.icons/noctabox-logo.svg
 
 declare -A files=(
-    [round]=$share/noctabox-logo.svg
-    [square]=$share/noctabox-logo-square.svg
-    [3d]=$share/noctabox-logo-3d.svg
-    [ce]=$share/noctabox-logo-ce.svg
+    [moonbox]=$share/noctabox-logo.svg
     [custom]=$share/noctabox-logo-custom.svg
 )
 
@@ -30,7 +27,7 @@ current() {
 
 if [[ ${1:-} == remove ]]; then
     rm -f -- "${files[custom]}"
-    [[ $(current) == custom ]] && ln -sfn "${files[round]}" "$link"
+    [[ $(current) == custom ]] && ln -sfn "${files[moonbox]}" "$link"
     current
     exit 0
 fi
@@ -42,7 +39,7 @@ if [[ -z ${files[$style]:-} && -f $style ]]; then
     [[ $style -ef ${files[custom]} ]] || cp -- "$style" "${files[custom]}"
     style=custom
 fi
-[[ -n ${files[$style]:-} ]] || { echo "usage: noctabox logo [round|square|3d|ce|custom|FILE.svg]" >&2; exit 1; }
+[[ -n ${files[$style]:-} ]] || { echo "usage: noctabox logo [moonbox|custom|FILE.svg]" >&2; exit 1; }
 
 target=${files[$style]}
 if [[ ! -f $target ]]; then

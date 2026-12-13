@@ -794,7 +794,7 @@ end
 local logoStyle = nil
 local logoArmed = false
 local logoArmToken = 0
-local LOGO_STYLES = { { "round", "Round", "noctabox-logo.svg" }, { "square", "Square", "noctabox-logo-square.svg" }, { "3d", "3D", "noctabox-logo-3d.svg" }, { "ce", "CE", "noctabox-logo-ce.svg" }, { "custom", "Custom", "noctabox-logo-custom.svg" } }
+local LOGO_STYLES = { { "moonbox", "Moonbox", "noctabox-logo.svg" }, { "custom", "Custom", "noctabox-logo-custom.svg" } }
 local LOGO_PICK = [[p=$(yad --file --center --width=1000 --height=650 --title="Logo (SVG)" --file-filter="SVG | *.svg" --filename="$HOME/Pictures/")
 if [ -n "$p" ]; then noctabox logo "$p" >/dev/null || notify-send -a Configs "Logo" "Could not use that file"; fi]]
 
