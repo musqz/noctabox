@@ -19,9 +19,11 @@
 ##
 
 
-XKB_DEFAULT_LAYOUT=us,pl
+## noctabox takes the layout from the system (localectl). Uncomment to override;
+## with several layouts uncomment an options line too.
+# XKB_DEFAULT_LAYOUT=us,pl
 # XKB_DEFAULT_LAYOUT=se,us(intl)
-XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle
+# XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle
 # XKB_DEFAULT_OPTIONS=grp:shift_caps_toggle
 
 ## GTK4 started to require input methods like fcitx5 or ibus to handle
