@@ -9,7 +9,7 @@ set -euo pipefail
 
 mode=clut group=all out='' blur=0 balance=50 skip='' resume=0
 here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
-dirs=("$HOME/.local/share/mabox-noctalia-ce/palettes" /usr/share/mabox-noctalia-ce/palettes "$here/../../lists/palettes")
+dirs=("$HOME/.local/share/noctabox/palettes" /usr/share/noctabox/palettes "$here/../../lists/palettes")
 
 usage() { echo "usage: noctabox recolor [-m clut|remap|smooth|lut] [-g GROUP] [-o OUTDIR] [-w WIDTH] [-b BLUR] [-B BALANCE] [-x COLORS] [-r] PALETTE SRC..." >&2
           echo "       noctabox recolor --list" >&2

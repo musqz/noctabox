@@ -55,7 +55,7 @@ out=$("$ms" list) && grep -qx $'hobby\t2\t3' <<<"$out" || fail "next free worksp
 # start: running apps are skipped, missing ones launch, the workspace bind is pressed
 "$ms" save touch 2>/dev/null; printf 'Toucher: b\n' > "$NOCTABOX_WINDOWS"
 "$ms" delete touch
-printf '# workspace 3\nToucher\ttouch %s/started\nfirefox\ttrue\n' "$tmp" > "$tmp/.config/mabox-noctalia-ce/sessions/t.session"
+printf '# workspace 3\nToucher\ttouch %s/started\nfirefox\ttrue\n' "$tmp" > "$tmp/.config/noctabox/sessions/t.session"
 printf 'firefox: c\n' > "$NOCTABOX_WINDOWS"
 "$ms" start t; sleep 0.3
 [[ -f $tmp/started ]] || fail "start did not launch the missing app"
@@ -80,7 +80,7 @@ printf 'firefox: a\nfirefox: b\nfirefox: q-term-left\n' > "$NOCTABOX_WINDOWS"
 "$ms" delete fresh; "$ms" delete more; "$ms" save multi 2>/dev/null || fail "save multi"
 [[ $("$ms" show multi | grep -c '^firefox') == 2 ]] || fail "one line per window: $("$ms" show multi)"
 # start launches only the missing window
-printf '# workspace 1\nToucher\ttouch %s/started\nToucher\ttouch %s/started2\n' "$tmp" "$tmp" > "$tmp/.config/mabox-noctalia-ce/sessions/two.session"
+printf '# workspace 1\nToucher\ttouch %s/started\nToucher\ttouch %s/started2\n' "$tmp" "$tmp" > "$tmp/.config/noctabox/sessions/two.session"
 printf 'Toucher: b\n' > "$NOCTABOX_WINDOWS"; rm -f "$tmp/started" "$tmp/started2"
 "$ms" start two; sleep 0.3
 [[ ! -f $tmp/started && -f $tmp/started2 ]] || fail "start: count-aware"
@@ -98,17 +98,17 @@ out=$("$ms" list) && grep -qx $'wide\t1-2\t1' <<<"$out" || fail "range list: $("
 
 # replace: the session you are in is saved, every window is closed, the target starts
 printf 'firefox: a\nToucher: b\n' > "$NOCTABOX_WINDOWS"; rm -f "$tmp/started"
-printf '# workspace 3\nToucher\ttouch %s/started\n' "$tmp" > "$tmp/.config/mabox-noctalia-ce/sessions/other.session"
+printf '# workspace 3\nToucher\ttouch %s/started\n' "$tmp" > "$tmp/.config/noctabox/sessions/other.session"
 NOCTABOX_SESSION_WORKSPACE=1 "$ms" start other --replace; sleep 0.3
 [[ $("$ms" show wide | grep -c '^firefox') == 1 && $("$ms" show wide | grep -c '^Toucher') == 0 ]] || fail "replace did not save the old session: $("$ms" show wide)"
 [[ -f $tmp/started ]] || fail "replace did not start the target"
 [[ ! -s $NOCTABOX_WINDOWS ]] || fail "replace left windows open"
 
 # replace keeps the other sessions' apps out of the saved one
-printf '# workspace 2\nfirefox\ttrue\n' > "$tmp/.config/mabox-noctalia-ce/sessions/other.session"
-printf '# workspace 1-2\nToucher\ttouch x\n' > "$tmp/.config/mabox-noctalia-ce/sessions/wide.session"
+printf '# workspace 2\nfirefox\ttrue\n' > "$tmp/.config/noctabox/sessions/other.session"
+printf '# workspace 1-2\nToucher\ttouch x\n' > "$tmp/.config/noctabox/sessions/wide.session"
 "$ms" delete other
-printf '# workspace 3\nfirefox\ttrue\n' > "$tmp/.config/mabox-noctalia-ce/sessions/other.session"
+printf '# workspace 3\nfirefox\ttrue\n' > "$tmp/.config/noctabox/sessions/other.session"
 printf 'firefox: a\nToucher: b\n' > "$NOCTABOX_WINDOWS"
 NOCTABOX_SESSION_WORKSPACE=1 "$ms" start other --replace; sleep 0.3
 [[ $("$ms" show wide | grep -c '^firefox') == 0 ]] || fail "replace saved another session's app: $("$ms" show wide)"
@@ -116,7 +116,7 @@ NOCTABOX_SESSION_WORKSPACE=1 "$ms" start other --replace; sleep 0.3
 # login switch
 [[ $("$ms" login) == on ]] || fail "login default"
 "$ms" login off; [[ $("$ms" login) == off ]] || fail "login off"
-grep -qx session "$tmp/.config/mabox-noctalia-ce/autostart.skip" || fail "login off: skip file"
+grep -qx session "$tmp/.config/noctabox/autostart.skip" || fail "login off: skip file"
 "$ms" login on; [[ $("$ms" login) == on ]] || fail "login on"
 
 echo ok

@@ -15,7 +15,7 @@ theme=${XDG_CONFIG_HOME:-$HOME/.config}/cava/themes/noctalia
 die() { echo "noctabox-cava-theme: $1" >&2; exit 1; }
 
 # The panel writes style (mono, duo, full) and flip (0, 1) to cava-follow.
-opts=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/cava-follow
+opts=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/cava-follow
 style=$(sed -n 's/^style=//p' "$opts" 2>/dev/null | tail -1)
 flip=$(sed -n 's/^flip=//p' "$opts" 2>/dev/null | tail -1)
 

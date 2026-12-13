@@ -14,7 +14,7 @@ fps=1
 # Png location
 screenshot_dir=~/Pictures/shot_interval/
 # Output dir
-output_dir=~/Pictures/Mabox-Animations/
+output_dir=~/Pictures/Animations/
 # Quality (1-100)
 quality=100
 
@@ -39,7 +39,7 @@ icnf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/interval-shots.conf
 v=$(sed -n 's/^screenshot_dir=//p' "$icnf" 2>/dev/null | tail -n1)
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
 # The Capture panel folders win.
-cap=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/capture/settings
+cap=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/capture/settings
 v=$(sed -n 's/^iv_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
 v=$(sed -n 's/^gif_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
@@ -54,7 +54,7 @@ while getopts s: opt; do
     esac
 done
 
-output_file="${output_dir}/mabox-animation-$(date +"%Y%m%d-%H-%M-%S").gif"
+output_file="${output_dir}/animation-$(date +"%Y%m%d-%H-%M-%S").gif"
 mkdir -p "$output_dir"
 basename="$(basename "$output_file")"
 

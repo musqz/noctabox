@@ -22,7 +22,7 @@ usage() { echo "usage: noctabox wallgen [-t TYPE] [-p PALETTE] [-g GROUP] [-x CO
 
 # open the Wallgen panel
 if [[ ${1:-} == --panel ]]; then
-    exec noctalia msg panel-toggle "mabox/recolor:wallgen"
+    exec noctalia msg panel-toggle "noctabox/recolor:wallgen"
 fi
 
 if [[ ${1:-} == --extract ]]; then

@@ -22,7 +22,7 @@ for key in directory directory_dark directory_light; do
     fi
 done
 # The Wallpaper folders panel (W-A-w) lists the folders in this file; a failure here must not hide the change that was made.
-list=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/wallpaper-dirs/dirs
+list=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/wallpaper-dirs/dirs
 {
     mkdir -p "${list%/*}"
     [[ ! -s $list || -z $(tail -c1 "$list") ]] || echo >> "$list"

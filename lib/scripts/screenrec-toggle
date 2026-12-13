@@ -24,7 +24,7 @@ fi
 output='' fps='' container=mp4 audio=none
 recdir=$HOME/Videos/Recordings
 # Defaults from the Capture panel, so the bar button records with the same choices.
-saved=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/capture/settings
+saved=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/capture/settings
 if [[ -f $saved ]]; then
     v=$(sed -n 's/^rec_container=//p' "$saved"); [[ $v == mp4 || $v == mkv ]] && container=$v
     v=$(sed -n 's/^rec_fps=//p' "$saved"); [[ $v =~ ^[0-9]+$ ]] && fps=$v
@@ -90,7 +90,7 @@ pause_cmd='exec noctabox screenrec-toggle --pause'
 act_l=$(getcfg actions.left)
 [[ -z $act_l || $act_l == "$stop_cmd" || $act_l == 'exec noctabox shots-interval' || $act_l == 'exec pkill -INT -x wl-screenrec' ]] && act_l='exec noctabox screenshot screenshot-region'
 act_r=$(getcfg actions.right)
-[[ -z $act_r || $act_r == "$pause_cmd" ]] && act_r='exec noctalia msg panel-toggle mabox/capture:main'
+[[ -z $act_r || $act_r == "$pause_cmd" ]] && act_r='exec noctalia msg panel-toggle noctabox/capture:main'
 setcfg() { noctalia msg config-set "widget.screenrec.$1" "\"$2\"" >/dev/null || true; }
 bar_state circle-filled error "recording: left stop, right pause"
 setcfg actions.left "$stop_cmd"

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Point the bar launcher at a copy of the Mabox logo named by its checksum.
-# Noctalia caches images by path, so the fixed ~/.icons/mabox-logo.svg never shows a new colour.
+# Point the bar launcher at a copy of the noctabox logo named by its checksum.
+# Noctalia caches images by path, so the fixed ~/.icons/noctabox-logo.svg never shows a new colour.
 set -euo pipefail
 
-share=$HOME/.local/share/mabox-noctalia-ce
-src=$HOME/.icons/mabox-logo.svg
+share=$HOME/.local/share/noctabox
+src=$HOME/.icons/noctabox-logo.svg
 [[ -f $src ]] || exit 0
 
 mkdir -p "$share"
@@ -14,7 +14,7 @@ flock 9
 
 cur=$(noctalia msg config-get widget.launcher.custom_image 2>/dev/null || true)
 cur=${cur//[\'\"]/}
-# Only an image set by this script or the Mabox logo itself is replaced; anything else is the user's.
+# Only an image set by this script or the noctabox logo itself is replaced; anything else is the user's.
 [[ $cur == "$src" || $cur == "$share"/launcher-logo-*.svg ]] || exit 0
 
 sum=$(cksum < "$src" | cut -d' ' -f1)

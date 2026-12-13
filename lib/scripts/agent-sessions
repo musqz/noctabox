@@ -237,7 +237,7 @@ def installed():
     return [a for a in AGENTS if shutil.which(a)]
 
 
-CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "mabox", "noctabox-agent-sessions.conf")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "noctabox", "agent-sessions.conf")
 DIR_DEFAULTS = {"github": "~/Github", "aur": "~/AUR"}
 TERMINALS = ("foot", "kitty", "alacritty", "terminator", "xfce4-terminal", "xterm")
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Toggle the pinned window of a Mabox plugin on its saved side.
+# Toggle the pinned window of a noctabox plugin on its saved side.
 #   noctabox pinned <plugin>                       notes, status, colors, configs, capture, places, crypto
 #   noctabox pinned --side <plugin> [left|right]   print or set the side of a plugin
 set -euo pipefail
 
-file=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/pinned-side
+file=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/pinned-side
 
 plugins=(colors notes status configs capture places crypto)
 side() { grep -qxs "$1=right" "$file" && echo right || echo left; }
-close_pinned() { noctalia msg plugin "mabox/$1:pin" all hide >/dev/null 2>&1 || true; }
+close_pinned() { noctalia msg plugin "noctabox/$1:pin" all hide >/dev/null 2>&1 || true; }
 
 case ${1:-} in
     "" | -h | --help) sed -n '2,4p' "$0" | sed 's/^# \?//' ;;
@@ -28,5 +28,5 @@ case ${1:-} in
         for o in "${plugins[@]}"; do
             if [[ $o != "$1" && $(side "$o") == "$s" ]]; then close_pinned "$o"; fi
         done
-        exec noctalia msg plugin "mabox/$1:pin" all toggle ;;
+        exec noctalia msg plugin "noctabox/$1:pin" all toggle ;;
 esac

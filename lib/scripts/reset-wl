@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compare or reset the Mabox Noctalia CE session configs to the shipped defaults.
+# Compare or reset the noctabox session configs to the shipped defaults.
 #   noctabox reset-wl                  list items and their state
 #   noctabox reset-wl -c <item>        show the difference (meld if installed, else diff)
 #   noctabox reset-wl <item>...        overwrite with the default (backup: <file>.bak-DATE)
@@ -9,8 +9,8 @@
 # Never touched: autostart.local, themerc-override, noctalia.conf (yours or generated).
 set -euo pipefail
 
-skel=/etc/skel/.config/mabox-noctalia-ce
-live=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce
+skel=/etc/skel/.config/noctabox
+live=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox
 nconf=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia
 nstate=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia
 
@@ -23,7 +23,7 @@ resolve() {
         rc)      src=$skel/rc.xml;       dst=$live/rc.xml ;;
         menu)    src=$skel/menu.xml;     dst=$live/menu.xml ;;
         autostart|environment|themerc|shutdown) src=$skel/$1; dst=$live/$1 ;;
-        noctalia) src=/usr/share/mabox-noctalia-ce/noctalia/config.toml; dst=$nconf/config.toml ;;
+        noctalia) src=/usr/share/noctabox/noctalia/config.toml; dst=$nconf/config.toml ;;
         *) echo "unknown item: $1 (items: ${items[*]})" >&2; exit 2 ;;
     esac
 }

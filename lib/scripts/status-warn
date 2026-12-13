@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Turn the updates bar button into a disc warning when a disc is at or over the alert level of the mabox/status plugin.
+# Turn the updates bar button into a disc warning when a disc is at or over the alert level of the noctabox/status plugin.
 set -euo pipefail
 
-conf="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/status/settings"
+conf="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/noctabox/status/settings"
 limit=90
 warn='#ff9800'
 if [[ -f $conf ]]; then
@@ -47,8 +47,8 @@ notify_full() {
     if command -v notify-send.sh >/dev/null; then
         setsid -f notify-send.sh -u critical -t 0 -a "Disc space" -i drive-harddisk \
             -R "$run/noctabox-status-warn.id" \
-            -d "noctalia msg panel-open mabox/status:main" \
-            -o "Open status:noctalia msg panel-open mabox/status:main" \
+            -d "noctalia msg panel-open noctabox/status:main" \
+            -o "Open status:noctalia msg panel-open noctabox/status:main" \
             -o "Snooze 24 h:sh -c 'echo \$((\$(date +%s) + 86400)) > $run/noctabox-status-warn.snooze'" \
             "Disc almost full" "$1" >/dev/null 2>&1
     else

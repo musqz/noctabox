@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""noctabox keys - list the labwc keybinds of rc.xml for the mabox/keys plugin.
+"""noctabox keys - list the labwc keybinds of rc.xml for the noctabox/keys plugin.
 
   noctabox keys list [--tsv] [--rc FILE] [--umbriel]    in an Umbriel session: ~/.config/umbriel/config.toml
   noctabox keys profiles --tsv
@@ -20,11 +20,11 @@ import sys
 import tomllib
 import xml.etree.ElementTree as ET
 
-CFG = os.path.join(os.environ["HOME"], ".config", "mabox-noctalia-ce", "rc.xml")
+CFG = os.path.join(os.environ["HOME"], ".config", "noctabox", "rc.xml")
 # the Umbriel CE session sets NOCTABOX_UMBRIEL_CONFIG to the config it started with
 UMBRIEL_CFG = os.environ.get("NOCTABOX_UMBRIEL_CONFIG") or os.path.join(os.environ["HOME"], ".config", "umbriel", "config.toml")
 HERE = os.path.dirname(os.path.realpath(__file__))
-SHARE = "/usr/share/mabox-noctalia-ce"
+SHARE = "/usr/share/noctabox"
 # a checkout's lists win over the installed ones; the installed script has no ../lists
 CSV_PATHS = (os.path.join(HERE, "..", "..", "lists", "keys.csv"), SHARE + "/keys.csv")
 PROFILE_PATHS = (os.path.join(HERE, "..", "..", "lists", "keys-profiles.csv"), SHARE + "/keys-profiles.csv")
@@ -353,7 +353,7 @@ UM_TEXT = {
     "workspace-set-layout toggle stacking dwindle": "Switch workspace between stacking and tiling",
     "window-move-to-output-next": "Move window to the next monitor",
     "spawn kitty": "Terminal (kitty)",
-    "spawn noctalia msg panel-toggle mabox/keys:keys": "Show this hotkey list",
+    "spawn noctalia msg panel-toggle noctabox/keys:keys": "Show this hotkey list",
     "spawn noctalia msg panel-toggle launcher": "Launcher",
     "spawn noctalia msg volume-up": "Volume up", "spawn noctalia msg volume-down": "Volume down",
     "spawn noctalia msg volume-mute": "Mute", "spawn noctalia msg media toggle": "Play / pause",

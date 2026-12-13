@@ -12,11 +12,11 @@ case $cmd in
     *) name=$cmd cmd=toggle ;;
 esac
 
-# "type = 'mabox/info:info'" lines are read with the id of the section above them.
+# "type = 'noctabox/info:info'" lines are read with the id of the section above them.
 mapfile -t rows < <(noctalia msg config-get desktop_widgets.widget | awk '
     /^\[desktop-widget-[^].]+\]/ { id = substr($1, 2, length($1) - 2); en = "true" }
     /^enabled = / { en = $3 }
-    /^type = / { t = $3; gsub(/\047/, "", t); sub(/^mabox\//, "", t); print id, t, en }')
+    /^type = / { t = $3; gsub(/\047/, "", t); sub(/^noctabox\//, "", t); print id, t, en }')
 
 # Only widgets whose plugin is enabled: a removed or disabled plugin leaves a dead entry in the layout.
 declare -A on=()
@@ -25,7 +25,7 @@ kept=()
 for r in "${rows[@]}"; do
     read -r _ t _ <<<"$r"
     p=${t%%:*}
-    [[ $t != *:* || -n ${on[$p]:-} || -n ${on[mabox/$p]:-} ]] && kept+=("$r")
+    [[ $t != *:* || -n ${on[$p]:-} || -n ${on[noctabox/$p]:-} ]] && kept+=("$r")
 done
 rows=("${kept[@]}")
 

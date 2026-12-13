@@ -8,7 +8,7 @@
 # for Noctalia too: keep N below the screen-off and lock times.
 set -euo pipefail
 
-conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/hide-cursor
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/hide-cursor
 run=${XDG_RUNTIME_DIR:-/tmp}
 flag=$run/noctabox-hide-cursor.flag
 now() { date +%s%N; }

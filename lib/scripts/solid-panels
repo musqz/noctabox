@@ -3,12 +3,12 @@
 #   noctabox solid-panels on      remember the wish, apply it
 #   noctabox solid-panels off     forget the wish, restore the placements
 #   noctabox solid-panels sync    apply or restore for the bars that are on now
-# The Mabox panels read the wish file and draw a solid background. The Noctalia panels that can hang on the bar get a
+# The noctabox panels read the wish file and draw a solid background. The Noctalia panels that can hang on the bar get a
 # floating placement (Launcher, Clipboard, Control Center, Wallpaper, Session) while a transparent bar is on and the wish is set; the old placements are kept in
 # solid-panels.applied and come back when the wish ends or no transparent bar is on.
 set -euo pipefail
 
-state=${XDG_STATE_HOME:-$HOME/.local/state}/mabox-noctalia-ce
+state=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox
 wish=$state/solid-panels
 applied=$state/solid-panels.applied
 keys=(launcher_placement clipboard_placement control_center_placement wallpaper_placement session_placement)

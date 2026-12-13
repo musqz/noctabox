@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""noctabox sysreport - system info with personal data removed, for the mabox/system plugin.
+"""noctabox sysreport - system info with personal data removed, for the noctabox/system plugin.
 
   noctabox sysreport overview|hardware|logs|report|<category> [--parts A,B,...] [--save [--dir DIR]] [--raw] [--hide WORDS]
   noctabox sysreport scrub [--hide WORDS]   sanitize stdin
@@ -16,7 +16,7 @@ hardware and all logs.
 
 Categories: full, hardware-only, audio, graphics, network, bluetooth, disks,
 boot, packages, power, desktop. Prints sanitized text. --save (report and
-categories) writes mabox-report-YYYYMMDD-HHMM.txt to the Documents folder
+categories) writes noctabox-report-YYYYMMDD-HHMM.txt to the Documents folder
 and prints the path.
 """
 import collections
@@ -64,7 +64,7 @@ def section(title, body):
 
 UNIT_SUFFIXES = (".service", ".socket", ".timer", ".mount", ".automount", ".target",
                  ".path", ".slice", ".scope", ".device", ".swap")
-COMMON = {"root", "user", "admin", "arch", "manjaro", "mabox", "localhost", "linux"}
+COMMON = {"root", "user", "admin", "arch", "manjaro", "noctabox", "localhost", "linux"}
 
 
 def known_names():
@@ -211,7 +211,7 @@ def overview():
         f"Noctalia:      {run(['noctalia', '--version'])}",
         f"Session:       {os.environ.get('XDG_SESSION_DESKTOP', '-')} ({os.environ.get('WAYLAND_DISPLAY', '-')})",
         "",
-        run(["pacman", "-Q", "mabox-noctalia-ce", "noctalia", "labwc"]),
+        run(["pacman", "-Q", "noctabox", "noctalia", "labwc"]),
         "",
         "Outputs:",
         outputs(),
@@ -390,7 +390,7 @@ def write_report(text, raw, save_dir):
         docs = run(["xdg-user-dir", "DOCUMENTS"])
         if docs.startswith("(") or not os.path.isdir(docs):
             docs = HOME
-    path = os.path.join(docs, f"mabox-report{'-private' if raw else ''}-{datetime.datetime.now():%Y%m%d-%H%M}.txt")
+    path = os.path.join(docs, f"noctabox-report{'-private' if raw else ''}-{datetime.datetime.now():%Y%m%d-%H%M}.txt")
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -442,10 +442,10 @@ def main():
     text, hits = (body, {}) if raw else scrub(body, hide)
     if full:
         removed = ", ".join(f"{k} {n}" for k, n in sorted(hits.items())) or "nothing found"
-        ver = run(["pacman", "-Q", "mabox-noctalia-ce"])
+        ver = run(["pacman", "-Q", "noctabox"])
         note = ("PRIVATE copy, nothing removed. Do not post it." if raw
                 else f"Removed: {sum(hits.values())} items ({removed}). Read before posting.")
-        head = (f"Mabox Noctalia CE report, {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
+        head = (f"noctabox report, {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
                 f"{ver}\n{note}\n"
                 + (f"Included: {', '.join(parts)}\n" if parts and cmd == "report" else "") + "\n")
         text = (head if raw else scrub(head, hide)[0]) + text

@@ -2,7 +2,7 @@
 # Idle screen off through the monitors' backlight (DDC/CI) instead of DPMS: the video signal stays up,
 # so the monitors do not scan for a signal, show "power save" and re-announce themselves.
 # Monitors without DDC/CI fall back to DPMS.
-# The mode is one word in ~/.config/mabox-noctalia-ce/screen-off-mode (Configs panel, Power):
+# The mode is one word in ~/.config/noctabox/screen-off-mode (Configs panel, Power):
 #   dim    brightness and contrast to 0 (default)
 #   black  black layer over every monitor (Configs plugin, layer "cover")
 #   both   both
@@ -12,9 +12,9 @@
 set -u
 
 dir=${XDG_RUNTIME_DIR:-/tmp}/noctabox-screen
-mode=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/screen-off-mode" 2>/dev/null || true)
+mode=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/screen-off-mode" 2>/dev/null || true)
 [[ $mode == black || $mode == both ]] || mode=dim
-cover() { noctalia msg plugin mabox/configs:blank all "$1" 2>&1 | grep -q '^ok'; }
+cover() { noctalia msg plugin noctabox/configs:blank all "$1" 2>&1 | grep -q '^ok'; }
 mkdir -p "$dir"
 exec 9> "$dir/lock"
 flock 9

@@ -8,7 +8,7 @@ set -euo pipefail
 
 sink=effect_input.eq
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/eq.conf
-prev=${XDG_STATE_HOME:-$HOME/.local/state}/mabox-noctalia-ce/eq-prev
+prev=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/eq-prev
 nodes=(preamp eq1 eq2 eq3 eq4 eq5 eq6 eq7 eq8 eq9 eq10)
 
 # Moves the streams on sink index $2 to sink $1: a stream that was moved by hand stays where it is when the default changes.

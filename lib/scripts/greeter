@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Write the greeter settings from ~/.config/mabox-noctalia-ce/greeter.conf into
+# Write the greeter settings from ~/.config/noctabox/greeter.conf into
 # /var/lib/noctalia-greeter/greeter.toml (asks for the admin password).
 #   noctabox greeter apply
 # conf lines: section.key = <toml value> (or unset to remove the key), e.g. clock.position = "top-left"
@@ -9,7 +9,7 @@
 # when wallpaper.file = unset (follow Noctalia). With no output.name, that one image covers all monitors.
 set -euo pipefail
 
-conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/greeter.conf
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/greeter.conf
 target=/var/lib/noctalia-greeter/greeter.toml
 
 if [[ ${1:-} == --root ]]; then

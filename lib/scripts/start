@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+cfg="$HOME/.config/noctabox"
+mkdir -p "$HOME/.config"
+[[ -d $cfg ]] || cp -rn /etc/skel/.config/noctabox "$HOME/.config/"
+cp -rn /usr/share/noctabox/noctalia "$HOME/.config/"
+mkdir -p "$HOME/.icons" "$HOME/.local/share/noctabox"
+[[ -e $HOME/.icons/noctabox-logo.svg || -L $HOME/.icons/noctabox-logo.svg ]] \
+    || ln -s "$HOME/.local/share/noctabox/noctabox-logo.svg" "$HOME/.icons/noctabox-logo.svg"
+mkdir -p "$HOME/.local/share/themes/noctalia/openbox-3"
+conf="$HOME/.config/qt6ct/qt6ct.conf"
+[[ -e $conf ]] || { mkdir -p "${conf%/*}"; printf '[Appearance]\ncolor_scheme_path=%s/.config/qt6ct/colors/noctalia.conf\ncustom_palette=true\nstyle=Fusion\n' "$HOME" > "$conf"; }
+export PATH="$HOME/bin:$PATH"
+export QT_QPA_PLATFORMTHEME=qt6ct
+# exec keeps the PID: the shutdown file compares it with LABWC_PID.
+[[ -n ${WAYLAND_DISPLAY:-} ]] || export NOCTABOX_SESSION_PID=$$
+exec labwc -C "$cfg"

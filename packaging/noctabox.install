@@ -1,0 +1,8 @@
+post_install() {
+  echo "Existing users: cp -rn /etc/skel/.config/noctabox ~/.config/"
+}
+
+
+post_upgrade() {
+  echo "Config defaults may have changed: run noctabox reset-wl -h for the options, noctabox reset-wl to list them, noctabox reset-wl <item> to reset one, then log out and in."
+}

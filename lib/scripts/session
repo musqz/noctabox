@@ -18,7 +18,7 @@
   noctabox session login [on|off]             show or set: open the Sessions panel at login (autostart.skip)
   noctabox session login-run                  autostart: open the Sessions panel
 
-Sessions: ~/.config/mabox-noctalia-ce/sessions/NAME.session, first line
+Sessions: ~/.config/noctabox/sessions/NAME.session, first line
 "# workspace N", then "app_id<TAB>command". start skips an app whose window is
 open on any workspace (labwc does not say which one). The workspace is reached with the
 W-A-C-F<N> binds of rc.xml (GoToDesktop), pressed with wtype.
@@ -33,9 +33,9 @@ import time
 from xml.sax.saxutils import quoteattr
 
 HOME = os.environ["HOME"]
-DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "mabox-noctalia-ce", "sessions")
+DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "noctabox", "sessions")
 HERE = os.path.dirname(os.path.realpath(__file__))
-LIST_PATHS = (os.path.join(HERE, "..", "..", "lists", "session-apps.csv"), "/usr/share/mabox-noctalia-ce/session-apps.csv")
+LIST_PATHS = (os.path.join(HERE, "..", "..", "lists", "session-apps.csv"), "/usr/share/noctabox/session-apps.csv")
 APP_DIRS = ("/usr/share/applications", HOME + "/.local/share/applications",
             "/var/lib/flatpak/exports/share/applications", HOME + "/.local/share/flatpak/exports/share/applications")
 BASELINE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "noctabox-session-baseline")
@@ -340,7 +340,7 @@ def menu():
     def item(label, command):
         return f"<item label={quoteattr(label)}><action name=\"Execute\" command={quoteattr(command)}/></item>"
     out = ["<openbox_pipe_menu>",
-           item("Sessions panel", "noctalia msg panel-toggle mabox/sessions:main")]
+           item("Sessions panel", "noctalia msg panel-toggle noctabox/sessions:main")]
     here = current_workspace()
     for n in names():
         mark = "● " if here and session_at(here) == n else ""
@@ -418,7 +418,7 @@ def main(argv):
     elif c == "login":
         login(a)
     elif c == "login-run":
-        subprocess.run(["noctalia", "msg", "panel-open", "mabox/sessions:main"])
+        subprocess.run(["noctalia", "msg", "panel-open", "noctabox/sessions:main"])
     elif c == "switch" and a:
         switch(read(a[0])[0])
     else:

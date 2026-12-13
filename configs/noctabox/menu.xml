@@ -1,0 +1,221 @@
+<openbox_menu>
+<!-- Note: for localization support of menu items "client-menu" has to be removed here -->
+<menu id="client-menu">
+  <item label="Minimize">
+    <action name="Iconify" />
+  </item>
+  <item label="Maximize">
+    <action name="ToggleMaximize" />
+  </item>
+  <item label="Fullscreen">
+    <action name="ToggleFullscreen" />
+  </item>
+  <item label="Roll Up/Down">
+    <action name="ToggleShade" />
+  </item>
+  <item label="Decorations">
+    <action name="ToggleDecorations" />
+  </item>
+  <item label="Always on Top">
+    <action name="ToggleAlwaysOnTop" />
+  </item>
+  <!--
+    Any menu with the id "workspaces" will be hidden
+    if there is only a single workspace available.
+  -->
+  <menu id="client-send-to-menu" />
+  <!--
+    openbox default workspace selector
+    to use replace above workspace menu with the example below
+    the label is required, but you can change the text.
+
+    <menu id="client-send-to-menu" label="Send to..." />
+  -->
+  <item label="Close">
+    <action name="Close" />
+  </item>
+</menu>
+
+<menu id="root-menu">
+  <separator label="Favorites" />
+  <item label="Terminal" icon="utilities-terminal">
+    <action name="Execute" command="terminator" />
+  </item>
+  <item label="WWW Browser" icon="web-browser">
+    <action name="Execute" command="sh -c 'gtk-launch &quot;$(xdg-settings get default-web-browser)&quot;'" />
+  </item>
+  <item label="File Manager" icon="system-file-manager">
+    <action name="Execute" command="noctabox files" />
+  </item>
+  <separator />
+  <item label="Launcher" icon="applications-all">
+    <action name="Execute" command="noctalia msg panel-toggle launcher" />
+  </item>
+  <separator />
+  <menu id="settings-menu" label="noctabox" icon="preferences-system">
+    <item label="Noctalia settings" icon="preferences-system">
+      <action name="Execute" command="noctalia msg settings-toggle" />
+    </item>
+    <item label="Control center" icon="preferences-desktop-display">
+      <action name="Execute" command="noctalia msg panel-toggle control-center" />
+    </item>
+    <item label="Add/Remove software" icon="system-software-install">
+      <action name="Execute" command="pamac-manager" />
+    </item>
+    <item label="Install apps" icon="system-software-install">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/install:main" />
+    </item>
+    <separator />
+    <item label="Wallpaper folders" icon="preferences-desktop-wallpaper">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/wallpaper-dirs:dirs" />
+    </item>
+    <item label="Slideshow toggle" icon="preferences-desktop-wallpaper">
+      <action name="Execute" command="noctabox slideshow" />
+    </item>
+    <item label="Look and Feel" icon="gtk-theme-config.svg">
+      <action name="Execute" command="nwg-look" />
+    </item>
+    <separator />
+    <item label="Bars" icon="preferences-desktop">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/bars:main" />
+    </item>
+    <item label="Config files" icon="document-properties">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/configs:main" />
+    </item>
+    <item label="Config files pinned" icon="document-properties">
+      <action name="Execute" command="noctabox pinned configs" />
+    </item>
+    <item label="Reset configs" icon="edit-undo">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/reset:main" />
+    </item>
+    <separator />
+    <item label="Autostart" icon="edit">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/autostart:main" />
+    </item>
+    <item label="Reconfigure" icon="view-refresh">
+      <action name="Reconfigure" />
+    </item>
+  </menu>
+  <menu id="tools-menu" label="Tools noctabox" icon="applications-utilities">
+    <item label="Cava" icon="audio-x-generic">
+      <action name="Execute" command="noctabox cava toggle" />
+    </item>
+    <item label="Cava settings" icon="preferences-other">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/cava:main" />
+    </item>
+    <separator />
+    <item label="Colors" icon="applications-graphics">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/colors:picker" />
+    </item>
+    <item label="Colors pinned" icon="applications-graphics">
+      <action name="Execute" command="noctabox pinned colors" />
+    </item>
+    <separator />
+    <item label="Crypto" icon="applications-office">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/crypto:main" />
+    </item>
+    <separator />
+    <item label="Equalizer" icon="multimedia-volume-control">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/equalizer:main" />
+    </item>
+    <separator />
+    <item label="Keys" icon="input-keyboard">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/keys:keys" />
+    </item>
+    <separator />
+    <item label="Music" icon="multimedia-audio-player">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/music:player" />
+    </item>
+    <item label="Play stream URL" icon="media-playback-start">
+      <action name="Execute" command="noctabox mpv-play-stream" />
+    </item>
+    <item label="Add music URL" icon="list-add">
+      <action name="Execute" command="noctalia msg panel-open noctabox/music:add" />
+    </item>
+    <separator />
+    <item label="Notes" icon="accessories-text-editor">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/notes:main" />
+    </item>
+    <item label="Notes pinned" icon="accessories-text-editor">
+      <action name="Execute" command="noctabox pinned notes" />
+    </item>
+    <item label="Postits" icon="face-smile-big">
+      <action name="Execute" command="noctabox postits --front" />
+    </item>
+    <separator />
+    <item label="Places" icon="folder">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/places:main" />
+    </item>
+    <item label="Places pinned" icon="folder">
+      <action name="Execute" command="noctabox pinned places" />
+    </item>
+    <separator />
+    <item label="Recolor" icon="applications-graphics">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/recolor:main" />
+    </item>
+    <item label="Wallgen" icon="applications-graphics">
+      <action name="Execute" command="noctabox wallgen --panel" />
+    </item>
+    <separator />
+    <item label="Status" icon="utilities-system-monitor">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/status:main" />
+    </item>
+    <item label="Status pinned" icon="utilities-system-monitor">
+      <action name="Execute" command="noctabox pinned status" />
+    </item>
+    <separator />
+    <item label="System info" icon="computer">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/system:system" />
+    </item>
+    <separator />
+    <item label="Todo" icon="checkbox">
+      <action name="Execute" command="noctalia msg panel-toggle noctabox/todo:main" />
+    </item>
+  </menu>
+  <menu id="widgets-menu" label="Desktop widgets" icon="preferences-desktop" execute="noctabox widget menu" />
+  <menu id="sessions-menu" label="Sessions" icon="preferences-system-windows" execute="noctabox session menu" />
+  <separator />
+  <menu id="apps-menu" label="Applications" icon="applications-other" execute="labwc-menu-generator -p -I" />
+  <menu id="client-list-combined-menu" label="Running..." icon="window-duplicate" />
+  <separator />
+  <menu id="screenshot-menu" label="Screenshot" icon="accessories-screenshot">
+    <item label="Screen">
+      <action name="Execute" command="noctabox screenshot screenshot-fullscreen" />
+    </item>
+    <item label="All screens">
+      <action name="Execute" command="noctabox screenshot screenshot-fullscreen all" />
+    </item>
+    <item label="Pick a screen">
+      <action name="Execute" command="noctabox screenshot screenshot-fullscreen pick" />
+    </item>
+    <item label="Window">
+      <action name="Execute" command="noctabox screenshot screenshot-window" />
+    </item>
+    <item label="Select area">
+      <action name="Execute" command="noctabox screenshot screenshot-region" />
+    </item>
+    <item label="Annotate">
+      <action name="Execute" command="noctalia msg screenshot-annotate" />
+    </item>
+    <separator />
+    <menu id="shot-delay-screen" label="Screen after..." execute="noctabox-screenshot-menu screenshot-fullscreen" />
+    <menu id="shot-delay-area" label="Select area, shot after..." execute="noctabox-screenshot-menu screenshot-region" />
+  </menu>
+  <menu id="record-menu" label="Screen recording" icon="media-record">
+    <item label="Record region / stop">
+      <action name="Execute" command="noctabox screenrec-toggle" />
+    </item>
+    <item label="Open recordings folder" icon="folder-videos">
+      <action name="Execute" command="sh -c 'd=$(noctabox capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'" />
+    </item>
+  </menu>
+  <separator />
+  <item label="Lock screen" icon="system-lock-screen">
+    <action name="Execute" command="noctalia msg session lock" />
+  </item>
+  <item label="Session menu" icon="system-shutdown">
+    <action name="Execute" command="noctalia msg panel-toggle session" />
+  </item>
+</menu>
+
+</openbox_menu>
