@@ -19,4 +19,8 @@ printf "[color]\ngradient = 1\ngradient_color_1 = '#111111'\ngradient_color_2 = 
 run reload
 grep -q "#111111" "$cfg" || { echo "FAIL own colors were replaced"; exit 1; }
 
+printf "[color]\ngradient = 1\ngradient_color_1 = '#111111'\n" > "$cfg"
+run framerate 60
+grep -q "#111111" "$cfg" && [[ $(active 'gradient_color_2 = ') == 1 ]] || { echo "FAIL single own color"; exit 1; }
+
 echo ok

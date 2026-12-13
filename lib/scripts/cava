@@ -15,6 +15,9 @@ fi
 
 command -v cava >/dev/null || die "cava is not installed (pacman -S cava)"
 
+# A gradient without colors would stop cava at once, inside a window that closes again.
+noctabox cavactl reload
+
 height=${NOCTABOX_CAVA_HEIGHT:-200}
 layer=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/cava-layer" 2>/dev/null || echo normal)
 case $layer in

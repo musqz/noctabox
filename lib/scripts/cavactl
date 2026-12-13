@@ -27,12 +27,13 @@ set_key() {
     fi
 }
 
+has_color() { grep -q "^[[:space:]]*gradient_color_$1[[:space:]]*=" "$cfg"; }
+
 # cava refuses to load a gradient with fewer than two colors; its own default config has them all commented out.
 need_two_colors() {
     grep -q "^[[:space:]]*gradient[[:space:]]*=[[:space:]]*1" "$cfg" || return 0
-    (( $(grep -c "^[[:space:]]*gradient_color_[1-8][[:space:]]*=" "$cfg") < 2 )) || return 0
-    set_key color gradient_color_1 "'#7aa2f7'"
-    set_key color gradient_color_2 "'#f7768e'"
+    has_color 1 || set_key color gradient_color_1 "'#7aa2f7'"
+    has_color 2 || set_key color gradient_color_2 "'#f7768e'"
 }
 
 mkdir -p "${cfg%/*}"
