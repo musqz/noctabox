@@ -91,12 +91,12 @@ countdown
 cmd=$1; shift
 # noctalia writes png, jpeg and webp itself; avif is written by --view from the piped png.
 name=screenshot_$(date +%Y%m%d_%H%M%S)
-# Annotate only on request (the menu's Annotate item), whatever the Noctalia setting says.
-opts=(--no-annotate --save-to-file --directory "$dir" --filename-pattern "$name")
+opts=(--save-to-file --directory "$dir" --filename-pattern "$name")
 case $fmt in
     jpg) opts+=(--format jpeg) ;;
     webp) opts+=(--format webp) ;;
-    avif) opts=(--no-annotate --no-save-to-file) ;;
+    avif) opts=(--no-save-to-file) ;;
 esac
+[[ $(noctabox image-viewer) != viewer ]] || opts+=(--no-annotate)
 # Options go before the target (all, pick, a connector); noctalia reads everything after the target as part of it.
 exec noctalia msg "$cmd" "${opts[@]}" --pipe-to-command --pipe-command "$(readlink -f "$0") --view $fmt $name" "$@"

@@ -40,7 +40,7 @@ system_keyboard() {
 system_keyboard
 export PATH="$HOME/bin:$PATH"
 export QT_QPA_PLATFORMTHEME=qt6ct
-# Selects noctabox-mimeapps.list: without it Noctalia's annotator is the default for every image.
+# Selects the noctabox-mimeapps.list that noctabox image-viewer writes.
 [[ :${XDG_CURRENT_DESKTOP:-}: == *:noctabox:* ]] || export XDG_CURRENT_DESKTOP=noctabox:labwc:wlroots
 # exec keeps the PID: the shutdown file compares it with LABWC_PID.
 [[ -n ${WAYLAND_DISPLAY:-} ]] || export NOCTABOX_SESSION_PID=$$

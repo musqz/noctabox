@@ -1302,14 +1302,14 @@ render = function()
       variant = "outline",
       controlSize = "sm",
       contentAlign = "start",
-      tooltip = "Which viewer opens screenshots and pictures",
+      tooltip = "What screenshots and pictures open in. Annotate is Noctalia's default; Viewer is your own viewer, or pix. A default viewer you set applies in both",
       onClick = function() toggle("Images") end,
     }),
   }
   if imgOpen then
     row += 1
     local buttons = {}
-    for col, c in ipairs({ { "system", "System default" }, { "pix", "pix" } }) do
+    for col, c in ipairs({ { "annotate", "Annotate" }, { "viewer", "Viewer" } }) do
       local function act() setViewer(c[1]) end
       stop("iv-" .. c[1], col, act)
       table.insert(buttons, ui.button({ key = "iv-" .. c[1], selected = kbd.sel("iv-" .. c[1]), text = (viewer == c[1] and "✓ " or "") .. c[2], variant = viewer == c[1] and "outline" or "ghost", controlSize = "sm", flexGrow = 1, onClick = act }))
