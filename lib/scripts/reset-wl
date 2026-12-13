@@ -63,12 +63,13 @@ reset() {
     echo "$1: reset ($dst)"
 }
 
-# The state file overrides config.toml, so drop its bar, dock, widget, theme and shell.panel tables.
+# The state file overrides config.toml, so drop its bar, dock, widget, theme and shell.panel tables, and the anchor bar:
+# attached panels do not open when it names a bar that is gone.
 strip_state() {
     local f=$nstate/settings.toml
     [[ -f $f ]] || return 0
     awk '/^[[:space:]]*\[+[A-Za-z0-9_."-]+\][[:space:]]*(#.*)?$/ { n = $0; sub(/^[[:space:]]*\[+/, "", n); sub(/\].*$/, "", n); skip = (n ~ /^(bar|dock|widget|theme|shell\.panel)(\.|$)/) }
-         !skip' "$f" > "$f.new"
+         !skip && !/^[[:space:]]*panel_anchor_bar[[:space:]]*=/' "$f" > "$f.new"
     if cmp -s "$f" "$f.new"; then rm -f "$f.new"; return; fi
     cp -a "$f" "$f.bak-$(date +%Y%m%d-%H%M%S)"
     mv "$f.new" "$f"

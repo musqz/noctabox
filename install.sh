@@ -173,9 +173,6 @@ report() {
             printf '%s\n' "${out[@]}"
         else echo "[done] config matches the package default"; fi
     fi
-    if command -v noctabox >/dev/null && grep -Eq '^noctalia[[:space:]]+differs' < <(noctabox reset-wl 2>/dev/null); then
-        echo "[todo] bar and theme differ from the new defaults: noctabox reset-wl -c noctalia to compare, noctabox reset-wl noctalia to reset, then log out and in"
-    fi
     pl=$conf/noctabox/music/yt_music_list.csv src=$dir/configs/music/yt_music_list.csv
     if [[ ! -e $pl ]]; then echo "[todo] default /music playlist: mkdir -p ${pl%/*} && cp -n $src $pl"
     elif ! cmp -s "$src" "$pl"; then echo "[todo] /music playlist differs from the default: meld $src $pl"; fi
