@@ -25,7 +25,7 @@ return {
     when = "failed retrieving file, 404 errors, or very slow updates.",
     how = "Picks the fastest up-to-date mirrors and refreshes the package lists.",
     check = [==[grep -E '^Server' /etc/pacman.d/mirrorlist | head -n 5]==],
-    fix = [==[sudo pacman -S --needed reflector && sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist && sudo pacman -Syyu]==],
+    fix = [==[sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist && sudo pacman -Syyu]==],
   },
   {
     title = "Full system update",
@@ -115,7 +115,7 @@ return {
     when = "Black screen, low resolution or games running slowly.",
     how = "Shows the graphics card with its kernel driver, then the installed driver packages. Installing one is up to you.",
     check = [==[lspci -k | grep -A3 -E 'VGA|3D|Display']==],
-    fix = [==[pacman -Q mesa vulkan-radeon vulkan-intel nvidia-open nvidia-utils 2>/dev/null; echo; echo 'AMD: mesa vulkan-radeon. Intel: mesa vulkan-intel. NVIDIA: nvidia-open nvidia-utils.']==],
+    fix = [==[pacman -Q | grep -E 'nvidia|^mesa |^vulkan-'; echo; echo 'AMD: mesa vulkan-radeon. Intel: mesa vulkan-intel. NVIDIA (Turing or newer): nvidia-open, or nvidia-open-lts / -dkms for other kernels.']==],
   },
   {
     title = "Clear old failed-service warnings",

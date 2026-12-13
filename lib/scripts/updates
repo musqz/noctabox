@@ -207,7 +207,6 @@ orphans() {
 
 mirrors() {
     foot -T "update mirrors" bash -c '
-        command -v reflector >/dev/null || { echo "reflector not installed (pacman -S reflector)"; read -rp "Press Enter to close. " _; exit 1; }
         if sudo reflector --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist; then echo; echo "Mirrors updated. The next update uses them."; else echo; echo "Mirror update failed."; fi
         read -rp "Press Enter to close. " _' || true
 }

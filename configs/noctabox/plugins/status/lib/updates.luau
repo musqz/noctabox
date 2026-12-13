@@ -91,12 +91,6 @@ local INFO = {
   } },
 }
 
-local function mirrorInfo()
-  if has.reflector then
-    return { "Mirrors", { "Reflector: fastest https mirrors, written to /etc/pacman.d/mirrorlist." } }
-  end
-end
-
 local function infoView()
   local cards = {
     ui.row({ gap = 6, align = "center" }, {
@@ -105,7 +99,7 @@ local function infoView()
     }),
   }
   local sections = { table.unpack(INFO) }
-  table.insert(sections, mirrorInfo())
+  table.insert(sections, { "Mirrors", { "Reflector: fastest https mirrors, written to /etc/pacman.d/mirrorlist." } })
   for _, sec in ipairs(sections) do
     local rows = { ui.label({ text = sec[1], fontSize = 12, color = "primary" }) }
     for _, t in ipairs(sec[2]) do
@@ -206,7 +200,9 @@ render = function()
   end
   table.insert(updates, action("Update all", "download", { "upgrade", "all" }, "primary"))
   table.insert(updates, action("Repo only (pacman)", "pacman", { "upgrade", "repo" }))
-  table.insert(updates, action("AUR only", "ghost", { "upgrade", "auronly" }))
+  if has.helper then
+    table.insert(updates, action("AUR only", "ghost", { "upgrade", "auronly" }))
+  end
   for _, s in ipairs({ { "flatpak", "Flatpak" }, { "snap", "Snap" }, { "npm", "npm" }, { "pipx", "pipx" } }) do
     if (counts[s[1]] or 0) > 0 then
       table.insert(updates, action("Update " .. s[2], "package", { "upgrade", s[1] }))
@@ -216,9 +212,7 @@ render = function()
     table.insert(updates, action("Remove orphans (" .. orphans .. ")", "trash", { "orphans" }))
   end
   local items = { ui.column({ gap = 2 }, top), card("updates", updates) }
-  if has.reflector then
-    table.insert(items, card("mirrors", { ui.label({ text = "Mirrors", fontSize = 14 }), action("Reflector", "world", { "mirrors" }) }))
-  end
+  table.insert(items, card("mirrors", { ui.label({ text = "Mirrors", fontSize = 14 }), action("Reflector", "world", { "mirrors" }) }))
   table.insert(items, card("check", { intervalRows(), ui.button({
     text = "Check now",
     glyph = "refresh",
@@ -245,8 +239,8 @@ return function()
   load()
   render()
   loadInterval()
-  noctalia.runAsync({ "sh", "-c", "command -v reflector" }, function(result)
-    has = { reflector = result.exitCode == 0 }
+  noctalia.runAsync({ "sh", "-c", "command -v yay || command -v paru" }, function(result)
+    has = { helper = result.exitCode == 0 }
     render()
   end)
   noctalia.runAsync({ "sh", "-c", "pacman -Qtdq 2>/dev/null | grep -c . || true" }, function(result)
