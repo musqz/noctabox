@@ -231,9 +231,9 @@ local function loadNotes()
   end)
 end
 
--- mb-postits is a toggle: a second start ends the running one. Detached, or runAsync ends it after about 30 s.
+-- noctabox postits is a toggle: a second start ends the running one. Detached, or runAsync ends it after about 30 s.
 local function togglePostits()
-  noctalia.runAsync({ "setsid", "-f", "mb-postits", "--front" })
+  noctalia.runAsync({ "setsid", "-f", "noctabox", "postits", "--front" })
 end
 
 local function reload()
@@ -944,14 +944,14 @@ render = function()
       ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Notes" }),
-        ui.label({ text = hotkey("mb-pinned notes"), color = "outline_variant", flexGrow = 1 }),
+        ui.label({ text = hotkey("noctabox pinned notes"), color = "outline_variant", flexGrow = 1 }),
         ui.button({ glyph = "x", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 6, tooltip = "Close", onClick = function() pinSide.close("notes", pinned) end }),
       }),
       ui.row({ gap = 6, align = "center" }, {
         ui.spacer({ flexGrow = 1 }),
         ui.button({ glyph = "plus", text = "New", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 1, tooltip = "New note in the notes window", onClick = function() openMain("new") end }),
         ui.button({ glyph = "notes", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 2, tooltip = "Open the notes window", onClick = function() openMain() end }),
-        ui.button({ glyph = "sticker", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 3, tooltip = "show/hide postits " .. hotkey("mb-postits --front"), onClick = togglePostits }),
+        ui.button({ glyph = "sticker", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 3, tooltip = "show/hide postits " .. hotkey("noctabox postits --front"), onClick = togglePostits }),
         ui.button({ glyph = "refresh", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 4, tooltip = "Reload", onClick = reload }),
         pinSide.dockButton("notes", pinned, render),
         ui.button({ glyph = "arrows-left-right", variant = "outline", controlSize = "sm", selected = zone == "top" and topCursor == 5, tooltip = "Move to the other side", onClick = function() pinSide.swap("notes", pinned) end }),
@@ -1003,7 +1003,7 @@ render = function()
       logo(),
       ui.label({ text = "Notes" }),
       ui.label({ text = hotkey("mabox/notes:main"), color = "outline_variant", flexGrow = 1 }),
-      ui.button({ key = "postits", glyph = "sticker", variant = "outline", controlSize = "sm", tooltip = "show/hide postits " .. hotkey("mb-postits --front"), onClick = togglePostits }),
+      ui.button({ key = "postits", glyph = "sticker", variant = "outline", controlSize = "sm", tooltip = "show/hide postits " .. hotkey("noctabox postits --front"), onClick = togglePostits }),
       ui.button({ key = "reload", glyph = "refresh", variant = "outline", controlSize = "sm", tooltip = "Re-read notes from disk", onClick = reload }),
       ui.button({ key = "pin", glyph = "pin", variant = "outline", controlSize = "sm", tooltip = "Pin window", onClick = pinWindow }),
       ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),

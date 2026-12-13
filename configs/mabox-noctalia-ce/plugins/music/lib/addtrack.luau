@@ -1,10 +1,10 @@
 --!nonstrict
--- Add a track to the mb-music CSV: URL from the clipboard, title from yt-dlp, category kept between uses.
+-- Add a track to the noctabox-music CSV: URL from the clipboard, title from yt-dlp, category kept between uses.
 -- Shared by the Add track panel (add.luau) and the Add track view of the player panel.
 
 local csv = require("./csv.luau")
 
-local DIR = noctalia.getenv("HOME") .. "/.config/mabox/mb-music"
+local DIR = noctalia.getenv("HOME") .. "/.config/noctabox/music"
 local LAST = DIR .. "/last_category"
 local NEW = "+ New category"
 local INVALID = "Not a valid stream URL, try again"

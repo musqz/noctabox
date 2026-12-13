@@ -1,6 +1,6 @@
 --!nonstrict
 -- Status: own probes, one at a time through runAsync; cleanup rows run in a terminal.
--- Settings follow mb-status-ce and live in <plugin data dir>/settings.
+-- Settings follow noctabox-status-ce and live in <plugin data dir>/settings.
 
 local pinSide = require("./side.luau")
 local kbd = require("./kbd.luau")
@@ -19,7 +19,7 @@ local DEFAULTS = {
   dynamic_menu = "y",
   cache_days = "30",
   thumb_days = "14",
-  cache_ignore = "borg betterlockscreen mozilla firefox floorp waterfox firedragon zen chromium google-chrome BraveSoftware vivaldi librewolf paru yay pamac mabox jgmenu mb-status-ce fontconfig",
+  cache_ignore = "borg betterlockscreen mozilla firefox floorp waterfox firedragon zen chromium google-chrome BraveSoftware vivaldi librewolf paru yay pamac mabox jgmenu noctabox-status-ce fontconfig",
   warn = "#ff9800",
 }
 local WARN_COLORS = {
@@ -517,7 +517,7 @@ local function cleanRows(rows)
   local trash = size("~/.local/share/Trash")
   if not dyn or trash > 4096 then
     add("trash", "Trash", human(trash), "Empty the trash", {
-      { label = "Open the trash", open = { "mb-files", "trash://" } },
+      { label = "Open the trash", open = { "noctabox", "files", "trash://" } },
       { label = "Empty the trash", bad = true, size = "du -sh ~/.local/share/Trash", run = "rm -rf ~/.local/share/Trash/files ~/.local/share/Trash/info ~/.local/share/Trash/expunged" },
     })
   end
@@ -681,7 +681,7 @@ render = function()
   local titleItems = {
     logo(),
     ui.label({ text = settingsView and "Status settings" or (running and "Status  (updating)" or "Status") }),
-    ui.label({ text = (running or settingsView) and "" or hotkey(pinned and "mb-pinned status" or "mabox/status:main"), color = "outline_variant" }),
+    ui.label({ text = (running or settingsView) and "" or hotkey(pinned and "noctabox pinned status" or "mabox/status:main"), color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
   }
   if not pinned then

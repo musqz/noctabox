@@ -29,7 +29,7 @@ local favArmed = nil
 local EFFECTS = { "crt", "diamond", "disc", "fade", "golden", "honeycomb", "melt", "pixel", "stripes", "vortex", "wipe", "zoom" }
 local tr = { effects = {}, duration = 1500, smooth = 0.3, startup = false, sync = false }
 
-local THUMBS = (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/mb-wallpaper-dirs-thumbs"
+local THUMBS = (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/noctabox-wallpaper-dirs-thumbs"
 -- One random image of the folder as a 320 px png; a new file name per hover, because ui.image caches by path.
 local THUMB_CMD = [[d=$1; out=$2; mkdir -p "$out" || exit 1
 if [ -f "$d" ]; then f=$d; else f=$(find "$d" -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.avif' \) 2>/dev/null | shuf -n1); fi
@@ -354,7 +354,7 @@ function render()
   if currentKey then
     revealCurrent = false
   end
-  local slideHead = cardHead("Slideshow  " .. hotkey("mb-slideshow"), {
+  local slideHead = cardHead("Slideshow  " .. hotkey("noctabox slideshow"), {
     ui.toggle({ key = "auto", checked = auto, onChange = function(v)
       local want = v == true or v == "true"
       setAuto("enabled", want and "true" or "false", function() auto = want end)

@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# Toggle a recording with wl-screenrec; file is named by date and time.
+# Run again to stop; bound to the screenrec button in the noctalia bar.
+#   noctabox screenrec-toggle [-o OUTPUT] [-f FPS] [-c mp4|mkv] [-a none|system|mic]
+#   noctabox screenrec-toggle --pause | --stop      while recording: pause or resume (segments are joined at the stop), stop
+# Without -o you select a region; -o auto uses SCREENSHOT_OUTPUT, the only monitor, or a click on one of several. -a records the default sink or microphone.
+set -euo pipefail
+
+ctl=${XDG_RUNTIME_DIR:-/tmp}/noctabox-screenrec
+if [[ -d $ctl ]] && kill -0 "$(<"$ctl/pid")" 2>/dev/null; then
+    if [[ ${1-} == --pause ]]; then
+        if [[ -e $ctl/pause ]]; then rm -f "$ctl/pause"; else touch "$ctl/pause"; fi
+    else
+        touch "$ctl/stop"
+    fi
+    exit 0
+fi
+rm -rf "$ctl"
+if pkill -INT -x wl-screenrec; then
+    exit 0
+fi
+[[ ${1-} == --pause || ${1-} == --stop ]] && exit 0
+
+output='' fps='' container=mp4 audio=none
+recdir=$HOME/Videos/Recordings
+# Defaults from the Capture panel, so the bar button records with the same choices.
+saved=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/capture/settings
+if [[ -f $saved ]]; then
+    v=$(sed -n 's/^rec_container=//p' "$saved"); [[ $v == mp4 || $v == mkv ]] && container=$v
+    v=$(sed -n 's/^rec_fps=//p' "$saved"); [[ $v =~ ^[0-9]+$ ]] && fps=$v
+    v=$(sed -n 's/^rec_audio=//p' "$saved"); [[ $v == none || $v == system || $v == mic ]] && audio=$v
+    v=$(sed -n 's/^rec_dir=//p' "$saved"); [[ -n $v ]] && recdir=${v/#\~/$HOME}
+fi
+while getopts o:f:c:a: opt; do
+    case $opt in
+        o) output=$OPTARG ;;
+        f) fps=$OPTARG ;;
+        c) container=$OPTARG ;;
+        a) audio=$OPTARG ;;
+        *) exit 2 ;;
+    esac
+done
+[[ $container == mp4 || $container == mkv ]] || { echo "container: mp4 or mkv" >&2; exit 2; }
+[[ -z $fps || $fps =~ ^[0-9]+$ ]] || { echo "fps must be a number" >&2; exit 2; }
+
+bar_state() {
+    noctalia msg config-set widget.screenrec.glyph "\"$1\"" >/dev/null || true
+    noctalia msg config-set widget.screenrec.color "\"$2\"" >/dev/null || true
+    noctalia msg config-set widget.screenrec.tooltip "\"$3\"" >/dev/null || true
+}
+
+# auto: SCREENSHOT_OUTPUT, the only enabled monitor, or a click on one of several (slurp -o)
+slurp_args=()
+if [[ $output == auto ]]; then
+    output=${SCREENSHOT_OUTPUT:-}
+    if [[ -z $output ]]; then
+        outs=$(wlr-randr | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
+        if [[ -n $outs && $(grep -c . <<< "$outs") -eq 1 ]]; then output=$outs; else slurp_args=(-o); fi
+    fi
+fi
+args=()
+if [[ -n $output ]]; then
+    args+=(-o "$output")
+else
+    region=$(slurp "${slurp_args[@]}") || exit 0
+    args+=(-g "$region")
+fi
+[[ -n $fps ]] && args+=(-m "$fps")
+case $audio in
+    none) ;;
+    system) args+=(--audio --audio-device "$(pactl get-default-sink).monitor") ;;
+    mic) args+=(--audio --audio-device "$(pactl get-default-source)") ;;
+    *) echo "audio: none, system or mic" >&2; exit 2 ;;
+esac
+out="$recdir/$(date +%F_%H-%M-%S).$container"
+
+# Put the bar button back as it was; glyph, tooltip and click actions may be custom.
+getcfg() {
+    local v
+    v=$(noctalia msg config-get "widget.screenrec.$1" 2>/dev/null) || v=
+    v=${v#\'}; v=${v%\'}
+    printf '%s' "$v"
+}
+tip=$(getcfg tooltip)
+[[ $tip == "recording:"* || $tip == "paused:"* || $tip == "interval:"* || $tip == "stop recording" ]] && tip=
+gly=$(getcfg glyph)
+[[ $gly == circle-filled || $gly == player-pause ]] && gly=
+stop_cmd='exec noctabox screenrec-toggle --stop'
+pause_cmd='exec noctabox screenrec-toggle --pause'
+act_l=$(getcfg actions.left)
+[[ -z $act_l || $act_l == "$stop_cmd" || $act_l == 'exec noctabox shots-interval' || $act_l == 'exec pkill -INT -x wl-screenrec' ]] && act_l='exec noctabox screenshot screenshot-region'
+act_r=$(getcfg actions.right)
+[[ -z $act_r || $act_r == "$pause_cmd" ]] && act_r='exec noctalia msg panel-toggle mabox/capture:main'
+setcfg() { noctalia msg config-set "widget.screenrec.$1" "\"$2\"" >/dev/null || true; }
+bar_state circle-filled error "recording: left stop, right pause"
+setcfg actions.left "$stop_cmd"
+setcfg actions.right "$pause_cmd"
+
+mkdir -p "$(dirname "$out")"
+mkdir "$ctl"
+echo $$ > "$ctl/pid"
+parts=$(mktemp -d "$(dirname "$out")/.parts.XXXXXX")
+# the parts stay unless the recording was joined, so a killed script loses nothing
+keep=1
+# the bar button is the camera of configs/noctalia/config.toml: left screenshot, right Capture panel
+restore() {
+    bar_state "${gly:-camera}" on_surface "${tip:-L:Area shot R:Panel}"
+    # only undo what this script set; the user may have changed the action meanwhile
+    [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "$act_l"
+    [[ $(getcfg actions.right) == "$pause_cmd" ]] && setcfg actions.right "$act_r"
+    rm -rf "$ctl"
+    [[ -n $keep ]] || rm -rf "$parts"
+    return 0
+}
+trap restore EXIT
+
+# The loop watches the stop and pause flags. Pause ends the segment and waits; resume starts the next one with
+# the same arguments.
+list=$parts/list
+n=0 ok=1
+while :; do
+    n=$((n + 1))
+    seg=$parts/$(printf %03d "$n").$container
+    wl-screenrec "${args[@]}" -f "$seg" &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do
+        if [[ -e $ctl/stop || -e $ctl/pause ]]; then
+            kill -INT "$pid" 2>/dev/null || true
+            break
+        fi
+        sleep 0.2
+    done
+    wait "$pid" || ok=0
+    [[ -s $seg ]] && echo "file '$seg'" >> "$list"
+    (( ok )) || break
+    [[ -e $ctl/pause && ! -e $ctl/stop ]] || break
+    bar_state player-pause error "paused: left stop, right resume"
+    while [[ -e $ctl/pause && ! -e $ctl/stop ]]; do sleep 0.3; done
+    [[ -e $ctl/stop ]] && break
+    bar_state circle-filled error "recording: left stop, right pause"
+done
+
+# join what was recorded, also after an error in a later part
+saved=
+if [[ -s $list ]]; then
+    if [[ $(grep -c . "$list") -eq 1 ]]; then
+        mv "$(sed -n "s/^file '\(.*\)'\$/\1/p" "$list")" "$out" && saved=1
+    elif ffmpeg -loglevel error -f concat -safe 0 -i "$list" -c copy "$out"; then
+        saved=1
+    fi
+fi
+[[ -n $saved ]] && keep=
+if [[ -n $saved ]]; then
+    ( choice=$(notify-send -a "Screen recording" -A folder="Open folder" -A play="Play" "Screen recording" "Saved $(basename "$out")") || exit 0
+      case $choice in
+          folder) xdg-open "$(dirname "$out")" ;;
+          play) xdg-open "$out" ;;
+      esac ) >/dev/null 2>&1 &
+else
+    notify-send -a "Screen recording" -u critical "Screen recording" "Failed, parts kept in $parts"
+fi

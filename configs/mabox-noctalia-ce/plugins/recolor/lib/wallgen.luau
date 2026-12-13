@@ -1,5 +1,5 @@
 --!nonstrict
--- Wallgen: front end for mb-wallgen (a wallpaper made from a palette).
+-- Wallgen: front end for noctabox wallgen (a wallpaper made from a palette).
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
 local switch = require("./switch.luau")
@@ -136,7 +136,7 @@ local function groupsOf(name)
 end
 
 local function loadPalettes()
-  noctalia.runAsync({ "mb-recolor", "--list" }, function(r)
+  noctalia.runAsync({ "noctabox", "recolor", "--list" }, function(r)
     palettes = {}
     for line in string.gmatch((r.stdout or "") .. "\n", "([^\n]*)\n") do
       local name, rest = string.match(line, "^([%w_-]+):%s*(.*)$")
@@ -177,7 +177,7 @@ end
 local function loadColors()
   colGen += 1
   local mine = colGen
-  noctalia.runAsync({ "mb-recolor", "--colors", "-g", group, palette }, function(r)
+  noctalia.runAsync({ "noctabox", "recolor", "--colors", "-g", group, palette }, function(r)
     if mine ~= colGen then
       return
     end
@@ -202,7 +202,7 @@ end
 
 -- One small image per type with the same seed, in a fresh folder each time (ui.image caches by path).
 local PREVIEW = [[dir=$1; seed=$2; pal=$3; grp=$4; cust=$5; look=$6; pat=$7; ang=$8; bal=$9; blur=${10}; solid=${11}; shift 11
-wg() { if [ -n "$cust" ]; then mb-wallgen -c "$cust" "$@"; else mb-wallgen -p "$pal" -g "$grp" "$@"; fi; }
+wg() { if [ -n "$cust" ]; then noctabox wallgen -c "$cust" "$@"; else noctabox wallgen -p "$pal" -g "$grp" "$@"; fi; }
 rm -rf "$dir"; mkdir -p "$dir"
 tile() { [ "$1" = solid ] && [ -n "$solid" ] && cust=$solid; wg -t "$1" -s "$seed" -l "$look" ${pat:+-a "$pat"} ${ang:+-A "$ang"} -b "$bal" -B "$blur" -S 480x270 -o "$dir/$1"; }
 for t; do tile "$t" >/dev/null 2>&1 & done
@@ -311,7 +311,7 @@ end
 -- source: "screen" (eyedropper) or "dialog" (GTK color chooser, starting at the color of the selected box).
 local PICK = [[noctalia msg panel-close
 sleep 0.3
-if [ "$3" = screen ]; then c=$(mb-colorpick); else c=$(yad --color --center --title="Wallgen color" --init-color="$4"); fi
+if [ "$3" = screen ]; then c=$(noctabox colorpick); else c=$(yad --color --center --title="Wallgen color" --init-color="$4"); fi
 [ -n "$c" ] && printf "%s" "$c" > "$1"
 noctalia msg panel-open mabox/recolor:PANELID]]
 
@@ -346,7 +346,7 @@ local function applyPick()
 end
 
 local function fromWallpaper()
-  noctalia.runAsync({ "sh", "-c", 'mb-wallgen --extract "$(noctalia msg wallpaper-get | head -n1)" "$1" "$2"', "sh", "4", tostring(math.random(1, 999999)) }, function(r)
+  noctalia.runAsync({ "sh", "-c", 'noctabox wallgen --extract "$(noctalia msg wallpaper-get | head -n1)" "$1" "$2"', "sh", "4", tostring(math.random(1, 999999)) }, function(r)
     local list = {}
     for c in string.gmatch(r.stdout or "", "#%x+") do
       table.insert(list, c)
@@ -447,7 +447,7 @@ end
 local GENERATE = [[kind=$1; seed=$2; pal=$3; grp=$4; cust=$5; look=$6; size=$7; dest=$8; n=$9; shift 9
 pat=$1; ang=$2; bal=$3; blur=$4; solid=$5; setw=$6; log=$7
 [ "$kind" = solid ] && [ -n "$solid" ] && cust=$solid
-wg() { if [ -n "$cust" ]; then mb-wallgen -c "$cust" "$@"; else mb-wallgen -p "$pal" -g "$grp" "$@"; fi; }
+wg() { if [ -n "$cust" ]; then noctabox wallgen -c "$cust" "$@"; else noctabox wallgen -p "$pal" -g "$grp" "$@"; fi; }
 : > "$log"
 i=0
 while [ "$i" -lt "$n" ]; do
@@ -469,7 +469,7 @@ local totalImages = 0
 
 -- Looks every 2 s whether the job still runs (short commands only), and shows the number of images done.
 local function watchJob()
-  noctalia.runAsync({ "sh", "-c", "sleep 2; pgrep -f 'mb-wallgen-jo[b]' >/dev/null && echo busy" }, function(r)
+  noctalia.runAsync({ "sh", "-c", "sleep 2; pgrep -f 'noctabox-wallgen-jo[b]' >/dev/null && echo busy" }, function(r)
     if string.find(r.stdout or "", "busy", 1, true) then
       note = "Generating..."
       render()
@@ -505,12 +505,12 @@ local function generate(thenSet)
   note = "Generating..."
   render()
   noctalia.mkdirAll(noctalia.pluginDataDir())
-  noctalia.runAsync({ "setsid", "-f", "sh", "-c", GENERATE, "mb-wallgen-job", kind, tostring(seed), palette, group, enabledList(), look, size, destDir(), "1", pat and tostring(pat) or "", ang and tostring(ang) or "", tostring(bal), tostring(blur), solidColor(), thenSet and "1" or "0", logFile() })
+  noctalia.runAsync({ "setsid", "-f", "sh", "-c", GENERATE, "noctabox-wallgen-job", kind, tostring(seed), palette, group, enabledList(), look, size, destDir(), "1", pat and tostring(pat) or "", ang and tostring(ang) or "", tostring(bal), tostring(blur), solidColor(), thenSet and "1" or "0", logFile() })
   watchJob()
 end
 
 local function stopJob()
-  noctalia.runAsync({ "sh", "-c", "for p in $(pgrep -f 'mb-wallgen-jo[b]'); do pkill -s \"$p\"; done; true" }, function()
+  noctalia.runAsync({ "sh", "-c", "for p in $(pgrep -f 'noctabox-wallgen-jo[b]'); do pkill -s \"$p\"; done; true" }, function()
     busy = false
     note = "Stopped"
     render()
@@ -520,7 +520,7 @@ end
 local USE = [[d=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/wallpaper-dirs
 mkdir -p "$d"
 grep -qxF -- "$1" "$d/dirs" 2>/dev/null || echo "$1" >> "$d/dirs"
-mb-wallpaper-dir "$1"]]
+noctabox wallpaper-dir "$1"]]
 
 local BROWSE = [[p=$(yad --file --directory --center --width=1000 --height=650 --title="Wallgen: folder" --filename="$1/") || p=
 [ -n "$p" ] && readlink -f "$p" > "$2"
@@ -740,7 +740,7 @@ function render()
       ui.button({ key = "gen" .. (busy and "1" or "0"), glyph = busy and "player-stop" or "sparkles", text = busy and "Stop" or "Generate", variant = busy and "destructive" or "primary", onClick = function() if busy then stopJob() else generate(false) end end }),
       ui.button({ key = "genset", glyph = "photo", text = "Generate and set as wallpaper", variant = "outline", enabled = not busy, onClick = function() generate(true) end }),
       ui.button({ key = "open", glyph = "folder-open", text = "Open folder", variant = "outline", tooltip = "Show the output folder in the file manager", onClick = function()
-        noctalia.runAsync({ "sh", "-c", 'mkdir -p "$1" && exec mb-files "$1"', "sh", destDir() })
+        noctalia.runAsync({ "sh", "-c", 'mkdir -p "$1" && exec noctabox files "$1"', "sh", destDir() })
         panel.close()
       end }),
       ui.button({ key = "use", glyph = "photo-up", text = "Use folder as wallpapers", variant = "outline", tooltip = "Add the output folder to the wallpaper folders and start it", onClick = function()
@@ -796,7 +796,7 @@ local function onOpen()
   seed = math.random(1, 999999)
   saveState()
   render()
-  noctalia.runAsync({ "sh", "-c", "pgrep -f 'mb-wallgen-jo[b]' >/dev/null && echo busy" }, function(r)
+  noctalia.runAsync({ "sh", "-c", "pgrep -f 'noctabox-wallgen-jo[b]' >/dev/null && echo busy" }, function(r)
     if string.find(r.stdout or "", "busy", 1, true) and not busy then
       busy = true
       totalImages = 1

@@ -111,7 +111,7 @@ local function coinControl()
   return ui.select({ key = "coin", options = names, selectedIndex = state.coin - 1, onChange = function(idx) setCoin(tonumber(idx) + 1) end })
 end
 
--- Offline format and checksum check (LTC, BTC, DOGE) through mb-crypto; says nothing about who owns the address.
+-- Offline format and checksum check (LTC, BTC, DOGE) through noctabox crypto; says nothing about who owns the address.
 local function checkAddress(text)
   addr = string.match(text, "^%s*(.-)%s*$")
   addrRun += 1
@@ -122,7 +122,7 @@ local function checkAddress(text)
     render()
     return
   end
-  noctalia.runAsync({ "mb-crypto", "check", addr }, function(result)
+  noctalia.runAsync({ "noctabox", "crypto", "check", addr }, function(result)
     if run ~= addrRun then
       return
     end

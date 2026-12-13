@@ -1,5 +1,5 @@
 --!nonstrict
--- /mb: open the Mabox panels. Pinned entries go through mb-pinned, which picks the saved side.
+-- /mb: open the Mabox panels. Pinned entries go through noctabox pinned, which picks the saved side.
 
 local TOOLS = {
   { id = "colors", title = "Colors", glyph = "palette", cmd = { "noctalia", "msg", "panel-toggle", "mabox/colors:picker" }, pinned = "colors" },
@@ -11,20 +11,20 @@ local TOOLS = {
   { id = "configs", title = "Config files", glyph = "file-settings", cmd = { "noctalia", "msg", "panel-toggle", "mabox/configs:main" }, pinned = "configs" },
   { id = "wallpaper", title = "Wallpaper folders", glyph = "photo", cmd = { "noctalia", "msg", "panel-toggle", "mabox/wallpaper-dirs:dirs" } },
   { id = "system", title = "System info", glyph = "device-desktop-analytics", cmd = { "noctalia", "msg", "panel-toggle", "mabox/system:system" } },
-  { id = "cava", title = "Cava", glyph = "chart-bar", cmd = { "mb-cava", "toggle" } },
+  { id = "cava", title = "Cava", glyph = "chart-bar", cmd = { "noctabox", "cava", "toggle" } },
   { id = "cava-settings", title = "Cava settings", glyph = "adjustments", cmd = { "noctalia", "msg", "panel-toggle", "mabox/cava:main" } },
   { id = "equalizer", title = "Equalizer", glyph = "adjustments-horizontal", cmd = { "noctalia", "msg", "panel-toggle", "mabox/equalizer:main" } },
   { id = "music", title = "Music", glyph = "music", cmd = { "noctalia", "msg", "panel-toggle", "mabox/music:player" } },
   { id = "recolor", title = "Recolor", glyph = "color-swatch", cmd = { "noctalia", "msg", "panel-toggle", "mabox/recolor:main" } },
-  { id = "wallgen", title = "Wallgen", glyph = "sparkles", cmd = { "mb-wallgen", "--panel" } },
+  { id = "wallgen", title = "Wallgen", glyph = "sparkles", cmd = { "noctabox", "wallgen", "--panel" } },
   { id = "crypto", title = "Crypto", glyph = "currency-bitcoin", cmd = { "noctalia", "msg", "panel-toggle", "mabox/crypto:main" }, pinned = "crypto" },
   { id = "reset", title = "Reset configs", glyph = "restore", cmd = { "noctalia", "msg", "panel-toggle", "mabox/reset:main" } },
   { id = "widgets", title = "Widgets panel", glyph = "layout-dashboard", cmd = { "noctalia", "msg", "panel-toggle", "mabox/tools:widgets" } },
-  { id = "widget:sysinfo", title = "Widget: Sysinfo", glyph = "layout-dashboard", cmd = { "mb-widget", "toggle", "sysinfo" } },
-  { id = "widget:sys-info-graph", title = "Widget: Sys-info-graph", glyph = "layout-dashboard", cmd = { "mb-widget", "toggle", "sys-info-graph" } },
-  { id = "widget:info", title = "Widget: Info", glyph = "layout-dashboard", cmd = { "mb-widget", "toggle", "info" } },
-  { id = "widget:polaroids", title = "Widget: Polaroids", glyph = "layout-dashboard", cmd = { "mb-widget", "toggle", "polaroids" } },
-  { id = "widget:today", title = "Widget: Todo today", glyph = "layout-dashboard", cmd = { "mb-widget", "toggle", "today" } },
+  { id = "widget:sysinfo", title = "Widget: Sysinfo", glyph = "layout-dashboard", cmd = { "noctabox", "widget", "toggle", "sysinfo" } },
+  { id = "widget:sys-info-graph", title = "Widget: Sys-info-graph", glyph = "layout-dashboard", cmd = { "noctabox", "widget", "toggle", "sys-info-graph" } },
+  { id = "widget:info", title = "Widget: Info", glyph = "layout-dashboard", cmd = { "noctabox", "widget", "toggle", "info" } },
+  { id = "widget:polaroids", title = "Widget: Polaroids", glyph = "layout-dashboard", cmd = { "noctabox", "widget", "toggle", "polaroids" } },
+  { id = "widget:today", title = "Widget: Todo today", glyph = "layout-dashboard", cmd = { "noctabox", "widget", "toggle", "today" } },
   { id = "widget:edit", title = "Widgets: edit layout", glyph = "layout-dashboard", cmd = { "noctalia", "msg", "desktop-widgets-toggle-edit" } },
 }
 
@@ -32,7 +32,7 @@ local ENTRIES = {}
 for _, t in ipairs(TOOLS) do
   table.insert(ENTRIES, { id = t.id, title = t.title, glyph = t.glyph, cmd = t.cmd })
   if t.pinned then
-    table.insert(ENTRIES, { id = t.id .. ":pinned", title = t.title .. " pinned", glyph = "pin", cmd = { "mb-pinned", t.pinned } })
+    table.insert(ENTRIES, { id = t.id .. ":pinned", title = t.title .. " pinned", glyph = "pin", cmd = { "noctabox", "pinned", t.pinned } })
   end
 end
 

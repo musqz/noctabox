@@ -8,9 +8,9 @@ systemctl --user import-environment WAYLAND_DISPLAY
 systemctl --user --no-block start labwc-session.target
 on skippy-wl && command -v skippy-wl >/dev/null && systemctl --user --no-block start skippy-wl.service
 on kanshi && command -v kanshi >/dev/null && kanshi &
-on mb-updates-ce && command -v mb-updates-ce >/dev/null && systemctl --user --no-block start mb-updates-ce.timer mb-updates-ce.path
-on mb-status-warn && command -v mb-status-warn >/dev/null && systemctl --user --no-block start mb-status-warn.timer
-on mb-hide-cursor && command -v mb-hide-cursor >/dev/null && mb-hide-cursor &
+on updates && systemctl --user --no-block start noctabox-updates.timer noctabox-updates.path
+on status-warn && systemctl --user --no-block start noctabox-status-warn.timer
+on hide-cursor && noctabox hide-cursor &
 
 on numlock && (sleep 3 && [ "$(cat /sys/class/leds/*numlock/brightness 2>/dev/null | head -1)" = "0" ] && wtype -k Num_Lock) &
 
@@ -19,8 +19,8 @@ on numlock && (sleep 3 && [ "$(cat /sys/class/leds/*numlock/brightness 2>/dev/nu
 
 noctalia &
 (sleep 3 && noctalia msg plugins source add mabox path /usr/share/mabox-noctalia-ce/plugins) >/dev/null 2>&1 &
-command -v mb-plugins-enable >/dev/null && (sleep 6 && mb-plugins-enable) >/dev/null 2>&1 &
-on session && command -v mb-session >/dev/null && (sleep 8 && mb-session login-run) >/dev/null 2>&1 &
+(sleep 6 && noctabox plugins-enable) >/dev/null 2>&1 &
+on session && (sleep 8 && noctabox session login-run) >/dev/null 2>&1 &
 
 # First login only: stock wallpaper. The marker is written first so a failed call never overrides a later choice.
 wp=/usr/share/backgrounds/noctalia-wallpaper.jpg

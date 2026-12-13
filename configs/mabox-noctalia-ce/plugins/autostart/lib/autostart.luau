@@ -6,9 +6,9 @@ local M = {}
 M.DEFAULTS = {
   { name = "skippy-wl", desc = "Window switcher service" },
   { name = "kanshi", desc = "Monitor profiles" },
-  { name = "mb-updates-ce", desc = "Update checker for the bar" },
-  { name = "mb-status-warn", desc = "Status warnings" },
-  { name = "mb-hide-cursor", desc = "Hide the pointer (F20)" },
+  { name = "updates", desc = "Update checker for the bar" },
+  { name = "status-warn", desc = "Status warnings" },
+  { name = "hide-cursor", desc = "Hide the pointer (F20)" },
   { name = "numlock", desc = "Switch NumLock on at login" },
   { name = "session", desc = "Open the Sessions panel (A-F1)" },
 }

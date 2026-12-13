@@ -4,5 +4,5 @@ post_install() {
 
 
 post_upgrade() {
-  echo "Config defaults may have changed: run mb-reset-wl -h for the options, mb-reset-wl to list them, mb-reset-wl <item> to reset one, then log out and in."
+  echo "Config defaults may have changed: run noctabox reset-wl -h for the options, noctabox reset-wl to list them, noctabox reset-wl <item> to reset one, then log out and in."
 }

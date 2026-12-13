@@ -197,7 +197,7 @@ return function(render, terminal, flags)
     statusText[key] = "Reading..."
     render()
     local mine = session
-    local cmd = "systemctl " .. (scope ~= "system" and "--user " or "") .. "status --no-pager -n 12 -- '" .. name .. "' 2>&1 | mb-sysreport scrub \"$@\""
+    local cmd = "systemctl " .. (scope ~= "system" and "--user " or "") .. "status --no-pager -n 12 -- '" .. name .. "' 2>&1 | noctabox sysreport scrub \"$@\""
     local argv = { "sh", "-c", cmd, "sh" }
     for _, f in ipairs(flags()) do
       table.insert(argv, f)

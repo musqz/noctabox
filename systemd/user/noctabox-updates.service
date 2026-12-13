@@ -1,0 +1,7 @@
+[Unit]
+Description=Check pending package updates for the noctalia bar
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/scripts/updates check
+SyslogIdentifier=noctabox updates

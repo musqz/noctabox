@@ -233,7 +233,7 @@ function M.sleepLeft()
   return math.ceil(left / 60), tonumber(mins), off == "1"
 end
 
-local STOP_UNITS = "systemctl --user stop mb-music-sleep.timer mb-music-sleep.service 2>/dev/null; "
+local STOP_UNITS = "systemctl --user stop noctabox-music-sleep.timer noctabox-music-sleep.service 2>/dev/null; "
 
 -- Schedules the stop (and poweroff) in secs seconds and records it; onDone runs once the state is final.
 local function schedule(secs, mins, poweroff, onDone)
@@ -244,7 +244,7 @@ local function schedule(secs, mins, poweroff, onDone)
   end
   noctalia.mkdirAll(dir())
   local job = stopCmd() .. (poweroff and "; systemctl poweroff" or "")
-  noctalia.runAsync({ "systemd-run", "--user", "--quiet", "--unit=mb-music-sleep", "--on-active=" .. secs .. "s", "sh", "-c", job }, function(r)
+  noctalia.runAsync({ "systemd-run", "--user", "--quiet", "--unit=noctabox-music-sleep", "--on-active=" .. secs .. "s", "sh", "-c", job }, function(r)
     if r.exitCode == 0 then
       noctalia.writeFile(f, (os.time() + secs) .. " " .. mins .. " " .. (poweroff and "1" or "0"))
     else

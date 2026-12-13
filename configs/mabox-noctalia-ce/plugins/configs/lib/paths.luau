@@ -25,5 +25,5 @@ return {
   "Tools|tabdock|tabdock|~/.config/tabdock/config.toml",
   "Tools|radicale|radicale|~/.config/radicale/config",
   "Tools|pyradio|pyradio|~/.config/pyradio/config",
-  "Tools|music list|mpv|~/.config/mabox/mb-music/yt_music_list.csv",
+  "Tools|music list|mpv|~/.config/noctabox/music/yt_music_list.csv",
 }

@@ -4,7 +4,7 @@
 
   Panel hotkey hints: lib/hotkey.luau reads this file.
   Keep each <keybind> that opens a panel on one line,
-  with its command (for example mabox/notes:main or mb-pinned notes) on that same line.
+  with its command (for example mabox/notes:main or noctabox pinned notes) on that same line.
 -->
 
 <labwc_config>
@@ -75,26 +75,26 @@
     <keybind key="XF86AudioStop"><action name="Execute"><command>noctalia msg media stop</command></action></keybind>
     <keybind key="XF86AudioNext"><action name="Execute"><command>noctalia msg media next</command></action></keybind>
     <keybind key="XF86AudioPrev"><action name="Execute"><command>noctalia msg media previous</command></action></keybind>
-    <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>brightness-primary up</command></action></keybind>
-    <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>brightness-primary down</command></action></keybind>
-    <!-- Sent by mb-hide-cursor, not a key to press -->
+    <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>noctabox brightness-primary up</command></action></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>noctabox brightness-primary down</command></action></keybind>
+    <!-- Sent by noctabox hide-cursor, not a key to press -->
     <keybind key="F20"><action name="HideCursor"/></keybind>
     
-    <keybind key="C-W-c"><action name="Execute" command="mb-pinned configs"/></keybind>
+    <keybind key="C-W-c"><action name="Execute" command="noctabox pinned configs"/></keybind>
     <keybind key="W-c"><action name="Execute" command="noctalia msg panel-toggle mabox/colors:picker"/></keybind>
     <keybind key="W-k"><action name="Execute" command="noctalia msg panel-toggle mabox/keys:keys"/></keybind>
     <keybind key="S-W-a"><action name="Execute" command="noctalia msg panel-toggle mabox/agents:main"/></keybind>
     <keybind key="W-A-i"><action name="Execute" command="noctalia msg panel-toggle mabox/system:system"/></keybind>
-    <keybind key="W-A-k"><action name="Execute" command="mb-fitts"/></keybind>
-    <keybind key="W-A-y"><action name="Execute" command="mb-postits --front"/></keybind>
+    <keybind key="W-A-k"><action name="Execute" command="noctabox fitts"/></keybind>
+    <keybind key="W-A-y"><action name="Execute" command="noctabox postits --front"/></keybind>
     <keybind key="W-n"><action name="Execute" command="noctalia msg panel-open mabox/notes:main new"/></keybind>
-    <keybind key="C-W-n"><action name="Execute" command="mb-pinned notes"/></keybind>
+    <keybind key="C-W-n"><action name="Execute" command="noctabox pinned notes"/></keybind>
     <keybind key="W-A-s"><action name="Execute" command="noctalia msg panel-toggle mabox/status:main"/></keybind>
     <keybind key="W-A-w"><action name="Execute" command="noctalia msg panel-toggle mabox/wallpaper-dirs:dirs"/></keybind>
     <keybind key="W-A-r"><action name="Execute" command="noctalia msg panel-toggle mabox/capture:main"/></keybind>
-    <keybind key="C-W-s"><action name="Execute" command="mb-pinned status"/></keybind>
+    <keybind key="C-W-s"><action name="Execute" command="noctabox pinned status"/></keybind>
 
-    <!-- Sessions: mb-session presses these to reach a session workspace -->
+    <!-- Sessions: noctabox session presses these to reach a session workspace -->
     <keybind key="W-A-C-F1"><action name="GoToDesktop" to="1"/></keybind>
     <keybind key="W-A-C-F2"><action name="GoToDesktop" to="2"/></keybind>
     <keybind key="W-A-C-F3"><action name="GoToDesktop" to="3"/></keybind>
@@ -109,9 +109,9 @@
     <keybind key="W-3"><action name="GoToDesktop" to="3" toggle="yes"/></keybind>
     <keybind key="W-4"><action name="GoToDesktop" to="4" toggle="yes"/></keybind>
     <keybind key="C-A-a"><action name="Execute" command="noctalia msg wallpaper-random"/></keybind>
-    <keybind key="W-A-a"><action name="Execute" command="mb-slideshow"/></keybind>
+    <keybind key="W-A-a"><action name="Execute" command="noctabox slideshow"/></keybind>
     <keybind key="W-="><action name="Execute"><command>noctalia msg panel-toggle wallpaper</command></action></keybind>
-    <keybind key="C-S-a"><action name="Execute" command="mb-screenshot screenshot-region"/></keybind>
+    <keybind key="C-S-a"><action name="Execute" command="noctabox screenshot screenshot-region"/></keybind>
 
     <!-- NUMLOCK -->
     <numlock>on</numlock>
@@ -129,22 +129,22 @@
     <keybind key="W-x"><action name="Execute"><command>noctalia msg panel-toggle session</command></action></keybind>
     <keybind key="F1" name.action="Execute" command.action="jumpapp -m firefox"/>
     <keybind key="F2" name.action="Execute" command.action="jumpapp -m doublecmd"/>
-    <keybind key="C-A-v" name.action="Execute" command.action="jumpapp -m -c cava-transparent mb-cava"/>
+    <keybind key="C-A-v" name.action="Execute" command.action="jumpapp -m -c cava-transparent noctabox cava"/>
     <keybind key="W-A-v" name.action="Execute" command.action="noctalia msg panel-open mabox/cava:main"/>
     <keybind key="W-p"><action name="Execute" command="noctalia msg panel-toggle mabox/places:main"/></keybind>
-    <keybind key="C-W-p"><action name="Execute" command="mb-pinned places"/></keybind>
+    <keybind key="C-W-p"><action name="Execute" command="noctabox pinned places"/></keybind>
     <keybind key="A-F1"><action name="Execute" command="noctalia msg panel-toggle mabox/sessions:main"/></keybind>
     <keybind key="W-y"><action name="Execute" command="noctalia msg panel-toggle mabox/todo:main"/></keybind>
     <keybind key="W-A-q"><action name="Execute" command="noctalia msg panel-toggle mabox/equalizer:main"/></keybind>
     <keybind key="W-e" name.action="Execute" command.action="geany"/>
-    <keybind key="W-f" name.action="Execute" command.action="mb-files"/>
+    <keybind key="W-f" name.action="Execute" command.action="noctabox files"/>
     <keybind key="W-r" name.action="Execute" command.action="jumpapp -m -c pyradio kitty --class pyradio -e pyradio"/>
     <keybind key="W-w" name.action="Execute" command.action="firefox"/>
     <keybind key="W-v" name.action="Execute" command.action="pavucontrol"/>
     <keybind key="W-m"><action name="Execute"><command>noctalia msg panel-toggle mabox/music:player</command></action></keybind>
     <keybind key="W-A-h"><action name="Execute"><command>noctalia msg panel-open launcher /hist</command></action></keybind>
     <keybind key="W-A-e"><action name="Execute"><command>noctalia msg panel-open launcher /es</command></action></keybind>
-    <keybind key="C-S-1" name.action="Execute" command.action="mpv-play-stream"/>
+    <keybind key="C-S-1" name.action="Execute" command.action="noctabox mpv-play-stream"/>
     <keybind key="C-S-2"><action name="Execute" command="noctalia msg panel-toggle mabox/music:add"/></keybind>
     <keybind key="W-slash" name.action="Execute" command.action="runraisehide fsearch"/>
     <keybind key="W-o" name.action="Execute" command.action="TODOlist"/>
@@ -180,21 +180,21 @@
         </keybind>
      <keybind key="S-W-r">
           <action name="Execute">
-            <command>screenrec-toggle</command>
+            <command>noctabox screenrec-toggle</command>
           </action>
         </keybind>
 
 
 
     <!-- Stop recording and interval screenshots -->
-    <keybind key="W-S-x"><action name="Execute"><command>capture-stop</command></action></keybind>
+    <keybind key="W-S-x"><action name="Execute"><command>noctabox capture-stop</command></action></keybind>
 
     <!-- Show the Screenshot -->
-    <keybind key="C-Insert"><action name="Execute"><command>bash -c 'f=$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command></action></keybind>
+    <keybind key="C-Insert"><action name="Execute"><command>bash -c 'f=$(ls -t "$(noctabox capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command></action></keybind>
 
     <!-- Quake term -->
-    <keybind key="F12"><action name="Execute" command="q-term-toggle"/></keybind>
-    <keybind key="C-grave"><action name="Execute" command="q-term-toggle left"/></keybind>
+    <keybind key="F12"><action name="Execute" command="noctabox q-term-toggle"/></keybind>
+    <keybind key="C-grave"><action name="Execute" command="noctabox q-term-toggle left"/></keybind>
     <keybind key="C-KP_0"><action name="Execute" command="jumpapp -m /usr/bin/scrcpy" /></keybind>
 
     <!-- jumpapp -->
@@ -225,10 +225,10 @@
     <keybind key="W-A-7"><action name="Maximize"/></keybind>
     <keybind key="W-A-8"><action name="MoveToOutput" direction="right" wrap="yes"/></keybind>
 
-    <keybind key="W-A-t"><action name="Execute" command="mb-tile"/></keybind>
-    <keybind key="A-2"><action name="Execute" command="mb-tile --last 2"/></keybind>
-    <keybind key="A-3"><action name="Execute" command="mb-tile --last 3"/></keybind>
-    <keybind key="A-4"><action name="Execute" command="mb-tile --last 4"/></keybind>
+    <keybind key="W-A-t"><action name="Execute" command="noctabox tile"/></keybind>
+    <keybind key="A-2"><action name="Execute" command="noctabox tile --last 2"/></keybind>
+    <keybind key="A-3"><action name="Execute" command="noctabox tile --last 3"/></keybind>
+    <keybind key="A-4"><action name="Execute" command="noctabox tile --last 4"/></keybind>
 
     <keybind key="W-KP_7"><action name="If"><query tiled_region="tl"/><then><action name="SnapToRegion" region="tl3"/></then><else><action name="If"><query tiled_region="tl3"/><then><action name="SnapToRegion" region="tl23"/></then><else><action name="If"><query tiled_region="tl23"/><then><action name="SnapToRegion" region="tl"/></then><else><action name="SnapToRegion" region="tl"/></else></action></else></action></else></action></keybind>
     <keybind key="W-KP_8"><action name="If"><query tiled_region="t"/><then><action name="SnapToRegion" region="t3"/></then><else><action name="If"><query tiled_region="t3"/><then><action name="SnapToRegion" region="t"/></then><else><action name="SnapToRegion" region="t"/></else></action></else></action></keybind>

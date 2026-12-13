@@ -400,7 +400,7 @@ local function pickFromScreen()
   if not pinned then
     panel.close()
   end
-  noctalia.runAsync({ "mb-colorpick" }, function(result)
+  noctalia.runAsync({ "noctabox", "colorpick" }, function(result)
     if result.exitCode == 0 then
       local hex = string.match(result.stdout, "#%x%x%x%x%x%x")
       if hex then

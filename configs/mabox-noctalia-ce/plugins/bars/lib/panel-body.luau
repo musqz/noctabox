@@ -1,7 +1,7 @@
 --!nonstrict
 return function()
--- The bars of the state file as one list: each bar switches on and off by itself (mb-bars does the file work).
--- The shipped bars (mb-*) cannot be renamed or deleted and are tuned in Noctalia's bar settings.
+-- The bars of the state file as one list: each bar switches on and off by itself (noctabox bars does the file work).
+-- The shipped bars (noctabox-*) cannot be renamed or deleted and are tuned in Noctalia's bar settings.
 
 local logo = require("./celogo.luau")
 local lapse = require("./lapse.luau")
@@ -26,7 +26,7 @@ local sizeNow = {} -- bar name .. key -> value pressed but not read back yet
 local render
 
 local function load()
-  noctalia.runAsync({ "mb-bars", "list" }, function(r)
+  noctalia.runAsync({ "noctabox", "bars", "list" }, function(r)
     if r.exitCode == 0 then
       local ok, d = pcall(noctalia.json.decode, r.stdout or "")
       if ok and type(d) == "table" then
@@ -34,7 +34,7 @@ local function load()
         sizeNow = {}
       end
     else
-      err = "mb-bars not found or failed"
+      err = "noctabox bars not found or failed"
     end
     render()
   end)
@@ -42,22 +42,22 @@ end
 
 -- Panels that hang on a bar follow a bar that is on.
 local function anchor()
-  noctalia.runAsync({ "mb-bars", "anchor" })
+  noctalia.runAsync({ "noctabox", "bars", "anchor" })
 end
 
--- Runs mb-bars with args, then reads the list again.
+-- Runs noctabox bars with args, then reads the list again.
 local function run(args, done, after)
   if busy then return end
   busy = true
   err, note = nil, nil
   render()
-  local cmd = { "mb-bars" }
+  local cmd = { "noctabox", "bars" }
   for _, a in ipairs(args) do table.insert(cmd, a) end
   noctalia.runAsync(cmd, function(r)
     busy = false
     if r.exitCode ~= 0 then
       local msg = noctalia.string.trim(r.stderr or "")
-      err = msg ~= "" and msg or "mb-bars failed"
+      err = msg ~= "" and msg or "noctabox bars failed"
     else
       note = done
       if after then after() end
@@ -74,7 +74,7 @@ local function toggleBar(b)
     if r.exitCode ~= 0 then
       err = "Could not switch " .. b.name
     end
-    noctalia.runAsync({ "mb-solid-panels", "sync" })
+    noctalia.runAsync({ "noctabox", "solid-panels", "sync" })
     anchor()
     load()
   end)
@@ -206,7 +206,7 @@ local writing, queued, settle = {}, {}, {}
 
 local function flushSize(b)
   local q = queued[b.name]
-  local cmd = { "mb-bars", "bar-size", b.name }
+  local cmd = { "noctabox", "bars", "bar-size", b.name }
   local opacity = false -- a bar may turn transparent or solid: the Solid panels follow it
   if q and q.reset then
     -- presses made after the reset stay queued and are written next
@@ -235,7 +235,7 @@ local function flushSize(b)
     end
     if r.exitCode == 0 and opacity then
       -- the sync moves the panels; the next write waits for it so the two do not overlap
-      noctalia.runAsync({ "mb-solid-panels", "sync" }, function()
+      noctalia.runAsync({ "noctabox", "solid-panels", "sync" }, function()
         flushSize(b)
       end)
     else
@@ -346,7 +346,7 @@ local function barCard(b)
   })
 end
 
--- The Solid panels wish (Configs card): panels that hang on a transparent bar stay solid. mb-solid-panels applies it.
+-- The Solid panels wish (Configs card): panels that hang on a transparent bar stay solid. noctabox solid-panels applies it.
 local function solidWish()
   local base = noctalia.getenv("XDG_STATE_HOME")
   if not base or base == "" then
@@ -356,7 +356,7 @@ local function solidWish()
 end
 
 local function setSolidWish(on)
-  noctalia.runAsync({ "mb-solid-panels", on and "on" or "off" }, function()
+  noctalia.runAsync({ "noctabox", "solid-panels", on and "on" or "off" }, function()
     render()
   end)
 end
@@ -408,7 +408,7 @@ end
 local function onOpen()
   err, note, armedBar, renaming = nil, nil, nil, nil
   render()
-  noctalia.runAsync({ "mb-bars", "seed" }, function()
+  noctalia.runAsync({ "noctabox", "bars", "seed" }, function()
     load()
   end)
 end

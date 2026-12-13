@@ -1,5 +1,5 @@
 --!nonstrict
--- /music: browse categories and tracks from the mb-music CSV, play or shuffle through mpv.
+-- /music: browse categories and tracks from the noctabox-music CSV, play or shuffle through mpv.
 -- Transport (pause/next/prev/stop) goes through MPRIS: `noctalia msg media <action>`.
 
 local csv = require("./lib/csv.luau")

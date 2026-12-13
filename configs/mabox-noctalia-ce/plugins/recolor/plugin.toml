@@ -5,7 +5,7 @@ plugin_api = 43
 author = "mabox"
 license = "MIT"
 icon = "color-swatch"
-description = "Recolor an image or a folder of images to a palette (Nord, Gruvbox, Catppuccin Mocha, Dracula, Solarized) with mb-recolor."
+description = "Recolor an image or a folder of images to a palette (Nord, Gruvbox, Catppuccin Mocha, Dracula, Solarized) with noctabox recolor."
 dependencies = ["yad"]
 tags = ["utility", "graphics"]
 

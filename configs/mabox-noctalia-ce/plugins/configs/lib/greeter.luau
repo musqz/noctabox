@@ -54,7 +54,7 @@ function M.probe(render)
   load()
   probed = false
   outputs = {}
-  noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && readlink -f /etc/systemd/system/display-manager.service | grep -q greetd && command -v mb-greeter" }, function(result)
+  noctalia.runAsync({ "sh", "-c", "test -d /var/lib/noctalia-greeter && readlink -f /etc/systemd/system/display-manager.service | grep -q greetd" }, function(result)
     M.installed = (result.stdout or "") ~= ""
     render()
   end)
@@ -152,7 +152,7 @@ local function stepMonitor(d)
 end
 
 -- The password prompt closes the panel, so Apply runs detached and the shell sends the notification.
-local APPLY = [[if out=$(mb-greeter apply 2>&1); then
+local APPLY = [[if out=$(noctabox greeter apply 2>&1); then
   notify-send Greeter "${out:-greeter.toml updated, applies at the next login}"
 else
   notify-send Greeter "Apply failed: $(printf '%s' "$out" | tail -n 1)"

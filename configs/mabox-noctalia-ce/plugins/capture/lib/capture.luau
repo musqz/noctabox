@@ -1,5 +1,5 @@
 --!nonstrict
--- Capture: buttons call mb-screenshot, screenrec-toggle, mb-shots-interval and mb-gifmaker.
+-- Capture: buttons call noctabox screenshot, noctabox screenrec-toggle, noctabox shots-interval and noctabox gifmaker.
 -- Choices live in <plugin data dir>/settings.
 
 local pinSide = require("./side.luau")
@@ -39,12 +39,12 @@ local D = {}
 local showSettings = false
 
 local PROBE = [[
-p=${XDG_RUNTIME_DIR:-/tmp}/mb-shots-interval.pid
-r=${XDG_RUNTIME_DIR:-/tmp}/mb-screenrec/pid
+p=${XDG_RUNTIME_DIR:-/tmp}/noctabox-shots-interval.pid
+r=${XDG_RUNTIME_DIR:-/tmp}/noctabox-screenrec/pid
 { pgrep -x wl-screenrec >/dev/null || { [ -f "$r" ] && kill -0 "$(cat "$r")" 2>/dev/null; }; } && echo rec=1 || echo rec=0
 { [ -f "$p" ] && kill -0 "$(cat "$p")" 2>/dev/null; } && echo iv=1 || echo iv=0
 wlr-randr 2>/dev/null | sed -n 's/^\([^ ][^ ]*\) .*/out=\1/p'
-echo n=$(mb-shots-interval -n 2>/dev/null || echo 0)
+echo n=$(noctabox shots-interval -n 2>/dev/null || echo 0)
 find "$1" "$2" "$3" -maxdepth 1 -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -7 | cut -d' ' -f2-
 ]]
 
@@ -52,7 +52,7 @@ local recording = false
 local intervalOn = false
 local recent = {}
 local outputs = { "focus" }
-local THUMBS = (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/mb-capture-thumbs"
+local THUMBS = (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/noctabox-capture-thumbs"
 local thumbs = {} -- path -> thumbnail file, "pending" or "failed"
 local hovered = nil
 local recentSig = ""
@@ -263,7 +263,7 @@ local function shot(mode, annotate)
     launch({ "noctalia", "msg", "screenshot-annotate" }, true)
     return
   end
-  local argv = { "mb-screenshot" }
+  local argv = { "noctabox", "screenshot" }
   if S.shot_delay ~= "0" then
     table.insert(argv, "--delay")
     table.insert(argv, S.shot_delay)
@@ -287,7 +287,7 @@ local function shot(mode, annotate)
 end
 
 local function record(area)
-  local argv = { "screenrec-toggle", "-c", S.rec_container, "-f", S.rec_fps, "-a", S.rec_audio }
+  local argv = { "noctabox", "screenrec-toggle", "-c", S.rec_container, "-f", S.rec_fps, "-a", S.rec_audio }
   if not area then
     table.insert(argv, "-o")
     table.insert(argv, "auto")
@@ -399,25 +399,25 @@ local function intervalBlock()
   table.insert(rows, ui.row({ gap = 4 }, {
     action(r1, 1, intervalOn and "Stop" or "Start", intervalOn and "player-stop" or "player-play", function()
       if intervalOn then
-        launch({ "mb-shots-interval", "-s" }, false)
+        launch({ "noctabox", "shots-interval", "-s" }, false)
       elseif S.iv_mode == "area" then
-        launch({ "mb-shots-interval", "-a", S.interval }, false)
+        launch({ "noctabox", "shots-interval", "-a", S.interval }, false)
       else
-        launch({ "mb-shots-interval", "-o", "auto", S.interval }, false)
+        launch({ "noctabox", "shots-interval", "-o", "auto", S.interval }, false)
       end
     end, intervalOn and "destructive" or "primary"),
-    action(r1, 2, "GIF", "gif", function() launch({ "mb-gifmaker", "-s", S.gif_size }, true) end),
+    action(r1, 2, "GIF", "gif", function() launch({ "noctabox", "gifmaker", "-s", S.gif_size }, true) end),
   }))
   if not intervalOn and ivCount > 0 then
     local r2 = nextRow()
     table.insert(rows, ui.row({ gap = 4 }, {
       kbtn("iv-backup", r2, 1, { text = "Backup", glyph = "archive", variant = "outline", controlSize = "sm", flexGrow = 1, tooltip = "Move the images to backup/DATE", onClick = function()
-        noctalia.runAsync({ "mb-shots-interval", "-b" }, function() refresh() end)
+        noctalia.runAsync({ "noctabox", "shots-interval", "-b" }, function() refresh() end)
       end }, { flexGrow = 1 }),
       kbtn("iv-delete", r2, 2, { text = armed and "Click again to delete" or "Delete all", glyph = "trash", variant = armed and "destructive" or "outline", controlSize = "sm", flexGrow = 1, onClick = function()
         if armed then
           armed = false
-          noctalia.runAsync({ "mb-shots-interval", "-x" }, function() refresh() end)
+          noctalia.runAsync({ "noctabox", "shots-interval", "-x" }, function() refresh() end)
         else
           armed = true
           armedAt = ticks
@@ -572,7 +572,7 @@ render = function()
   local titleItems = {
     logo(),
     ui.label({ text = showSettings and "Capture settings" or (recording and "Capture  (recording)" or "Capture") }),
-    ui.label({ text = hotkey(pinned and "mb-pinned capture" or "mabox/capture:main"), color = "outline_variant" }),
+    ui.label({ text = hotkey(pinned and "noctabox pinned capture" or "mabox/capture:main"), color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
   }
   if not pinned then

@@ -5,7 +5,7 @@ plugin_api = 43
 author = "mabox"
 license = "MIT"
 icon = "adjustments-horizontal"
-description = "10-band equalizer with preamp on a PipeWire filter-chain sink (mb-eq); changes apply live."
+description = "10-band equalizer with preamp on a PipeWire filter-chain sink (noctabox eq); changes apply live."
 tags = ["utility", "audio"]
 
 [[panel]]

@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# Stop a running screen recording and/or interval screenshots. Bound to one key in rc.xml.
-pidfile=${XDG_RUNTIME_DIR:-/tmp}/mb-shots-interval.pid
-
-screenrec-toggle --stop
-if [[ -f $pidfile ]] && grep -qa mb-shots-interval "/proc/$(<"$pidfile")/cmdline" 2>/dev/null; then
-    mb-shots-interval
-fi

@@ -1,0 +1,1541 @@
+#!/usr/bin/env python3
+# Sticky notes on the desktop as small layer-shell windows. Run again to close them.
+# Usage: noctabox postits [--front] [--demo] [--tasks LIST] [--agenda]
+import datetime
+import glob
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango
+
+try:
+    from gi.repository import GLibUnix
+    signal_add = GLibUnix.signal_add
+except ImportError:
+    signal_add = GLib.unix_signal_add
+
+DEMO = "--demo" in sys.argv
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctabox-postits")
+LAYOUT = os.path.join(STATE, "layout-demo.json" if DEMO else "layout.json")
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+DEMO_SRC = next((d for d in ("/usr/share/mabox-noctalia-ce/postits-demo", os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "../lib/demo/postits"))) if os.path.isdir(d)), "")
+DEMO_DIR = os.path.join(RUNTIME, "noctabox-postits-demo")
+MIN_W, MIN_H = 140, 100
+DATA = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "noctalia/plugins/data/mabox/notes")
+COLORS = {  # same names and values as plugins/notes/lib/notes.luau
+    "red": "#e5534b", "orange": "#f0883e", "yellow": "#d4a72c", "green": "#57ab5a", "teal": "#22a08c",
+    "cyan": "#5fd0ee", "blue": "#539bf5", "purple": "#986ee2", "pink": "#e275ad",
+}
+SAVE_MS = 600
+FONT_MIN, FONT_MAX, FONT_DEFAULT = 8, 28, 11
+TODO_DIR = os.path.expanduser("~/.todo")
+CALDIR = os.path.expanduser("~/caldir")
+AGENDA_MAX = 30
+AGENDA_DAYS = 30
+# Same due colours as plugins/todo/lib/todo.luau
+DUE_HEX = {"overdue": "#e5534b", "today": "#f0883e", "tomorrow": "#539bf5", "week": "#57ab5a", "later": "#986ee2", "nodate": "#888888"}
+PAPER = "#ece7d1"
+SIZES = [("Small", 200, 150), ("Medium", 300, 240), ("Large", 460, 360)]
+CSS = b"""
+.postit { background: #d4a72c; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.35); color: #222; }
+.postit-title { background: rgba(0,0,0,0.10); border-radius: 10px 10px 0 0; padding: 4px 8px; font-weight: bold; }
+.postit textview, .postit textview text { background: transparent; color: #222; }
+.postit-close { padding: 0 6px; min-height: 0; min-width: 0; border: none; box-shadow: none; background: none; color: rgba(0,0,0,0.55); }
+.postit-close:hover { color: #000; }
+.postit check { background: #fff; border: 1px solid rgba(0,0,0,0.55); min-width: 14px; min-height: 14px; border-radius: 3px; }
+.postit check:checked { background: #57ab5a; }
+.postit-x { background: rgba(0,0,0,0.55); color: #fff; border-radius: 14px; padding: 2px 12px; font-weight: bold; border: none; box-shadow: none; }
+.postit-x:hover { background: #e5534b; }
+.postit-grip { color: rgba(0,0,0,0.45); padding: 0 4px; }
+"""
+
+
+def output_positions():
+    """{(x, y): output name} from wlr-randr; GDK has no connector names."""
+    pos, name = {}, None
+    try:
+        lines = subprocess.run(["wlr-randr"], capture_output=True, text=True).stdout.splitlines()
+    except OSError:
+        return pos
+    for line in lines:
+        if line and not line[0].isspace():
+            name = line.split()[0]
+        m = re.match(r"\s+Position:\s*(-?\d+),(-?\d+)", line)
+        if m and name:
+            pos[(int(m.group(1)), int(m.group(2)))] = name
+    return pos
+
+
+def monitors():
+    """[(output name, Gdk.Monitor)]"""
+    display = Gdk.Display.get_default()
+    positions = output_positions()
+    out = []
+    for i in range(display.get_n_monitors()):
+        mon = display.get_monitor(i)
+        geom = mon.get_geometry()
+        out.append((positions.get((geom.x, geom.y), ""), mon))
+    return out
+
+
+def load_layout():
+    try:
+        with open(LAYOUT) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_layout(layout):
+    os.makedirs(STATE, exist_ok=True)
+    tmp = LAYOUT + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(layout, f, indent=1)
+    os.replace(tmp, LAYOUT)
+
+
+def notes_dir():
+    if DEMO:
+        return DEMO_DIR
+    try:
+        with open(os.path.join(DATA, "path")) as f:
+            custom = f.read().strip()
+    except OSError:
+        custom = ""
+    return custom.rstrip("/") or os.path.join(DATA, "notes")
+
+
+def split_note(raw):
+    """(header, body, fields): the header keeps its raw lines so a save never rewrites them."""
+    raw = raw.replace("\r\n", "\n")
+    fields, pos = {}, 0
+    while pos < len(raw):
+        nl = raw.find("\n", pos)
+        line = raw[pos:] if nl < 0 else raw[pos:nl]
+        m = re.match(r"^([A-Za-z]+):\s*(.*)$", line)
+        if m and m.group(1) in ("title", "tags", "order", "favorite", "color", "screen"):
+            fields[m.group(1)] = m.group(2).strip()
+        else:
+            if line == "" and nl >= 0:
+                pos = nl + 1
+            break
+        pos = len(raw) if nl < 0 else nl + 1
+    return raw[:pos], raw[pos:], fields
+
+
+IMG_RE = re.compile(r"^!\[[^\]]*\]\((.+)\)$")
+THUMB_W, THUMB_H = 180, 140
+THUMBS = {}  # (path, mtime) -> scaled pixbuf
+FENCE_RE = re.compile(r"^\s*```")
+HEAD_RE = re.compile(r"^(#{1,3}) ")
+QUOTE_RE = re.compile(r"^(> ?)")
+LIST_RE = re.compile(r"^(\s*(?:[-*+]|\d+\.) )")
+INLINE = [  # (regex, tag, marker length each side); code goes first and shields the rest
+    (re.compile(r"`([^`\n]+)`"), "code", 1),
+    (re.compile(r"\*\*([^*\n]+)\*\*"), "bold", 2),
+    (re.compile(r"(?<![\w*])\*(?!\s)([^*\n]*[^*\s])\*(?![\w*])"), "italic", 1),
+    (re.compile(r"(?<!\w)_(?!\s)([^_\n]*[^_\s])_(?!\w)"), "italic", 1),
+    (re.compile(r"~~([^~\n]+)~~"), "strike", 2),
+]
+LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|(?<![(\w])(https?://[^\s)]+)")
+
+
+class Note:
+    """One note file shown in a text view; writes back the body only."""
+
+    def __init__(self, path):
+        self.path, self.timer, self.dirty, self.loading, self.on_reload = path, 0, False, False, None
+        self.row_w = 0
+        self.view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=6, right_margin=6)
+        self.buf = self.view.get_buffer()
+        self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.widget.add(self.view)
+        self.links, self.fmt_idle, self.width_timer, self.img_sig, self.multi = [], 0, 0, [], False
+        self.make_tags()
+        self.load()
+        self.buf.connect("changed", self.on_changed)
+        self.view.drag_dest_add_uri_targets()
+        self.view.connect("drag-data-received", self.on_drop)
+        self.view.connect("size-allocate", self.on_width)
+        self.buf.connect("changed", self.queue_format)
+        self.view.connect("button-press-event", lambda _v, ev: setattr(self, "multi", ev.type != Gdk.EventType.BUTTON_PRESS) or False)
+        self.view.connect("button-release-event", self.on_click)
+        self.view.connect("key-press-event", self.on_key)
+        self.view.connect("focus-out-event", lambda *_: self.save() or False)
+        self.monitor = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        self.monitor.connect("changed", self.on_disk)
+
+    def load(self):
+        with open(self.path, encoding="utf-8") as f:
+            raw = f.read()
+        self.mtime = os.stat(self.path).st_mtime_ns
+        self.header, body, self.fields = split_note(raw)
+        self.loading = True
+        self.buf.set_text(body)
+        self.loading = False
+        self.dirty = False
+        self.show_images()
+        self.format()
+
+    def make_tags(self):
+        t = self.buf.create_tag
+        dim = Gdk.RGBA(0, 0, 0, 0.35)
+        shade = Gdk.RGBA(0, 0, 0, 0.14)
+        t("dim", foreground_rgba=dim)
+        t("code", family="monospace", background_rgba=shade)
+        t("codeblock", family="monospace", paragraph_background_rgba=shade, left_margin=10)
+        t("bold", weight=Pango.Weight.BOLD)
+        t("italic", style=Pango.Style.ITALIC)
+        t("strike", strikethrough=True)
+        t("h1", weight=Pango.Weight.BOLD, scale=1.4)
+        t("h2", weight=Pango.Weight.BOLD, scale=1.2)
+        t("h3", weight=Pango.Weight.BOLD, scale=1.05)
+        t("quote", style=Pango.Style.ITALIC, left_margin=14, foreground_rgba=Gdk.RGBA(0, 0, 0, 0.65))
+        t("link", foreground="#0b4f9e", underline=Pango.Underline.SINGLE)
+
+    def queue_format(self, _buf):
+        if not self.fmt_idle:
+            self.fmt_idle = GLib.idle_add(self.format)
+
+    def format(self):
+        """Style markdown on top of the raw text; the file keeps the plain markers."""
+        self.fmt_idle = 0
+        buf = self.buf
+        buf.remove_all_tags(buf.get_start_iter(), buf.get_end_iter())
+        self.links = []
+        in_code = False
+        img = []
+        for n in range(buf.get_line_count()):
+            ls = buf.get_iter_at_line(n)
+            le = ls.copy()
+            if not le.ends_line():
+                le.forward_to_line_end()
+            line = buf.get_text(ls, le, False)
+
+            def span(a, b, *tags):
+                x, y = ls.copy(), ls.copy()
+                x.forward_chars(a)
+                y.forward_chars(b)
+                for tag in tags:
+                    buf.apply_tag_by_name(tag, x, y)
+            if FENCE_RE.match(line):
+                in_code = not in_code
+                span(0, len(line), "codeblock", "dim")
+                continue
+            if in_code:
+                span(0, len(line), "codeblock")
+                continue
+            im = IMG_RE.match(line.strip())
+            if im:
+                img.append((n, im.group(1)))
+                continue
+            m = HEAD_RE.match(line)
+            if m:
+                span(0, len(line), "h" + str(len(m.group(1))))
+                span(0, len(m.group(0)), "dim")
+            m = QUOTE_RE.match(line)
+            if m:
+                span(0, len(line), "quote")
+                span(0, len(m.group(1)), "dim")
+            m = LIST_RE.match(line)
+            if m:
+                span(0, len(m.group(1)), "bold")
+            shield = []
+            urls = [(mm.start(), mm.end()) for mm in LINK_RE.finditer(line)]
+            for rx, tag, k in INLINE:
+                for mm in rx.finditer(line):
+                    if any(mm.start() < e and s0 < mm.end() for s0, e in shield):
+                        continue
+                    if tag != "code" and any(mm.start() < e and s0 < mm.end() for s0, e in urls):
+                        continue
+                    if tag == "code":
+                        shield.append((mm.start(), mm.end()))
+                    span(mm.start(), mm.end(), tag)
+                    span(mm.start(), mm.start() + k, "dim")
+                    span(mm.end() - k, mm.end(), "dim")
+            for mm in LINK_RE.finditer(line):
+                if any(mm.start() < e and s0 < mm.end() for s0, e in shield):
+                    continue
+                span(mm.start(), mm.end(), "link")
+                url = mm.group(2) or mm.group(3)
+                a = ls.get_offset() + mm.start()
+                self.links.append((a, a + mm.end() - mm.start(), url))
+        if img != self.img_sig:
+            GLib.idle_add(self.show_images)
+        return False
+
+    def on_click(self, view, ev):
+        """Click an image line to open the image; Ctrl+click opens a link."""
+        if ev.button != 1 or self.multi or self.buf.get_has_selection():
+            return False
+        ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
+        bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, int(ev.x), int(ev.y))
+        over, it = view.get_iter_at_location(bx, by)
+        off = it.get_offset()
+        if not ctrl:
+            path = self.thumb_at(view, bx, by)
+            if path:
+                open_image(path)
+                return True
+        for a, b, url in self.links:
+            if ctrl and over and a <= off < b:
+                subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+        return False
+
+    def image_line(self, it):
+        """Path and thumbnail position of the image line at it, or None."""
+        ls = it.copy()
+        ls.set_line_offset(0)
+        le = ls.copy()
+        if not le.ends_line():
+            le.forward_to_line_end()
+        m = IMG_RE.match(self.buf.get_text(ls, le, False).strip())
+        pix = le.copy()
+        if not m or not pix.backward_char() or not pix.get_pixbuf():
+            return None
+        return os.path.expanduser(m.group(1)), pix
+
+    def thumb_at(self, view, bx, by):
+        """The image whose thumbnail is under the pointer, not the padding beside it."""
+        line = self.image_line(view.get_line_at_y(by)[0])
+        if not line:
+            return None
+        path, pix = line
+        rect, pb = view.get_iter_location(pix), self.thumb(path)
+        if pb and rect.x <= bx < rect.x + pb.get_width() and rect.y <= by < rect.y + pb.get_height():
+            return path
+        return None
+
+    def on_key(self, _view, ev):
+        """Typing after an image goes to the line below, so the ![](path) line stays whole."""
+        if ev.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK) or self.buf.get_has_selection():
+            return False
+        enter = ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
+        uni = Gdk.keyval_to_unicode(ev.keyval)
+        if not enter and not (uni and chr(uni).isprintable()):
+            return False
+        it = self.buf.get_iter_at_mark(self.buf.get_insert())
+        le = it.copy()
+        if not le.ends_line():
+            le.forward_to_line_end()
+        if not self.image_line(it) or self.buf.get_text(it, le, False):
+            return False
+        self.cursor_below(le)
+        return enter
+
+    def cursor_below(self, end):
+        """Put the cursor on an empty line under the line that ends at end."""
+        n = end.get_line()
+        nxt = end.copy()
+        nxt.forward_line()  # False on an empty last line too, so compare line numbers
+        if nxt.get_line() == n or not nxt.ends_line():
+            self.buf.insert(end, "\n")
+        self.buf.place_cursor(self.buf.get_iter_at_line(n + 1))
+
+    def on_width(self, view, alloc):
+        w = alloc.width - 16
+        if w > THUMB_W and w != self.row_w:
+            self.row_w = w
+            if self.width_timer:
+                GLib.source_remove(self.width_timer)
+            self.width_timer = GLib.timeout_add(150, self.after_resize)
+
+    def after_resize(self):
+        self.width_timer = 0
+        self.show_images()
+        return False
+
+    def thumb(self, path):
+        path = os.path.expanduser(path)
+        try:
+            key = (path, os.stat(path).st_mtime_ns)
+        except OSError:
+            return None
+        if key not in THUMBS:
+            try:
+                THUMBS[key] = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMB_W, THUMB_H, True)
+            except GLib.Error:
+                return None
+        return THUMBS[key]
+
+    def show_images(self):
+        """Thumbnail under every ![](path) line; pixbufs are not part of get_text, so saves keep the text only."""
+        self.loading = True
+        try:
+            it = self.buf.get_start_iter()
+            while not it.is_end():
+                if it.get_pixbuf():
+                    end = it.copy()
+                    end.forward_char()
+                    self.buf.delete(it, end)
+                else:
+                    it.forward_char()
+            sig = []
+            for line in range(self.buf.get_line_count()):
+                start = self.buf.get_iter_at_line(line)
+                end = start.copy()
+                if not end.ends_line():
+                    end.forward_to_line_end()
+                m = IMG_RE.match(self.buf.get_text(start, end, False).strip())
+                if not m:
+                    continue
+                sig.append((line, m.group(1)))
+                pb = self.thumb(m.group(1))
+                if not pb:
+                    continue
+                # padded to the row width so the thumbnail always wraps under its text line
+                row = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, max(self.row_w, pb.get_width()), pb.get_height())
+                if not row:
+                    continue
+                row.fill(0)
+                pb.copy_area(0, 0, pb.get_width(), pb.get_height(), row, 0, 0)
+                self.buf.insert_pixbuf(end, row)
+            self.img_sig = sig
+        finally:
+            self.loading = False
+
+    def on_drop(self, view, ctx, x, y, data, info, time):
+        paths = []
+        cands = [Gio.File.new_for_uri(u).get_path() for u in data.get_uris() or []]
+        if not cands:  # some viewers drag the path as plain text
+            cands = [t.strip()[7:] if t.strip().startswith("file://") else t.strip() for t in (data.get_text() or "").splitlines()]
+        for path in cands:
+            if path and os.path.isfile(path) and (Gio.content_type_guess(path, None)[0] or "").startswith("image/"):
+                paths.append(path)
+        if not paths:
+            return
+        view.stop_emission_by_name("drag-data-received")
+        bx, by = view.window_to_buffer_coords(Gtk.TextWindowType.TEXT, x, y)
+        over, it = view.get_iter_at_location(bx, by)
+        if not over:
+            it = self.buf.get_end_iter()
+        if not it.ends_line():  # on an empty line forward_to_line_end jumps to the next one
+            it.forward_to_line_end()
+        text = "\n".join(f"![]({p})" for p in paths)
+        if not it.starts_line():
+            text = "\n" + text
+        self.buf.insert(it, text)
+        self.cursor_below(it)
+        self.save(force=True)
+        self.show_images()
+        view.grab_focus()
+        Gtk.drag_finish(ctx, True, False, time)
+
+    def switch_off(self):
+        """Drop the screen header line; the directory watch then closes the post-it."""
+        self.save(force=True)
+        if self.dirty:  # the typed text did not reach the file: keep the post-it
+            subprocess.run(["notify-send", "noctabox postits", f"Could not save {os.path.basename(self.path)}"])
+            return
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                raw = f.read().replace("\r\n", "\n")
+            header = split_note(raw)[0]
+            new = re.sub(r"(?m)^screen:.*\n?", "", header) + raw[len(header):]
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(new)
+            os.replace(tmp, self.path)
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"noctabox postits: {self.path}: {e}", file=sys.stderr)
+
+    def title(self):
+        if self.fields.get("title"):
+            return self.fields["title"]
+        for line in self.buf.get_text(self.buf.get_start_iter(), self.buf.get_end_iter(), False).splitlines():
+            if line.strip():
+                return line.lstrip("# \t").strip() or os.path.basename(self.path)
+        return "New post-it"
+
+    def set_color(self, name):
+        """Write the colour into the header; the body stays as typed."""
+        self.save(force=True)
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                raw = f.read().replace("\r\n", "\n")
+            header = split_note(raw)[0]
+            line = f"color: {name}\n"
+            if re.search(r"(?m)^color:", header):
+                new = re.sub(r"(?m)^color:.*\n?", line, header)
+            elif header.endswith("\n\n"):
+                new = header[:-1] + line + "\n"
+            elif header:
+                new = header + ("" if header.endswith("\n") else "\n") + line
+            else:
+                new = line + "\n"
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(new + raw[len(header):])
+            os.replace(tmp, self.path)
+            self.mtime = os.stat(self.path).st_mtime_ns
+            self.header, self.fields["color"] = new, name
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"noctabox postits: {self.path}: {e}", file=sys.stderr)
+            return
+        if self.on_reload:
+            self.on_reload()
+
+    def delete(self):
+        """Remove the note file; the directory watch closes the post-it."""
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+        self.dirty = False
+        try:
+            os.remove(self.path)
+        except OSError as e:
+            print(f"noctabox postits: {self.path}: {e}", file=sys.stderr)
+
+    def on_changed(self, _buf):
+        if self.loading:
+            return
+        self.dirty = True
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer = GLib.timeout_add(SAVE_MS, lambda: self.save(from_timer=True))
+
+    def on_disk(self, *_):
+        try:
+            changed = os.stat(self.path).st_mtime_ns != self.mtime
+        except OSError:
+            return
+        if changed and not self.dirty:
+            try:
+                self.load()
+            except (OSError, UnicodeDecodeError):
+                return
+            if self.on_reload:
+                self.on_reload()
+
+    def save(self, force=False, from_timer=False):
+        if self.timer and not from_timer:
+            GLib.source_remove(self.timer)
+        self.timer = 0
+        if not self.dirty:
+            return False
+        try:
+            if force:
+                # Closing: keep the typed body under whatever header the file has now.
+                with open(self.path, encoding="utf-8") as f:
+                    header = split_note(f.read())[0]
+                if header:  # an empty read is a half-written file: keep the old header
+                    self.header = header
+            elif os.stat(self.path).st_mtime_ns != self.mtime:
+                self.load()  # another writer (Notes panel) won: keep its version
+                subprocess.run(["notify-send", "noctabox postits", f"{os.path.basename(self.path)} changed elsewhere; your last edit was dropped"])
+                return False
+            body = self.buf.get_text(self.buf.get_start_iter(), self.buf.get_end_iter(), False)
+            if self.header and not self.header.endswith("\n"):
+                self.header += "\n"
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(self.header + body)
+            os.replace(tmp, self.path)
+            self.mtime = os.stat(self.path).st_mtime_ns
+            self.dirty = False
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"noctabox postits: {self.path}: {e}", file=sys.stderr)
+        return False
+
+
+def screen_notes():
+    """Paths of the notes that have a 'screen: true' header line."""
+    out = []
+    try:
+        names = sorted(os.listdir(notes_dir()))
+    except OSError:
+        return out
+    for name in names:
+        path = os.path.join(notes_dir(), name)
+        if not name.endswith(".md"):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                fields = split_note(f.read())[2]
+        except (OSError, UnicodeDecodeError):
+            continue
+        if fields.get("screen", "").strip().lower() == "true":
+            out.append(path)
+    return out
+
+
+# The todo.txt rules below mirror parse/build in plugins/todo/lib/todo.luau so a tick writes what the panel writes.
+def parse_task(raw):
+    t = {"raw": raw}
+    rest = raw
+    done = rest.startswith("x ")
+    if done:
+        rest = rest[2:]
+    m = re.match(r"^\(([A-Z])\) ", rest)
+    t["pri"] = m.group(1) if m else None
+    if m:
+        rest = rest[4:]
+    m = re.match(r"^(\d{4}-\d\d-\d\d) ", rest)
+    t["created"] = None
+    if m:
+        rest = rest[11:]
+        if done:
+            m2 = re.match(r"^(\d{4}-\d\d-\d\d) ", rest)
+            t["created"] = m2.group(1) if m2 else None
+            if m2:
+                rest = rest[11:]
+        else:
+            t["created"] = m.group(1)
+    m = re.search(r"(?<!\S)due:(\d{4}-\d\d-\d\d)(?!\S)", rest)
+    t["due"] = m.group(1) if m else None
+    rest = re.sub(r"(?<!\S)due:\d{4}-\d\d-\d\d(?!\S)", "", rest)
+    m = re.search(r"(?<!\S)color:([A-Za-z]+)(?!\S)", rest)
+    t["color"] = m.group(1) if m else None
+    rest = re.sub(r"(?<!\S)color:[A-Za-z]+(?!\S)", "", rest)
+    m = re.search(r"(?<!\S)note:(\S+)", rest)
+    t["note"] = m.group(1) if m else None
+    rest = re.sub(r"(?<!\S)note:\S+", "", rest)
+    t["pinned"] = re.search(r"(?<!\S)pin:1(?!\S)", rest) is not None
+    rest = re.sub(r"(?<!\S)pin:1(?!\S)", "", rest)
+    t["tags"] = re.findall(r"(?<!\S)[+@]\S+", rest)
+    t["text"] = re.sub(r"(?<!\S)[+@]\S+", "", rest).strip()
+    t["done"] = done
+    return t
+
+
+def encode_note(text):
+    return re.sub(r"[^A-Za-z0-9_.,-]", lambda c: "".join(f"%{b:02X}" for b in c.group(0).encode()), text)
+
+
+def decode_note(text):
+    return re.sub(r"(?:%[0-9A-Fa-f]{2})+", lambda m: bytes.fromhex(m.group(0).replace("%", "")).decode("utf-8", "replace"), text)
+
+
+def build_task(t):
+    parts = []
+    if t["pri"]:
+        parts.append(f"({t['pri']})")
+    if t["created"]:
+        parts.append(t["created"])
+    parts.append(t["text"])
+    parts += t["tags"]
+    if t["pinned"]:
+        parts.append("pin:1")
+    if t["note"]:
+        parts.append("note:" + encode_note(decode_note(t["note"])))
+    if t["color"]:
+        parts.append("color:" + t["color"])
+    if t["due"]:
+        parts.append("due:" + t["due"])
+    return " ".join(parts)
+
+
+def complete_line(raw):
+    t = parse_task(raw)
+    t["pri"] = None
+    return f"x {datetime.date.today().isoformat()} {build_task(t)}"
+
+
+def due_kind(due):
+    today = datetime.date.today().isoformat()
+    if not due:
+        return "nodate"
+    if due < today:
+        return "overdue"
+    if due == today:
+        return "today"
+    if due == (datetime.date.today() + datetime.timedelta(days=1)).isoformat():
+        return "tomorrow"
+    if due <= (datetime.date.today() + datetime.timedelta(days=7)).isoformat():
+        return "week"
+    return "later"
+
+
+class ListBody:
+    """Scrolling list of label rows for the tasks and agenda post-its."""
+
+    def __init__(self):
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin=4)
+        self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.widget.add(self.box)
+        self.on_color = None
+        self.cls = f"list{id(self)}"
+        self.box.get_style_context().add_class(self.cls)
+        self.font_css = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.font_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+
+    def save(self, **_):
+        pass
+
+    def set_font(self, pt):
+        self.font_css.load_from_data(f".{self.cls} label {{ font-size: {pt}pt; }}".encode())
+
+    def line(self, text, color, when, strike=False):
+        """One row: text on the left, a due-colour dot and the date on the right."""
+        row = Gtk.Box(spacing=6)
+        label = Gtk.Label(label=text, xalign=0, wrap=True)
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        row.pack_start(label, True, True, 0)
+        if when:
+            dot = Gtk.Label(xalign=1)
+            dot.set_markup(f'<span foreground="{color}">●</span> <small>{GLib.markup_escape_text(when)}</small>')
+            row.pack_end(dot, False, False, 0)
+        return row
+
+
+FILTERS = {"all": "", "overdue": "Overdue", "today": "Today", "tomorrow": "Tomorrow", "week": "Next 7 days", "later": "Later than 7 days", "nodate": "No date"}
+
+
+def task_matches(t, flt):
+    """The same due filters as the sort buttons in the Todo panel."""
+    if flt == "all":
+        return True
+    today = datetime.date.today()
+    due, kind = t["due"], due_kind(t["due"])
+    if flt == "nodate":
+        return not due
+    if flt == "later":
+        return bool(due) and due > (today + datetime.timedelta(days=7)).isoformat()
+    if flt == "week":
+        return bool(due) and today.isoformat() <= due <= (today + datetime.timedelta(days=7)).isoformat()
+    return kind == flt
+
+
+def open_todo():
+    try:
+        subprocess.Popen(["noctalia", "msg", "panel-open", "mabox/todo:main"])
+    except OSError as e:
+        print(f"noctabox postits: {e}", file=sys.stderr)
+    return False
+
+
+class Tasks(ListBody):
+    """Open tasks of one todo.txt list, or of every list for a filter (name "*"); ticking one writes the done line back."""
+
+    def __init__(self, name, flt="all"):
+        super().__init__()
+        self.name, self.flt = name, flt
+        self.refresh()
+        self.monitor = Gio.File.new_for_path(TODO_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        self.monitor.connect("changed", lambda _m, f, *_: f.get_basename() in [os.path.basename(p) for p in self.paths()] and self.refresh())
+        GLib.timeout_add_seconds(60, self.refresh)  # due colours follow midnight
+
+    def paths(self):
+        if self.name != "*":
+            return [os.path.join(TODO_DIR, self.name + ".txt")]
+        try:
+            names = sorted(n for n in os.listdir(TODO_DIR) if n.endswith(".txt") and not n.startswith(("done_", "report_")))
+        except OSError:
+            return []
+        return [os.path.join(TODO_DIR, n) for n in names]
+
+    def read(self):
+        out = []
+        for path in self.paths():
+            try:
+                with open(path, encoding="utf-8") as f:
+                    out += [(l, path) for l in f.read().split("\n") if l.strip()]
+            except (OSError, UnicodeDecodeError):
+                pass
+        return out
+
+    def refresh(self):
+        if self.box.get_parent() is None:  # its window is gone: stop the minute timer
+            return False
+        parsed = [dict(parse_task(raw), path=path) for raw, path in self.read()]
+        everything = [t for t in parsed if task_matches(t, self.flt)]
+        tasks = [t for t in everything if not t["done"]]
+        tasks.sort(key=lambda t: (t["due"] is None, t["due"] or "", t["pri"] or "Z"))
+        for child in self.box.get_children():
+            child.destroy()
+        for t in tasks + [t for t in everything if t["done"]]:  # done ones stay below, struck through
+            self.box.pack_start(self.row(t), False, False, 0)
+        if self.on_color:
+            if self.flt != "all":
+                self.on_color(DUE_HEX[self.flt])
+            else:
+                self.on_color(DUE_HEX[due_kind(tasks[0]["due"])] if tasks else DUE_HEX["nodate"])
+        self.box.show_all()
+        return True
+
+    def row(self, t):
+        row = Gtk.Box(spacing=6)
+        check = Gtk.CheckButton(active=t["done"], tooltip_text="Mark as open" if t["done"] else "Mark as done")
+        check.connect("toggled", lambda _c, raw=t["raw"], path=t["path"]: GLib.idle_add(self.toggle, raw, path))
+        row.pack_start(check, False, False, 0)
+        label = Gtk.Label(xalign=0, wrap=True)
+        if t["done"]:
+            label.set_markup(f'<s>{GLib.markup_escape_text(t["text"])}</s>')
+            label.set_opacity(0.45)
+        else:
+            label.set_text(t["text"])
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        open_panel = Gtk.EventBox()
+        open_panel.add(label)
+        open_panel.connect("button-press-event", lambda *_: open_todo())
+        row.pack_start(open_panel, True, True, 0)
+        if t["due"] and not t["done"]:
+            try:
+                when = datetime.date.fromisoformat(t["due"]).strftime("%x")
+            except ValueError:
+                when = t["due"]
+            dot = Gtk.Label(xalign=1)
+            dot.set_markup(f'<span foreground="{DUE_HEX[due_kind(t["due"])]}">●</span> <small>{GLib.markup_escape_text(when)}</small>')
+            row.pack_end(dot, False, False, 0)
+        # The groups (+word) and contexts (@word) of the task; a filter mixes the lists, so it also says which list the task is in.
+        info = list(t["tags"])
+        if self.name == "*":
+            info.append(os.path.basename(t["path"])[:-4])
+        if info:
+            where = Gtk.Label(xalign=1, opacity=0.55)
+            where.set_markup(f'<small>{GLib.markup_escape_text("  ".join(info))}</small>')
+            row.pack_end(where, False, False, 6)
+        return row
+
+    def toggle(self, raw, path):
+        # Re-read the file as it is now and change only this line; blank lines and the rest stay.
+        path = os.path.realpath(path)
+        try:
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            if raw in lines:
+                # Same as the panel: done lines get "x <date> " in front, reopening strips it.
+                lines[lines.index(raw)] = re.sub(r"^x (\d{4}-\d\d-\d\d )?", "", raw, count=1) if raw.startswith("x ") else complete_line(raw)
+                tmp = path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.write("\n".join(lines))
+                shutil.copymode(path, tmp)
+                os.replace(tmp, path)
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"noctabox postits: {path}: {e}", file=sys.stderr)
+        self.refresh()
+
+
+def unescape(text):
+    return re.sub(r"\\(.)", lambda m: "\n" if m.group(1) in "nN" else m.group(1), text)
+
+
+def add_months(day, n):
+    month = day.month - 1 + n
+    year, month = day.year + month // 12, month % 12 + 1
+    return day.replace(year=year, month=month)  # ValueError for a missing day (31st): that month is skipped
+
+
+def occurrences(start, rule, until_day):
+    """Start times of a recurring event up to until_day (simple RRULEs: FREQ, INTERVAL, COUNT, UNTIL, BYDAY for weekly)."""
+    r = dict(p.split("=", 1) for p in rule.split(";") if "=" in p)
+    freq, step = r.get("FREQ"), int(r.get("INTERVAL", 1))
+    count = int(r["COUNT"]) if "COUNT" in r else None
+    last = None
+    if "UNTIL" in r:
+        try:
+            last = datetime.datetime.strptime(r["UNTIL"][:8], "%Y%m%d").date()
+        except ValueError:
+            pass
+    days = [WEEKDAYS[d[-2:]] for d in r.get("BYDAY", "").split(",") if d[-2:] in WEEKDAYS]
+    out, n = [], 0
+    for k in range(5000):
+        if freq == "DAILY":
+            cands = [start + datetime.timedelta(days=k * step)]
+        elif freq == "WEEKLY":
+            monday = start - datetime.timedelta(days=start.weekday()) + datetime.timedelta(weeks=k * step)
+            cands = [monday + datetime.timedelta(days=d) for d in (sorted(days) or [start.weekday()])]
+            cands = [c for c in cands if c >= start]
+        elif freq in ("MONTHLY", "YEARLY"):
+            try:
+                cands = [add_months(start, k * step * (12 if freq == "YEARLY" else 1))]
+            except ValueError:
+                cands = []
+        else:
+            return [start]
+        for c in cands:
+            if (last and c.date() > last) or c.date() > until_day or (count is not None and n >= count):
+                return out
+            n += 1
+            out.append(c)
+    return out
+
+
+WEEKDAYS = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+
+
+def read_events(now):
+    """Upcoming events from caldir's .ics files as (start, all_day, summary), soonest first.
+
+    Floating and TZID times are taken as local time. Recurring events are expanded for AGENDA_DAYS.
+    """
+    events = []
+    horizon = now.date() + datetime.timedelta(days=AGENDA_DAYS)
+    for path in glob.glob(os.path.join(CALDIR, "*", "*.ics")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                text = re.sub(r"\r?\n[ \t]", "", f.read())
+        except (OSError, UnicodeDecodeError):
+            continue
+        for block in re.findall(r"BEGIN:VEVENT\r?\n(.*?)END:VEVENT", text, re.S):
+            block = re.sub(r"BEGIN:VALARM.*?END:VALARM", "", block, flags=re.S)
+            props = {}
+            for line in block.splitlines():
+                m = re.match(r"^([A-Z-]+)((?:;[^:]*)?):(.*)$", line)
+                if m and m.group(1) not in props:
+                    props[m.group(1)] = (m.group(2), m.group(3))
+            if props.get("STATUS", ("", ""))[1] == "CANCELLED":
+                continue
+            try:
+                start, all_day = parse_ics_time(*props["DTSTART"])
+                if "DTEND" in props:
+                    length = parse_ics_time(*props["DTEND"])[0] - start
+                else:
+                    length = datetime.timedelta(days=1) if all_day else datetime.timedelta()
+            except (KeyError, ValueError):
+                continue
+            skip = {v[:8] for k, v in re.findall(r"^EXDATE([^:]*):(.*)$", block, re.M) for v in v.split(",")}
+            summary = unescape(props.get("SUMMARY", ("", ""))[1]).strip() or "(no title)"
+            starts = occurrences(start, props["RRULE"][1], horizon) if "RRULE" in props else [start]
+            for st in starts:
+                if st.strftime("%Y%m%d") in skip:
+                    continue
+                end = st + length
+                if (end.date() > now.date()) if all_day else (end >= now):
+                    shown = datetime.datetime.combine(max(st.date(), now.date()), datetime.time()) if all_day and st.date() < now.date() else st
+                    events.append((shown, all_day, summary))
+    events.sort(key=lambda e: (e[0], not e[1]))
+    return events
+
+
+def parse_ics_time(params, value):
+    if "VALUE=DATE" in params and "T" not in value:
+        return datetime.datetime.strptime(value, "%Y%m%d"), True
+    if value.endswith("Z"):
+        utc = datetime.datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
+        return utc.astimezone().replace(tzinfo=None), False
+    return datetime.datetime.strptime(value, "%Y%m%dT%H%M%S"), False
+
+
+class Agenda(ListBody):
+    """Next events of the caldir calendars, read-only."""
+
+    def __init__(self):
+        super().__init__()
+        self.monitors = []
+        self.pending = 0
+        for d in [CALDIR] + glob.glob(os.path.join(CALDIR, "*", "")):
+            if os.path.isdir(d):
+                mon = Gio.File.new_for_path(d).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+                mon.connect("changed", self.on_change)
+                self.monitors.append(mon)
+        self.monitor = self  # same cancel() hook the other post-its have
+        self.refresh()
+        GLib.timeout_add_seconds(60, self.refresh)
+
+    def on_change(self, *_):
+        if not self.pending:  # a sync writes many files: refresh once afterwards
+            self.pending = GLib.timeout_add(500, self.later)
+
+    def later(self):
+        self.pending = 0
+        self.refresh()
+        return False
+
+    def cancel(self):
+        for mon in self.monitors:
+            mon.cancel()
+
+    def refresh(self):
+        if self.box.get_parent() is None:
+            return False
+        now = datetime.datetime.now()
+        events = read_events(now)[:AGENDA_MAX]
+        for child in self.box.get_children():
+            child.destroy()
+        for start, all_day, summary in events:
+            kind = due_kind(max(start.date(), now.date()).isoformat())
+            when = {"today": "Today", "tomorrow": "Tomorrow"}.get(kind) or start.strftime("%a %x")
+            if not all_day:
+                when += start.strftime(" %H:%M")
+            self.box.pack_start(self.line(summary, DUE_HEX[kind], when), False, False, 0)
+        if not events:
+            self.box.pack_start(Gtk.Label(label="No upcoming events", xalign=0), False, False, 0)
+        if self.on_color:
+            self.on_color(DUE_HEX[due_kind(max(events[0][0].date(), now.date()).isoformat())] if events else DUE_HEX["nodate"])
+        self.box.show_all()
+        return True
+
+
+CONF = os.path.expanduser("~/.config/mabox-noctalia-ce/postits.conf")  # the Todo plugin writes the same path
+
+
+def conf_keys():
+    """Window keys switched on in postits.conf: lines 'tasks LIST' and 'agenda'."""
+    keys = set()
+    if DEMO:
+        return keys
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            for line in f.read().split("\n"):
+                kind, _, rest = line.strip().partition(" ")
+                name, _, flt = rest.strip().partition(" ")
+                if kind == "tasks" and name and "/" not in name:
+                    flt = flt.strip() if flt.strip() in FILTERS else "all"
+                    keys.add(f"tasks:{name if flt == 'all' else '*'}:{flt}")  # a filter covers every list
+                elif kind == "agenda":
+                    keys.add("agenda")
+    except (OSError, UnicodeDecodeError):
+        pass
+    return keys
+
+
+def open_image(path):
+    for prog in dict.fromkeys([conf_viewer(), "xdg-open"]):
+        try:
+            subprocess.Popen([prog, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:
+            continue
+
+
+def conf_viewer():
+    """Program for a click on an image line: 'viewer NAME' in postits.conf, else xdg-open."""
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            for line in f.read().split("\n"):
+                kind, _, name = line.strip().partition(" ")
+                if kind == "viewer" and name.strip() in ("pix", "luciole"):
+                    return name.strip()
+    except (OSError, UnicodeDecodeError):
+        pass
+    return "xdg-open"
+
+
+def conf_set(key, on):
+    line = "agenda" if key == "agenda" else "tasks " + " ".join(key.split(":")[1:])
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            lines = [l for l in f.read().split("\n") if l.strip()]
+    except (OSError, UnicodeDecodeError):
+        lines = []
+    plain = line[:-4] if line.endswith(" all") else None  # an older line without a filter means "all"
+    flt = key.split(":")[-1] if key.startswith("tasks:") and not key.endswith(":all") else None
+    # A filter is one post-it for every list: drop its lines whatever list name they carry.
+    lines = [l for l in lines if l != line and l != plain and not (flt and re.fullmatch(r"tasks \S+ " + re.escape(flt), l))] + ([line] if on else [])
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    tmp = CONF + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("".join(l + "\n" for l in lines))
+    os.replace(tmp, CONF)
+
+
+def color_item(label, on_pick):
+    """Menu entry with one coloured dot per note colour."""
+    item = Gtk.MenuItem(label=label)
+    sub = Gtk.Menu()
+    for name, hex_color in COLORS.items():
+        row = Gtk.MenuItem()
+        lab = Gtk.Label(xalign=0)
+        lab.set_markup(f'<span foreground="{hex_color}">●</span>  {name.capitalize()}')
+        row.add(lab)
+        row.connect("activate", lambda _i, n=name: on_pick(n))
+        sub.append(row)
+    item.set_submenu(sub)
+    return item
+
+
+def delete_item(label, on_confirm):
+    """Two clicks: the entry opens Yes / Cancel."""
+    item = Gtk.MenuItem(label=label)
+    sub = Gtk.Menu()
+    yes = Gtk.MenuItem(label="Yes, delete")
+    yes.connect("activate", lambda _i: on_confirm())
+    sub.append(yes)
+    sub.append(Gtk.MenuItem(label="Cancel"))
+    item.set_submenu(sub)
+    return item
+
+
+class Postit(Gtk.Window):
+    def __init__(self, key, title, content, hex_color, layout, layer, slot=0):
+        super().__init__()
+        self.key, self.layout = key, layout
+        self.outs = monitors()
+        saved = layout.get(key, {})
+        self.x, self.y = saved.get("x", 60 + 30 * slot), saved.get("y", 60 + 30 * slot)
+        self.w, self.h = saved.get("w", 260), saved.get("h", 200)
+        # A saved output that is gone falls back to the first one.
+        names = [n for n, _ in self.outs]
+        self.output = saved.get("output") if saved.get("output") in names else names[0]
+        mon = dict(self.outs)[self.output]
+        geom = mon.get_geometry()
+        self.w, self.h = min(self.w, geom.width), min(self.h, geom.height)
+
+        GtkLayerShell.init_for_window(self)
+        self.layer = layer
+        GtkLayerShell.set_layer(self, layer)
+        # -1 ignores other surfaces' exclusive zones; with 0 a docked panel pushes the post-its aside, off the output.
+        GtkLayerShell.set_exclusive_zone(self, -1)
+        GtkLayerShell.set_namespace(self, "noctabox-postits")
+        GtkLayerShell.set_monitor(self, mon)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+        self.apply_margins()
+        visual = self.get_screen().get_rgba_visual()
+        if visual:
+            self.set_visual(visual)
+        self.set_app_paintable(True)
+        self.set_size_request(int(self.w), int(self.h))
+
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=8)
+        frame.get_style_context().add_class("postit")
+        tint = Gtk.CssProvider()
+        tint.load_from_data(f".postit {{ background: {hex_color}; }}".encode())
+        frame.get_style_context().add_provider(tint, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        font = saved.get("font", FONT_DEFAULT)
+        self.font = min(FONT_MAX, max(FONT_MIN, int(font))) if isinstance(font, (int, float)) else FONT_DEFAULT
+        self.content = content
+        self.font_css = Gtk.CssProvider()
+        content.get_child().get_style_context().add_provider(self.font_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        self.apply_font()
+        self.title_label = Gtk.Label(label=title, ellipsize=Pango.EllipsizeMode.END)
+        self.on_close = self.on_close_all = self.on_remove = self.on_color = self.on_delete = None
+        buttons = []
+        for glyph, tip, name in (("–", "Hide (comes back on the next start)", "on_close"), ("✕", "Remove from screen (the note is kept)", "on_remove")):
+            btn = Gtk.Button(label=glyph, relief=Gtk.ReliefStyle.NONE, tooltip_text=tip)
+            btn.get_style_context().add_class("postit-close")
+            btn.connect("clicked", lambda _b, name=name: getattr(self, name) and getattr(self, name)())
+            buttons.append(btn)
+        bar = Gtk.Box()
+        bar.set_center_widget(self.title_label)
+        for btn in reversed(buttons):
+            bar.pack_end(btn, False, False, 0)
+        head = Gtk.EventBox()
+        head.add(bar)
+        head.get_style_context().add_class("postit-title")
+        self.head_css = Gtk.CssProvider()
+        head.get_style_context().add_provider(self.head_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        head.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        head.connect("button-press-event", self.head_press)
+        head.connect("motion-notify-event", self.drag_move)
+        head.connect("button-release-event", self.drag_end)
+        frame.pack_start(head, False, False, 0)
+        frame.pack_start(content, True, True, 0)
+
+        grip = Gtk.EventBox(halign=Gtk.Align.END)
+        grip.add(Gtk.Label(label="◢"))
+        grip.get_style_context().add_class("postit-grip")
+        grip.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        grip.connect("button-press-event", self.grip_start)
+        grip.connect("motion-notify-event", self.grip_move)
+        grip.connect("button-release-event", self.drag_end)
+        frame.pack_start(grip, False, False, 0)
+        self.add(frame)
+        self.show_all()
+
+    def apply_margins(self):
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, max(0, int(self.y)))
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, max(0, int(self.x)))
+
+    # Pointer coordinates are surface-relative, so while the window follows the
+    # pointer they stay at the press point: each event's offset is the new step.
+    def head_press(self, widget, ev):
+        if ev.button == 3:
+            menu = Gtk.Menu()
+            for name, w, h in SIZES:
+                item = Gtk.MenuItem(label=f"{name}  {w}x{h}")
+                item.connect("activate", lambda _i, w=w, h=h: self.set_size(w, h))
+                menu.append(item)
+            menu.append(Gtk.SeparatorMenuItem())
+            for label, step in (("Text bigger", 1), ("Text smaller", -1)):
+                item = Gtk.MenuItem(label=f"{label}  ({self.font} pt)")
+                item.connect("activate", lambda _i, step=step: self.set_font(self.font + step))
+                menu.append(item)
+            menu.append(Gtk.SeparatorMenuItem())
+            if self.on_color:
+                menu.append(color_item("Colour", self.on_color))
+            if self.on_delete:
+                menu.append(delete_item("Delete note…", self.on_delete))
+            if self.on_color or self.on_delete:
+                menu.append(Gtk.SeparatorMenuItem())
+            for label, cb in (("Hide this one", self.on_close), ("Close all", self.on_close_all), ("Remove from screen", self.on_remove)):
+                item = Gtk.MenuItem(label=label)
+                item.connect("activate", lambda _i, cb=cb: cb and cb())
+                menu.append(item)
+            menu.show_all()
+            # A popup stays below the layer surfaces above its parent, so lift this post-it while the menu is open.
+            GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+            def restore(_m):
+                if self.get_window():
+                    GtkLayerShell.set_layer(self, self.layer)
+            menu.connect("hide", restore)
+            menu.connect("deactivate", restore)
+            menu.popup_at_pointer(ev)
+        elif ev.button == 1:
+            self.p0 = (ev.x_root, ev.y_root)
+            self.dragging = "move"
+            self.last = ev.time
+        return True
+
+    def set_size(self, w, h):
+        self.w, self.h = w, h
+        self.set_size_request(w, h)
+        self.resize(w, h)
+        self.save_pos()
+
+    def set_head_color(self, hex_color):
+        self.head_css.load_from_data(f".postit-title {{ background: {hex_color or 'rgba(0,0,0,0.10)'}; }}".encode())
+
+    def apply_font(self):
+        self.font_css.load_from_data(f"textview, textview text {{ font-size: {self.font}pt; }}".encode())
+        if hasattr(self.content, "set_font"):
+            self.content.set_font(self.font)
+
+    def set_font(self, pt):
+        self.font = min(FONT_MAX, max(FONT_MIN, pt))
+        self.apply_font()
+        self.save_pos()
+
+    def save_pos(self):
+        self.layout[self.key] = {"x": int(self.x), "y": int(self.y), "w": int(self.w), "h": int(self.h), "output": self.output, "font": self.font}
+        save_layout(self.layout)
+
+    def drag_move(self, widget, ev):
+        # Events that arrive before the compositor has moved the surface carry stale coordinates.
+        if getattr(self, "dragging", None) == "move" and ev.time - self.last >= 40:
+            self.last = ev.time
+            self.x = max(0, self.x + ev.x_root - self.p0[0])
+            self.y = max(0, self.y + ev.y_root - self.p0[1])
+            self.moved = True
+            self.apply_margins()
+        return True
+
+    def grip_start(self, widget, ev):
+        if ev.button == 1:
+            self.p0 = (ev.x_root, ev.y_root)
+            self.dragging = "size"
+            self.size0 = (self.w, self.h)
+        return True
+
+    def grip_move(self, widget, ev):
+        if getattr(self, "dragging", None) == "size":
+            # The top-left corner is fixed while resizing, so the offset from the press point is absolute.
+            mon = dict(self.outs)[self.output].get_geometry()
+            self.w = min(mon.width, max(MIN_W, self.size0[0] + ev.x_root - self.p0[0]))
+            self.h = min(mon.height, max(MIN_H, self.size0[1] + ev.y_root - self.p0[1]))
+            self.moved = True
+            self.set_size_request(int(self.w), int(self.h))
+            self.resize(int(self.w), int(self.h))
+        return True
+
+    def drag_end(self, widget, ev):
+        if getattr(self, "dragging", None):
+            self.dragging = None
+            if not getattr(self, "moved", False):
+                return True
+            self.moved = False
+            self.save_pos()
+        return True
+
+
+class NewDialog(Gtk.Window):
+    """Name and colour for a new note post-it; Enter creates it, Esc cancels."""
+    def __init__(self, mon, layer, on_create):
+        super().__init__()
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_namespace(self, "noctabox-postits-new")
+        GtkLayerShell.set_monitor(self, mon)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
+        self.color = "yellow"
+        self.on_create = on_create
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=14)
+        self.entry = Gtk.Entry(placeholder_text="Name", width_chars=28)
+        self.entry.connect("activate", lambda _e: self.create())
+        box.pack_start(self.entry, False, False, 0)
+        row = Gtk.Box(spacing=6)
+        self.dots = {}
+        first = None
+        for name, hex_color in COLORS.items():
+            b = Gtk.RadioButton(group=first, draw_indicator=False, relief=Gtk.ReliefStyle.NONE, tooltip_text=name.capitalize())
+            first = first or b
+            lab = Gtk.Label()
+            lab.set_markup(f'<span foreground="{hex_color}" size="x-large">●</span>')
+            b.add(lab)
+            b.connect("toggled", lambda b, n=name: b.get_active() and setattr(self, "color", n))
+            self.dots[name] = b
+            row.pack_start(b, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        cancel = Gtk.Button(label="Cancel")
+        cancel.connect("clicked", lambda _b: self.destroy())
+        ok = Gtk.Button(label="Create")
+        ok.connect("clicked", lambda _b: self.create())
+        buttons.pack_start(cancel, False, False, 0)
+        buttons.pack_start(ok, False, False, 0)
+        box.pack_start(buttons, False, False, 0)
+        self.connect("key-press-event", lambda _w, ev: ev.keyval == Gdk.KEY_Escape and self.destroy())
+        self.add(box)
+        self.dots["yellow"].set_active(True)
+        self.show_all()
+        self.entry.grab_focus()
+
+    def create(self):
+        self.on_create(self.entry.get_text().strip(), self.color)
+        self.destroy()
+
+
+class CloseChip(Gtk.Window):
+    """Top-right ⚙ and ✕ on the monitor of the first post-it: the menu for all post-its, and close all."""
+    def __init__(self, mon, layer, on_click, build_menu):
+        super().__init__()
+        self.layer = layer
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, layer)
+        GtkLayerShell.set_namespace(self, "noctabox-postits-x")
+        GtkLayerShell.set_monitor(self, mon)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 8)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 8)
+        visual = self.get_screen().get_rgba_visual()
+        if visual:
+            self.set_visual(visual)
+        self.set_app_paintable(True)
+        box = Gtk.Box(spacing=6)
+        gear = Gtk.Button(label="⚙", relief=Gtk.ReliefStyle.NONE, tooltip_text="Post-it settings")
+        btn = Gtk.Button(label="✕", relief=Gtk.ReliefStyle.NONE, tooltip_text="Close all post-its")
+        for b in (gear, btn):
+            b.get_style_context().add_class("postit-x")
+            box.pack_start(b, False, False, 0)
+        btn.connect("clicked", lambda _b: on_click())
+        gear.connect("clicked", lambda _b: self.popup(gear, build_menu()))
+        self.add(box)
+        self.show_all()
+
+    def popup(self, widget, menu):
+        menu.show_all()
+        # A popup stays below the layer surfaces above its parent, so lift the chip while the menu is open.
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+
+        def restore(_m):
+            if self.get_window():
+                GtkLayerShell.set_layer(self, self.layer)
+        menu.connect("hide", restore)
+        menu.connect("deactivate", restore)
+        menu.popup_at_widget(widget, Gdk.Gravity.SOUTH_EAST, Gdk.Gravity.NORTH_EAST, None)
+
+
+def main():
+    pidfile = os.path.join(RUNTIME, "noctabox-postits-demo.pid" if DEMO else "noctabox-postits.pid")
+    try:
+        with open(pidfile) as f:
+            pid = int(f.read())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            running = b"postits" in f.read()
+        if running:
+            os.kill(pid, 15)
+            return 0
+    except (OSError, ValueError):
+        pass
+    if DEMO and not DEMO_SRC:
+        subprocess.run(["notify-send", "noctabox postits", "Demo notes not found"])
+        return 1
+    if DEMO:
+        shutil.rmtree(DEMO_DIR, ignore_errors=True)
+        os.makedirs(DEMO_DIR)
+        for name in os.listdir(DEMO_SRC):
+            src = os.path.join(DEMO_SRC, name)
+            if name.endswith(".md"):
+                with open(src, encoding="utf-8") as f:
+                    text = f.read().replace("@DIR@", DEMO_SRC)
+                with open(os.path.join(DEMO_DIR, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+    layer = GtkLayerShell.Layer.TOP if "--front" in sys.argv or DEMO else GtkLayerShell.Layer.BOTTOM
+    with open(pidfile, "w") as f:
+        f.write(str(os.getpid()))
+    shown = {}  # note path -> (Note, Postit)
+    hidden = set()  # closed for this session only
+    pending = [0]
+    opened = [0]  # cascade slot for notes without a saved position
+
+    def quit_all():
+        for n, _ in shown.values():
+            n.save(force=True)
+        Gtk.main_quit()
+
+    signal_add(GLib.PRIORITY_DEFAULT, 15, quit_all)
+    try:
+        css = Gtk.CssProvider()
+        css.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        layout = load_layout()
+
+        args = sys.argv[1:]
+        cli = set() if DEMO else {"tasks:" + args[i + 1] + ":all" for i, a in enumerate(args) if a in ("--tasks", "--task") and i + 1 < len(args) and "/" not in args[i + 1]}
+        if "--agenda" in args and not DEMO:
+            cli.add("agenda")
+
+        def close(key):
+            body, win = shown.pop(key)
+            body.save(force=True)
+            body.monitor.cancel()
+            win.destroy()
+
+        def open_extra(key):
+            if key == "agenda":
+                body, title = Agenda(), "Agenda"
+            else:
+                _, name, flt = key.split(":")
+                body = Tasks(name, flt)
+                title = "Tasks · " + (FILTERS[flt] if name == "*" else body.name + (" · " + FILTERS[flt] if flt != "all" else ""))
+            if key.startswith("tasks:") and key not in layout and key.split(":")[1] == "*":  # a filter keeps the place it had for a list
+                for k in layout:
+                    if k.startswith("tasks:") and k.endswith(":" + flt):
+                        layout[key] = layout[k]
+                        break
+            old = key[:-4]  # position saved before lists had filters
+            if key.endswith(":all") and key not in layout and old in layout:
+                layout[key] = layout[old]
+            win = Postit(key, title, body.widget, PAPER, layout, layer, opened[0])
+            opened[0] += 1
+            body.on_color = win.set_head_color
+            body.refresh()
+            win.on_close = lambda k=key: hide(k)
+            win.on_remove = lambda k=key: remove_extra(k)
+            win.on_close_all = quit_all
+            shown[key] = (body, win)
+
+        def remove_extra(key):
+            if key in conf_keys():
+                try:
+                    conf_set(key, False)
+                except OSError as e:
+                    print(f"noctabox postits: {CONF}: {e}", file=sys.stderr)
+            hide(key)  # also when it came from a command line option
+
+        def sync():
+            """Open a post-it for every note, list or agenda switched on, close the ones switched off."""
+            pending[0] = 0
+            on = screen_notes()
+            extra = cli | conf_keys()
+            hidden.intersection_update(set(on) | extra)  # switched off elsewhere: it may come back
+            want = [p for p in on if p not in hidden]
+            for path in [p for p in shown if p not in want and p not in extra]:
+                close(path)
+            for path in want:
+                if path in shown:
+                    continue
+                try:
+                    note = Note(path)
+                except (OSError, UnicodeDecodeError):
+                    continue
+                win = Postit(os.path.basename(path), note.title(), note.widget, COLORS["yellow"], layout, layer, opened[0])
+                win.set_head_color(COLORS.get(note.fields.get("color")))
+                opened[0] += 8 if DEMO else 1  # demo notes spread out instead of stacking
+                win.on_close = lambda p=path: hide(p)
+                win.on_close_all = quit_all
+                win.on_remove = note.switch_off
+                win.on_color = note.set_color
+                win.on_delete = note.delete
+                note.on_reload = lambda n=note, w=win: (w.title_label.set_text(n.title()), w.set_head_color(COLORS.get(n.fields.get("color"))))
+                shown[path] = (note, win)
+            for key in sorted(extra):
+                if key in shown or key in hidden:
+                    continue
+                if key.startswith("tasks:") and key.split(":")[1] != "*" and not os.path.exists(os.path.join(TODO_DIR, key.split(":")[1] + ".txt")):
+                    continue  # list deleted or renamed outside the panel
+                open_extra(key)
+            return False
+
+        def hide(path):
+            if path not in shown:
+                return
+            close(path)
+            hidden.add(path)
+            if not shown:
+                Gtk.main_quit()
+
+        sync()
+        if not shown:
+            subprocess.run(["notify-send", "noctabox postits", "Nothing to show: switch on a note, a todo list or the agenda"])
+            return 1
+
+        def new_note(title, color):
+            name = f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{random.randint(1000, 9999)}.md"
+            head = f"title: {' '.join(title.split())}\n" if title else ""
+            try:
+                os.makedirs(notes_dir(), exist_ok=True)
+                with open(os.path.join(notes_dir(), name), "x", encoding="utf-8") as f:
+                    f.write(f"{head}tags: \ncolor: {color}\nscreen: true\n\n")
+            except OSError as e:
+                subprocess.run(["notify-send", "noctabox postits", f"Could not create a note: {e}"])
+
+        def all_menu():
+            notes = [n for n, _ in shown.values() if isinstance(n, Note)]
+            wins = [w for _, w in shown.values()]
+            menu = Gtk.Menu()
+
+            def add(label, cb):
+                item = Gtk.MenuItem(label=label)
+                item.connect("activate", lambda _i: cb())
+                menu.append(item)
+            add("New post-it…", lambda: NewDialog(dict(first.outs)[first.output], layer, new_note))
+            menu.append(color_item("Colour all", lambda c: [n.set_color(c) for n in notes]))
+            size = Gtk.MenuItem(label="Size all")
+            sub = Gtk.Menu()
+            for name, w, h in SIZES:
+                it = Gtk.MenuItem(label=f"{name}  {w}x{h}")
+                it.connect("activate", lambda _i, w=w, h=h: [x.set_size(w, h) for x in wins])
+                sub.append(it)
+            size.set_submenu(sub)
+            menu.append(size)
+            add("Text bigger", lambda: [x.set_font(x.font + 1) for x in wins])
+            add("Text smaller", lambda: [x.set_font(x.font - 1) for x in wins])
+            menu.append(Gtk.SeparatorMenuItem())
+            if not DEMO:
+                add("Toggle Notes", lambda: subprocess.Popen(["noctabox", "pinned", "notes"]))
+            add("Toggle demo post-its", lambda: subprocess.Popen([os.path.realpath(__file__), "--demo"], start_new_session=True))
+            add("Remove all from screen", lambda: ([n.switch_off() for n in notes], [remove_extra(k) for k in [k for k, (b, _) in shown.items() if not isinstance(b, Note)]]))
+            if notes:
+                menu.append(delete_item(f"Delete {len(notes)} note{'s' if len(notes) != 1 else ''}…", lambda: [n.delete() for n in notes]))
+            return menu
+
+        first = next(iter(shown.values()))[1]
+        chip = CloseChip(dict(first.outs)[first.output], layer, quit_all, all_menu)
+
+        def on_timer():
+            sync()
+            if not shown:
+                Gtk.main_quit()
+            return False
+
+        def on_dir(_mon, f, _other, _event):
+            if f.get_basename().endswith(".tmp"):
+                return
+            if not pending[0]:
+                pending[0] = GLib.timeout_add(200, on_timer)
+
+        def on_conf(_mon, f, _other, _event):
+            if f.get_basename() == "postits.conf":
+                on_dir(_mon, f, _other, _event)
+
+        watch = Gio.File.new_for_path(notes_dir()).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        watch.connect("changed", on_dir)
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        conf_watch = Gio.File.new_for_path(os.path.dirname(CONF)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        conf_watch.connect("changed", on_conf)
+        Gtk.main()
+    finally:
+        try:
+            os.unlink(pidfile)
+        except OSError:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -441,7 +441,7 @@ local function done()
 end
 
 local function openFolder(p)
-  noctalia.runAsync({ "mb-files", p.open })
+  noctalia.runAsync({ "noctabox", "files", p.open })
   done()
 end
 
@@ -458,7 +458,7 @@ local function openDrive(d)
   noctalia.runAsync({ "udisksctl", "mount", "-b", d.dev }, function(r)
     local mp = string.match(r.stdout or "", " at (/[^\n]-)%.?%s*$")
     if mp then
-      noctalia.runAsync({ "mb-files", mp })
+      noctalia.runAsync({ "noctabox", "files", mp })
     else
       noctalia.runAsync({ "notify-send", "-a", "Places", "Mount failed", d.name .. ": " .. noctalia.string.trim(r.stderr or "") })
     end
@@ -639,7 +639,7 @@ local function toggleDir(path)
 end
 
 -- Terminal from the Agents plugin setting, then $TERMINAL, then the first installed one.
-local TERMINAL = [[t=$(sed -n 's/^terminal=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-agent-sessions.conf" 2>/dev/null)
+local TERMINAL = [[t=$(sed -n 's/^terminal=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/agent-sessions.conf" 2>/dev/null)
 for t in "$t" ${TERMINAL%% *} foot kitty alacritty terminator xfce4-terminal xterm; do
   if [ -n "$t" ] && command -v "$t" >/dev/null; then cd "$1" && exec setsid "$t"; fi
 done]]
@@ -1530,7 +1530,7 @@ render = function()
       ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
         logo(),
         ui.label({ text = "Places" }),
-        ui.label({ text = hotkey("mb-pinned places"), color = "outline_variant", flexGrow = 1 }),
+        ui.label({ text = hotkey("noctabox pinned places"), color = "outline_variant", flexGrow = 1 }),
         ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() pinSide.close("places", pinned) end }),
       }),
       ui.column({ gap = 8, fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {

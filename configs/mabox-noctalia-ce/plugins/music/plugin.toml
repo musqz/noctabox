@@ -5,7 +5,7 @@ plugin_api = 43
 author = "mabox"
 license = "MIT"
 icon = "music"
-description = "Play and shuffle the mb-music CSV list through mpv; controls via the MPRIS media widget."
+description = "Play and shuffle the noctabox-music CSV list through mpv; controls via the MPRIS media widget."
 dependencies = ["mpv", "socat", "yt-dlp", "mpv-mpris", "playerctl"]
 tags = ["launcher", "audio", "music"]
 

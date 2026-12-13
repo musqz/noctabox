@@ -5,7 +5,7 @@ plugin_api = 43
 author = "mabox"
 license = "MIT"
 icon = "currency-bitcoin"
-description = "Convert an amount in a currency to LTC, BTC and more at the latest Kraken price (mb-crypto)."
+description = "Convert an amount in a currency to LTC, BTC and more at the latest Kraken price (noctabox crypto)."
 tags = ["utility"]
 
 [[panel]]

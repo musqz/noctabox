@@ -1,5 +1,5 @@
 --!nonstrict
--- Update actions of the bar button: pending counts from mb-updates-ce, buttons start the upgrade in a terminal.
+-- Update actions of the bar button: pending counts from noctabox updates, buttons start the upgrade in a terminal.
 local hotkey = require("./hotkey.luau")
 local solid = require("./solid.luau")
 local SOURCES = { { "repo", "Repo" }, { "aur", "AUR" }, { "flatpak", "Flatpak" }, { "snap", "Snap" }, { "npm", "npm" }, { "pipx", "pipx" } }
@@ -14,7 +14,7 @@ local view = "main"
 local render
 
 local function dir()
-  return (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/mb-updates/"
+  return (noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/noctabox-updates/"
 end
 
 local function load()
@@ -120,7 +120,7 @@ end
 
 -- systemd prints spans as "1h 30min" or "1d"; the panel works in minutes.
 local function loadInterval()
-  noctalia.runAsync({ "mb-updates-ce", "interval" }, function(result)
+  noctalia.runAsync({ "noctabox", "updates", "interval" }, function(result)
     local out = result.stdout or ""
     local n = (tonumber(string.match(out, "(%d+)w")) or 0) * 10080 + (tonumber(string.match(out, "(%d+)d")) or 0) * 1440 + (tonumber(string.match(out, "(%d+)h")) or 0) * 60 + (tonumber(string.match(out, "(%d+)min")) or 0)
     every = n > 0 and n or nil
@@ -136,7 +136,7 @@ local function saveInterval()
     return
   end
   everyError = nil
-  noctalia.runAsync({ "mb-updates-ce", "interval", string.format("%d", n) }, function(result)
+  noctalia.runAsync({ "noctabox", "updates", "interval", string.format("%d", n) }, function(result)
     if result.exitCode ~= 0 then
       everyError = "Could not set the interval"
       render()
@@ -163,7 +163,7 @@ end
 
 local function start(argv)
   panel.close()
-  local cmd = { "setsid", "-f", "mb-updates-ce" }
+  local cmd = { "setsid", "-f", "noctabox", "updates" }
   for _, a in ipairs(argv) do
     table.insert(cmd, a)
   end
@@ -238,7 +238,7 @@ render = function()
     onClick = function()
       checking = true
       render()
-      noctalia.runAsync({ "mb-updates-ce", "check" }, function()
+      noctalia.runAsync({ "noctabox", "updates", "check" }, function()
         checking = false
         load()
         render()

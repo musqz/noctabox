@@ -23,9 +23,9 @@ function M.name(path)
   return string.match(path, "([^/]+)/*$") or path
 end
 
--- mb-wallpaper-dir checks the folder and notifies; it exits non-zero when nothing is set.
+-- noctabox wallpaper-dir checks the folder and notifies; it exits non-zero when nothing is set.
 function M.apply(path, cb)
-  noctalia.runAsync({ "mb-wallpaper-dir", path }, function(r)
+  noctalia.runAsync({ "noctabox", "wallpaper-dir", path }, function(r)
     if cb then
       cb(r)
     end

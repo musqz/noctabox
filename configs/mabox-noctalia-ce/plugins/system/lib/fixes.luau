@@ -180,9 +180,9 @@ return {
     topic = "Display",
     keywords = "black dim ddc blank wake lock screen off monitor backlight",
     when = "The screen was dimmed or blanked by idle and does not come back.",
-    how = "Runs mb-screen-on, which removes the dim layer and wakes the monitors.",
-    check = [==[command -v mb-screen-on || echo 'mb-screen-on is not installed'; ls /dev/i2c-* 2>&1 | head -n 5]==],
-    fix = [==[mb-screen-on && echo 'screens restored']==],
+    how = "Runs noctabox screen-on, which removes the dim layer and wakes the monitors.",
+    check = [==[ls /dev/i2c-* 2>&1 | head -n 5]==],
+    fix = [==[noctabox screen-on && echo 'screens restored']==],
   },
   {
     title = "Wi-Fi connected but no internet or DNS fails",
@@ -272,8 +272,8 @@ return {
     keywords = "reset default look widgets bar dock colours theme broken settings restore",
     when = "The look is broken beyond the reload fix, and you want the shipped defaults back.",
     how = "Resets the Noctalia bar, dock, widgets and theme to the defaults. Each file keeps a backup copy (.bak-DATE). Your own themerc-override stays.",
-    check = [==[mb-reset-wl]==],
-    fix = [==[mb-reset-wl noctalia]==],
+    check = [==[noctabox reset-wl]==],
+    fix = [==[noctabox reset-wl noctalia]==],
   },
   {
     title = "A plugin does not load",

@@ -1,5 +1,5 @@
 --!nonstrict
--- The mb-music CSV is parsed and edited by python: a Luau callback gets 25 ms of CPU time and the file loop used to exceed it.
+-- The noctabox-music CSV is parsed and edited by python: a Luau callback gets 25 ms of CPU time and the file loop used to exceed it.
 
 local PY = [==[
 import json, re, sys
@@ -195,7 +195,7 @@ else:
 
 local M = {}
 
-M.path = noctalia.getenv("HOME") .. "/.config/mabox/mb-music/yt_music_list.csv"
+M.path = noctalia.getenv("HOME") .. "/.config/noctabox/music/yt_music_list.csv"
 
 -- onDone gets nil when python failed, else the categories in file order, { {name=, header=, tracks={ {title=, url=} }, playlist={ url }, urls={ [url]=true }} },
 -- and the list of all playable urls.

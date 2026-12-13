@@ -1,5 +1,5 @@
 --!nonstrict
--- Shows and hides the pinned window (a layer) on its saved side; mb-pinned and the window itself send the events.
+-- Shows and hides the pinned window (a layer) on its saved side; noctabox pinned and the window itself send the events.
 local side = require("./lib/side.luau")
 local shown = false
 

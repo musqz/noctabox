@@ -29,27 +29,27 @@ output_path = "~/.local/share/themes/noctalia/openbox-3/themerc"
 [theme.templates.user.mabox-logo]
 input_path = "~/.config/noctalia/templates/mabox-logo.svg"
 output_path = "~/.local/share/mabox-noctalia-ce/mabox-logo.svg"
-post_hook = "mb-logo-refresh"
+post_hook = "noctabox-logo-refresh"
 
 [theme.templates.user.mabox-logo-square]
 input_path = "~/.config/noctalia/templates/mabox-logo-square.svg"
 output_path = "~/.local/share/mabox-noctalia-ce/mabox-logo-square.svg"
-post_hook = "mb-logo-refresh"
+post_hook = "noctabox-logo-refresh"
 
 [theme.templates.user.mabox-logo-3d]
 input_path = "~/.config/noctalia/templates/mabox-logo-3d.svg"
 output_path = "~/.local/share/mabox-noctalia-ce/mabox-logo-3d.svg"
-post_hook = "mb-logo-refresh"
+post_hook = "noctabox-logo-refresh"
 
 [theme.templates.user.mabox-logo-ce]
 input_path = "~/.config/noctalia/templates/mabox-logo-ce.svg"
 output_path = "~/.local/share/mabox-noctalia-ce/mabox-logo-ce.svg"
-post_hook = "mb-logo-refresh"
+post_hook = "noctabox-logo-refresh"
 
 [theme.templates.user.cava]
 input_path = "~/.config/noctalia/templates/cava-palette"
 output_path = "~/.cache/mabox-noctalia-ce/cava-palette"
-post_hook = "mb-cava-theme"
+post_hook = "noctabox-cava-theme"
 
 [system.monitor]
 enabled = true
@@ -66,7 +66,7 @@ tooltip = "L:Area shot R:Panel"
 capsule = false
 
 [widget.screenrec.actions]
-left = "exec mb-screenshot screenshot-region"
+left = "exec noctabox screenshot screenshot-region"
 middle = "none"
 right = "exec noctalia msg panel-toggle mabox/capture:main"
 
@@ -98,7 +98,7 @@ capsule = false
 [widget.updates.actions]
 left = "exec noctalia msg panel-toggle mabox/status:updates"
 right = "exec noctalia msg panel-toggle mabox/status:main"
-middle = "exec mb-updates-ce check"
+middle = "exec noctabox updates check"
 
 [widget.active_window]
 colorize_icons = true
@@ -222,8 +222,8 @@ tooltip = "L:Panel M:Off R:On"
 
 [widget.equalizer.actions]
 left = "exec noctalia msg panel-toggle mabox/equalizer:main"
-middle = "exec mb-eq off"
-right = "exec mb-eq on"
+middle = "exec noctabox eq off"
+right = "exec noctabox eq on"
 
 [widget.notifications]
 capsule = true
@@ -251,8 +251,8 @@ colorize_icons = true
 [idle.behavior.screen_off]
 action = "custom"
 timeout = 450
-command = "mb-screen-off"
-resume_command = "mb-screen-on"
+command = "noctabox screen-off"
+resume_command = "noctabox screen-on"
 
 [bar.default]
 center = []

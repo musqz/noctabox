@@ -6,11 +6,11 @@ if not RUNTIME or RUNTIME == "" then
   RUNTIME = "/tmp"
 end
 local SOCK = RUNTIME .. "/mpvsocket"
-local LIST = RUNTIME .. "/mb-music-playlist.txt"
+local LIST = RUNTIME .. "/noctabox-music-playlist.txt"
 -- mpv runs the script, so it only goes in the private runtime dir, never in /tmp.
 local SAFE = RUNTIME ~= "/tmp"
-local RECENT_LOG = RUNTIME .. "/mb-music-recent.log"
-local RECENT_SCRIPT = RUNTIME .. "/mb-music-recent.lua"
+local RECENT_LOG = RUNTIME .. "/noctabox-music-recent.log"
+local RECENT_SCRIPT = RUNTIME .. "/noctabox-music-recent.lua"
 
 -- mpv script: an entry that is still playing after 4 s is appended to the log, also while the panel is closed
 -- (a track skipped at once is not logged).

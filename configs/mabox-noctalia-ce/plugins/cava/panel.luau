@@ -1,5 +1,5 @@
 --!nonstrict
--- Cava: front end for cavactl (colors, bars, framerate) and the transparent cava window (mb-cava).
+-- Cava: front end for cavactl (colors, bars, framerate) and the transparent cava window (noctabox cava).
 local logo = require("./lib/celogo.luau")
 local hotkey = require("./lib/hotkey.luau")
 local solid = require("./lib/solid.luau")
@@ -74,7 +74,7 @@ local function color(key)
   return nil
 end
 
--- Click a pixel on the screen with mb-colorpick. The panel closes meanwhile so it does not cover what you pick from.
+-- Click a pixel on the screen with noctabox colorpick. The panel closes meanwhile so it does not cover what you pick from.
 -- apply() starts the config write and returns true; the panel reopens once that write has finished.
 local colorNote = nil
 local function pickFromScreen(apply)
@@ -83,9 +83,9 @@ local function pickFromScreen(apply)
   local function reopen()
     noctalia.runAsync({ "noctalia", "msg", "panel-open", "mabox/cava:main" })
   end
-  noctalia.runAsync({ "mb-colorpick" }, function(result)
+  noctalia.runAsync({ "noctabox", "colorpick" }, function(result)
     if result.exitCode == 127 then
-      colorNote = "mb-colorpick is not installed."
+      colorNote = "noctabox colorpick is not installed."
     end
     local hex = result.exitCode == 0 and string.match(result.stdout or "", "#%x%x%x%x%x%x") or nil
     if hex then
@@ -141,7 +141,7 @@ end
 
 local LAYERS = { { "normal", "Normal" }, { "top", "Always on top" }, { "below", "Always below" } }
 
--- The layer is read by mb-cava when it opens the window, so a running window is restarted.
+-- The layer is read by noctabox cava when it opens the window, so a running window is restarted.
 local function setLayer(value)
   if busy then
     return
@@ -152,7 +152,7 @@ local function setLayer(value)
     if running then
       -- Wait until the old window is gone, or a second one would open next to it.
       noctalia.runAsync({ "sh", "-c", 'wlrctl toplevel close app_id:cava-transparent; for i in 1 2 3 4 5 6 7 8 9 10; do wlrctl toplevel find app_id:cava-transparent >/dev/null 2>&1 || break; sleep 0.3; done' }, function()
-        noctalia.runAsync({ "setsid", "-f", "mb-cava" })
+        noctalia.runAsync({ "setsid", "-f", "noctabox", "cava" })
         noctalia.runAsync({ "sleep", "1.5" }, function()
           busy = false
           load()
@@ -188,7 +188,7 @@ local function windowCard()
       end
       busy = true
       armed = false
-      noctalia.runAsync({ "setsid", "-f", "mb-cava", "toggle" })
+      noctalia.runAsync({ "setsid", "-f", "noctabox", "cava", "toggle" })
       -- The window opens and closes a moment after the command returns.
       noctalia.runAsync({ "sleep", "1.5" }, function()
         busy = false
@@ -318,7 +318,7 @@ local function setFollow(on)
   local cfgFile = '"$HOME/.config/cava/config"'
   local cmd
   if on then
-    cmd = 'mb-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && mb-cava-theme'
+    cmd = 'noctabox-cava-theme --force && sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|theme = \'noctalia\'|" ' .. cfgFile .. ' && noctabox-cava-theme'
   else
     -- Back to the manual gradient: gradient_count must match the colors that are defined.
     cmd = 'sed -i -E --follow-symlinks "s|^[ ;]*theme = .*|; theme = \'none\'|" ' .. cfgFile .. '; '
@@ -334,13 +334,13 @@ local function setFollow(on)
   end)
 end
 
--- The style and direction of the followed colors live in cava-follow; mb-cava-theme rebuilds the theme from them.
+-- The style and direction of the followed colors live in cava-follow; noctabox-cava-theme rebuilds the theme from them.
 local function setFollowOption(key, value)
   if writing then
     return
   end
   writing = true
-  local cmd = 'f=' .. FOLLOW_FILE .. '; mkdir -p "$(dirname "$f")"; touch "$f"; sed -i "/^' .. key .. '=/d" "$f"; echo "' .. key .. '=' .. value .. '" >> "$f"; mb-cava-theme'
+  local cmd = 'f=' .. FOLLOW_FILE .. '; mkdir -p "$(dirname "$f")"; touch "$f"; sed -i "/^' .. key .. '=/d" "$f"; echo "' .. key .. '=' .. value .. '" >> "$f"; noctabox-cava-theme'
   noctalia.runAsync({ "sh", "-c", cmd }, function()
     writing = false
     load()
@@ -455,7 +455,7 @@ local SPECTRUM_HEIGHT = 60
 local SPECTRUM_WIDTH = 728
 -- Each of the two columns, with a 10 px gap between them.
 local COLUMN_WIDTH = (SPECTRUM_WIDTH - 10) // 2
--- The real window is the cava window of mb-cava: 60% of the output, one terminal cell (foot, font size 2) is 2 px.
+-- The real window is the cava window of noctabox cava: 60% of the output, one terminal cell (foot, font size 2) is 2 px.
 local CELL_PX = 2
 local DEFAULT_CAVA_WIDTH = 1535
 -- Noctalia limits a callback to 25 ms of CPU, so the header has a bar limit and a few colored boxes per bar.

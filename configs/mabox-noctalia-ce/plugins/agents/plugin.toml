@@ -5,7 +5,7 @@ plugin_api = 43
 author = "mabox"
 license = "MIT"
 icon = "robot"
-description = "Start Claude Code, Codex or Agy and resume any earlier session from a panel. Backend: mb-agent-sessions."
+description = "Start Claude Code, Codex or Agy and resume any earlier session from a panel. Backend: noctabox agent-sessions."
 dependencies = ["python3", "wlrctl"]
 tags = ["ai"]
 

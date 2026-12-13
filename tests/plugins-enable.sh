@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mb-plugins-enable against a fake noctalia: fresh user, existing install, a plugin added later, a plugin left disabled.
+# noctabox plugins-enable against a fake noctalia: fresh user, existing install, a plugin added later, a plugin left disabled.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -17,7 +17,7 @@ esac
 STUB
 chmod +x "$tmp/bin/noctalia"
 
-run() { FAKE_STATE=$tmp/plugins FAKE_LOG=$tmp/log XDG_STATE_HOME=$tmp/state PATH="$tmp/bin:$PATH" "$root/bin/mb-plugins-enable"; }
+run() { FAKE_STATE=$tmp/plugins FAKE_LOG=$tmp/log XDG_STATE_HOME=$tmp/state PATH="$tmp/bin:$PATH" "$root/lib/scripts/plugins-enable"; }
 enabled() { sort "$tmp/log" 2>/dev/null | tr '\n' ' '; }
 check() { [[ "$(enabled)" == "$2" ]] || { echo "FAIL $1: enabled [$(enabled)] expected [$2]"; exit 1; }; }
 

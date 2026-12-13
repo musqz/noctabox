@@ -7,5 +7,5 @@ Profiles=profile-setwallpaperdir
 [X-Action-Profile profile-setwallpaperdir]
 MimeTypes=inode/directory;
 SelectionCount==1
-Exec=mb-wallpaper-dir %f
+Exec=noctabox wallpaper-dir %f
 Name=Set wallpaper dir

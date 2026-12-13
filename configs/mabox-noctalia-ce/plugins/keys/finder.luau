@@ -24,7 +24,7 @@ local function withBinds(refresh, done)
     done()
     return
   end
-  noctalia.runAsync({ "mb-keys", "list", "--tsv" }, function(result)
+  noctalia.runAsync({ "noctabox", "keys", "list", "--tsv" }, function(result)
     if result.exitCode == 0 then
       binds = parse(result.stdout or "")
     end

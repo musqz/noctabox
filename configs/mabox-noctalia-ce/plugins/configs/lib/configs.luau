@@ -30,15 +30,15 @@ done
 ]]
 
 local OPEN = [[
-if [ -d "$1" ]; then exec mb-files "$1"; fi
+if [ -d "$1" ]; then exec noctabox files "$1"; fi
 if command -v geany >/dev/null; then exec geany "$1"; fi
 exec xdg-open "$1"
 ]]
 
 -- A directory opens itself, a file opens its folder.
 local SHOW = [[
-if [ -d "$1" ]; then exec mb-files "$1"; fi
-exec mb-files "$(dirname "$1")"
+if [ -d "$1" ]; then exec noctabox files "$1"; fi
+exec noctabox files "$(dirname "$1")"
 ]]
 
 -- Path of the file copied in the file manager (Ctrl+C or Copy Path): file:// uri or plain text.
@@ -219,7 +219,7 @@ local moving = false
 local armCount = 0
 local plugins = {}
 local failed = {}
--- Plugins with a pinned window; keep in step with `plugins` in bin/mb-pinned.
+-- Plugins with a pinned window; keep in step with `plugins` in lib/scripts/pinned.
 local PINNABLE = { colors = true, notes = true, status = true, configs = true, capture = true, places = true, crypto = true }
 local stopped = {}
 local expanded = {}
@@ -246,8 +246,8 @@ local idle = { screen = { on = false, min = 10 }, lock = { on = false, min = 15 
 
 local IDLE_APPLY = [[cs() { noctalia msg config-set "$@" >/dev/null || exit 1; }
 cs idle.behavior.screen_off.action "'command'"
-cs idle.behavior.screen_off.command '"mb-screen-off"'
-cs idle.behavior.screen_off.resume_command '"mb-screen-on"'
+cs idle.behavior.screen_off.command '"noctabox screen-off"'
+cs idle.behavior.screen_off.resume_command '"noctabox screen-on"'
 cs idle.behavior.screen_off.enabled "$1"
 cs idle.behavior.screen_off.timeout "$2"
 cs idle.behavior.lock.action "'lock'"
@@ -343,11 +343,11 @@ saveHide = function()
     h.sec = n
     idle.hideDraft = nil
   end
-  local args = h.on and { "mb-hide-cursor", "on", tostring(h.sec) } or { "mb-hide-cursor", "off" }
+  local args = h.on and { "noctabox", "hide-cursor", "on", tostring(h.sec) } or { "noctabox", "hide-cursor", "off" }
   idle.hideBusy = true
   noctalia.runAsync(args, function(r)
     idle.hideBusy = false
-    idle.note = r.exitCode == 0 and "Saved" or "Could not save (mb-hide-cursor failed)"
+    idle.note = r.exitCode == 0 and "Saved" or "Could not save (noctabox hide-cursor failed)"
     render()
   end)
   return true
@@ -421,7 +421,7 @@ refresh = function()
     plugins = {}
     failed = {}
     stopped = {}
-    for l in string.gmatch(noctalia.readFile((noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/mb-plugin-errors") or "", "[^\n]+") do
+    for l in string.gmatch(noctalia.readFile((noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/noctabox-plugin-errors") or "", "[^\n]+") do
       failed[l] = true
     end
     for l in string.gmatch(result.stdout or "", "[^\n]+") do
@@ -444,7 +444,7 @@ refresh = function()
         widgets[id] = true
       end
       render()
-      noctalia.runAsync({ "mb-widget", "list" }, function(w)
+      noctalia.runAsync({ "noctabox", "widget", "list" }, function(w)
         switches = {}
         local at = {}
         for line in string.gmatch(w.stdout or "", "[^\n]+") do
@@ -503,7 +503,7 @@ refresh = function()
 end
 
 local RELOAD = [[
-ERR="${XDG_RUNTIME_DIR:-/tmp}/mb-plugin-errors"
+ERR="${XDG_RUNTIME_DIR:-/tmp}/noctabox-plugin-errors"
 pin="$1"; shift
 touch "$ERR"
 for id in "$@"; do
@@ -796,7 +796,7 @@ local logoArmed = false
 local logoArmToken = 0
 local LOGO_STYLES = { { "round", "Round", "mabox-logo.svg" }, { "square", "Square", "mabox-logo-square.svg" }, { "3d", "3D", "mabox-logo-3d.svg" }, { "ce", "CE", "mabox-logo-ce.svg" }, { "custom", "Custom", "mabox-logo-custom.svg" } }
 local LOGO_PICK = [[p=$(yad --file --center --width=1000 --height=650 --title="Logo (SVG)" --file-filter="SVG | *.svg" --filename="$HOME/Pictures/")
-if [ -n "$p" ]; then mb-logo "$p" >/dev/null || notify-send -a Configs "Logo" "Could not use that file"; fi]]
+if [ -n "$p" ]; then noctabox logo "$p" >/dev/null || notify-send -a Configs "Logo" "Could not use that file"; fi]]
 
 -- ui.image caches by path and these files are rewritten in place: show a copy named after its content.
 local previews = {}
@@ -827,14 +827,14 @@ local function preview(file)
 end
 
 local function loadLogo()
-  noctalia.runAsync({ "mb-logo" }, function(result)
+  noctalia.runAsync({ "noctabox", "logo" }, function(result)
     logoStyle = noctalia.string.trim(result.stdout or "")
     render()
   end)
 end
 
 local function setLogo(style)
-  local args = { "mb-logo", style }
+  local args = { "noctabox", "logo", style }
   logoArmed = false
   noctalia.runAsync(args, function(result)
     if result.exitCode ~= nil and result.exitCode ~= 0 then
@@ -960,7 +960,7 @@ render = function()
   end
   local function runFitts()
     pinSide.close("configs", pinned)
-    noctalia.runAsync({ "mb-fitts" })
+    noctalia.runAsync({ "noctabox", "fitts" })
   end
   local function runNoctalia()
     noctalia.runAsync({ "noctalia", "msg", "config-reload" })
@@ -988,7 +988,7 @@ render = function()
   local titleItems = {
     logo(),
     ui.label({ text = "Configs" }),
-    ui.label({ text = pinned and hotkey("mb-pinned configs") or "", color = "outline_variant" }),
+    ui.label({ text = pinned and hotkey("noctabox pinned configs") or "", color = "outline_variant" }),
     ui.spacer({ flexGrow = 1 }),
     pinBtn,
   }
@@ -1094,7 +1094,7 @@ render = function()
         end
         local short = string.match(id, "^mabox/(.+)$")
         if not stopped[id] and short and PINNABLE[short] then
-          table.insert(cmds, { "pinned", "mb-pinned " .. short, "Toggle the pinned window" })
+          table.insert(cmds, { "pinned", "noctabox pinned " .. short, "Toggle the pinned window" })
         end
         for _, c in ipairs(cmds) do
           row += 1
@@ -1176,7 +1176,7 @@ render = function()
         ui.label({ text = w.name == "today" and "Todo today" or (string.upper(string.sub(w.name, 1, 1)) .. string.sub(w.name, 2)), flexGrow = 1, color = "on_surface" }),
         ui.toggle({ checked = w.on, onChange = function(v)
           w.on = v == true or v == "true"
-          noctalia.runAsync({ "mb-widget", w.on and "on" or "off", w.name }, function() refresh() end)
+          noctalia.runAsync({ "noctabox", "widget", w.on and "on" or "off", w.name }, function() refresh() end)
         end }),
       }))
     end
@@ -1440,7 +1440,7 @@ render = function()
       variant = "outline",
       controlSize = "sm",
       contentAlign = "start",
-      tooltip = "The monitor mb-tile tiles windows on",
+      tooltip = "The monitor noctabox tile tiles windows on",
       onClick = function() toggle("Tiling") end,
     }),
   }

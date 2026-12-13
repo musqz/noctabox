@@ -1,5 +1,5 @@
 --!nonstrict
--- Add a track to the mb-music CSV: the form lives in lib/addtrack.luau.
+-- Add a track to the noctabox-music CSV: the form lives in lib/addtrack.luau.
 
 local csv = require("./lib/csv.luau")
 local solid = require("./lib/solid.luau")

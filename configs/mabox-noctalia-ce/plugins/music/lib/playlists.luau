@@ -1,5 +1,5 @@
 --!nonstrict
--- Playlists are plain .m3u files in ~/.config/mabox/mb-music/playlists/, so mpv plays them directly and users can edit them by hand.
+-- Playlists are plain .m3u files in ~/.config/noctabox/music/playlists/, so mpv plays them directly and users can edit them by hand.
 -- Python reads and writes them: a Luau callback gets 25 ms of CPU time.
 
 local PY = [==[
@@ -64,7 +64,7 @@ else:
 
 local M = {}
 
-M.dir = noctalia.getenv("HOME") .. "/.config/mabox/mb-music/playlists"
+M.dir = noctalia.getenv("HOME") .. "/.config/noctabox/music/playlists"
 
 -- One python run at a time: two runs reading the same .m3u would lose one of the changes.
 local queue, running = {}, false

@@ -1,5 +1,5 @@
 --!nonstrict
--- System: tabs fed by `mb-sysreport <tab>`; the text is already sanitized.
+-- System: tabs fed by `noctabox sysreport <tab>`; the text is already sanitized.
 local kbd = require("./kbd.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
@@ -17,7 +17,7 @@ local TABS = {
   { id = "settings", label = "Settings" },
 }
 
--- What the Report can hold; ids are `mb-sysreport report --parts` names.
+-- What the Report can hold; ids are `noctabox sysreport report --parts` names.
 local GROUPS = {
   { name = "Basics", items = {
     { "overview", "Overview" }, { "hardware", "Hardware" },
@@ -204,7 +204,7 @@ return function(stay)
     local started = os.time()
     runs[id] = (runs[id] or 0) + 1
     local run = runs[id]
-    local argv = { "mb-sysreport", id }
+    local argv = { "noctabox", "sysreport", id }
     if id == "report" then
       local list = partsList()
       if #list == 0 then
@@ -226,7 +226,7 @@ return function(stay)
       if result.stdoutTruncated then
         text = text .. "\n(output truncated)"
       end
-      cache[id] = { text = result.exitCode == 0 and text or "mb-sysreport failed (exit " .. tostring(result.exitCode) .. " after " .. (os.time() - started) .. " s). Press the refresh icon at the top to try again." .. (result.stderr and result.stderr ~= "" and "\n" .. result.stderr or "") }
+      cache[id] = { text = result.exitCode == 0 and text or "noctabox sysreport failed (exit " .. tostring(result.exitCode) .. " after " .. (os.time() - started) .. " s). Press the refresh icon at the top to try again." .. (result.stderr and result.stderr ~= "" and "\n" .. result.stderr or "") }
       render()
     end)
     render()
@@ -271,7 +271,7 @@ return function(stay)
     render()
     local mine = session
     -- Through the scrubber: the output can hold the user name, addresses and ids.
-    local argv = { "sh", "-c", "{ " .. f.check .. '\n} 2>&1 | mb-sysreport scrub "$@"', "sh" }
+    local argv = { "sh", "-c", "{ " .. f.check .. '\n} 2>&1 | noctabox sysreport scrub "$@"', "sh" }
     for _, fl in ipairs(flags()) do
       table.insert(argv, fl)
     end
@@ -303,7 +303,7 @@ read -r _
     return entry and not entry.loading and not entry.idle and not partsPending and entry.text or nil
   end
 
-  -- Same default as mb-sysreport: Documents, or the home folder when that is missing.
+  -- Same default as noctabox sysreport: Documents, or the home folder when that is missing.
   local OPEN_DIR = [[d=$1
 [ -n "$d" ] || d=$(xdg-user-dir DOCUMENTS)
 case $d in "~"*) d=$HOME${d#"~"} ;; esac
@@ -348,7 +348,7 @@ exec xdg-open "$d"]]
     noctalia.mkdirAll(dir)
     local file = dir .. "/save.txt"
     noctalia.writeFile(file, text)
-    local argv = { "mb-sysreport", "put", file }
+    local argv = { "noctabox", "sysreport", "put", file }
     if saveDir ~= "" then
       table.insert(argv, "--dir")
       table.insert(argv, saveDir)

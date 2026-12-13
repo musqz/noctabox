@@ -1,5 +1,5 @@
 --!nonstrict
--- Monitor that mb-tile moves the tiled windows to: "monitor NAME" in tile.conf; empty = the monitor of the first window.
+-- Monitor that noctabox tile moves the tiled windows to: "monitor NAME" in tile.conf; empty = the monitor of the first window.
 local M = {}
 
 local CONF = (noctalia.getenv("HOME") or "") .. "/.config/mabox-noctalia-ce/tile.conf"
@@ -63,7 +63,7 @@ function M.rows(render)
   end
   return {
     ui.row({ gap = 8, align = "center" }, {
-      ui.label({ text = "Monitor", flexGrow = 1, tooltip = "Where mb-tile puts the windows. Follow window: the monitor of the first window" }),
+      ui.label({ text = "Monitor", flexGrow = 1, tooltip = "Where noctabox tile puts the windows. Follow window: the monitor of the first window" }),
       ui.button({ key = "tile-less", glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = function() step(-1) render() end }),
       ui.label({ text = label(current()), width = 110, fontWeight = "bold", color = "primary" }),
       ui.button({ key = "tile-more", glyph = "chevron-right", variant = "ghost", controlSize = "sm", onClick = function() step(1) render() end }),

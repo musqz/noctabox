@@ -1,5 +1,5 @@
 --!nonstrict
--- Solid panels on a transparent bar: the wish is a flag file the Mabox panels read; mb-solid-panels moves the Noctalia panels that hang on the bar.
+-- Solid panels on a transparent bar: the wish is a flag file the Mabox panels read; noctabox solid-panels moves the Noctalia panels that hang on the bar.
 local M = {}
 
 local note = nil
@@ -17,7 +17,7 @@ local function isOn()
   return noctalia.readFile(stateDir() .. "/mabox-noctalia-ce/solid-panels") ~= nil
 end
 
--- mb-solid-panels sync keeps a marker file while a bar that is on has a background opacity below 1.
+-- noctabox solid-panels sync keeps a marker file while a bar that is on has a background opacity below 1.
 local function transparentBar()
   return noctalia.fileExists(stateDir() .. "/mabox-noctalia-ce/solid-panels.transparent")
 end
@@ -40,7 +40,7 @@ local function set(on, render)
     return
   end
   busy = true
-  noctalia.runAsync({ "mb-solid-panels", on and "on" or "off" }, function(r)
+  noctalia.runAsync({ "noctabox", "solid-panels", on and "on" or "off" }, function(r)
     busy = false
     note = nil
     if r.exitCode ~= nil and r.exitCode ~= 0 then
@@ -52,7 +52,7 @@ end
 
 -- Opening the panel brings the three Noctalia panels in line with the bars that are on now.
 function M.sync(render)
-  noctalia.runAsync({ "mb-solid-panels", "sync" }, function()
+  noctalia.runAsync({ "noctabox", "solid-panels", "sync" }, function()
     render()
   end)
 end

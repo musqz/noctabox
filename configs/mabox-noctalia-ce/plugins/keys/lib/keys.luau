@@ -1,5 +1,5 @@
 --!nonstrict
--- Keys: binds from `mb-keys list --tsv`, grouped in cards; Basics, All or a search over everything.
+-- Keys: binds from `noctabox keys list --tsv`, grouped in cards; Basics, All or a search over everything.
 local GROUP_ORDER = { "Panels", "Apps", "Windows", "Workspaces", "Desktop", "Capture", "Media", "Jump", "Tabdock", "labwc defaults", "Helpers", "Other" }
 
 local kbd = require("./kbd.luau")
@@ -97,7 +97,7 @@ return function(wide, stay)
       return
     end
     local app = p.app
-    noctalia.runAsync({ "mb-keys", "app", app, "--tsv" }, function(result)
+    noctalia.runAsync({ "noctabox", "keys", "app", app, "--tsv" }, function(result)
       appBinds[app] = result.exitCode == 0 and parseLines(result.stdout or "") or {}
       render()
     end)
@@ -107,7 +107,7 @@ return function(wide, stay)
   -- awk filters: matching every key in Luau exceeds a callback's CPU budget.
   local function searchApps(q)
     -- "ctrl shift" also matches the Ctrl+Shift of the list
-    local filter = [[mb-keys apps --tsv | awk -F'\t' 'BEGIN { a = ARGV[1]; b = ARGV[2]; max = ARGV[3]; ARGC = 1 }
+    local filter = [[noctabox keys apps --tsv | awk -F'\t' 'BEGIN { a = ARGV[1]; b = ARGV[2]; max = ARGV[3]; ARGC = 1 }
       { h = tolower($1 " " $2 " " $3 " " $4 " " $6); if (index(h, a) || index(h, b)) { print; if (++n >= max + 0) exit } }' "$@"]]
     noctalia.runAsync({ "sh", "-c", filter, "sh", q, (string.gsub(q, " ", "+")), tostring(MAX_RESULTS + 1) }, function(result)
       if q ~= string.lower(noctalia.string.trim(query)) then
@@ -461,14 +461,14 @@ return function(wide, stay)
     appBinds = {}
     found = nil
     render()
-    noctalia.runAsync({ "mb-keys", "profiles", "--tsv" }, function(result)
+    noctalia.runAsync({ "noctabox", "keys", "profiles", "--tsv" }, function(result)
       if result.exitCode == 0 then
         parseProfiles(result.stdout or "")
         render()
         loadApp()
       end
     end)
-    noctalia.runAsync({ "mb-keys", "list", "--tsv" }, function(result)
+    noctalia.runAsync({ "noctabox", "keys", "list", "--tsv" }, function(result)
       if result.exitCode ~= 0 then
         failed = true
       else

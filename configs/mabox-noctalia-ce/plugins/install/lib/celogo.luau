@@ -1,5 +1,5 @@
 --!nonstrict
--- Copy of ~/.icons/mabox-logo.svg (mb-logo picks the style, Noctalia's templates set the colors).
+-- Copy of ~/.icons/mabox-logo.svg (noctabox logo picks the style, Noctalia's templates set the colors).
 -- ui.image caches by path, so the copy's name carries a checksum of the content.
 
 local FALLBACK = "/usr/share/icons/mabox-logo.svg"

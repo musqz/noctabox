@@ -1,10 +1,10 @@
 --!nonstrict
--- Shared by the panel and the login service: saved state and the mb-eq commands.
+-- Shared by the panel and the login service: saved state and the noctabox eq commands.
 local M = {}
 
 M.LABELS = { "Pre", "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k" }
 
--- Preamp trim first (mb-eq lowers the preamp by the largest boost), then the ten bands.
+-- Preamp trim first (noctabox eq lowers the preamp by the largest boost), then the ten bands.
 M.PRESETS = {
   { name = "Flat", gains = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
   { name = "Bass", gains = { 0, 6, 5, 4, 2, 0, 0, 0, 0, 0, 0 } },

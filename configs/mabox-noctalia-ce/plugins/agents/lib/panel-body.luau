@@ -1,7 +1,7 @@
 --!nonstrict
 return function()
 -- AI agents: sessions of Claude Code, Codex and Agy with a detail card, and a project picker
--- for new sessions. Data and launching come from mb-agent-sessions.
+-- for new sessions. Data and launching come from noctabox agent-sessions.
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
 local solid = require("./solid.luau")
@@ -22,7 +22,7 @@ local loadSeq = 0
 local function load()
   loadSeq += 1
   local seq = loadSeq
-  noctalia.runAsync({ "mb-agent-sessions", "--panel" }, function(result)
+  noctalia.runAsync({ "noctabox", "agent-sessions", "--panel" }, function(result)
     if seq ~= loadSeq then
       return
     end
@@ -68,13 +68,13 @@ local function launch(argv)
 end
 
 local function resume(s)
-  launch({ "mb-agent-sessions", "--open", s.key })
+  launch({ "noctabox", "agent-sessions", "--open", s.key })
 end
 
 local function startIn(dir)
   local a = newAgent or (data and data.agents and data.agents[1])
   if a then
-    launch({ "mb-agent-sessions", "--start", a, dir })
+    launch({ "noctabox", "agent-sessions", "--start", a, dir })
   end
 end
 
@@ -144,7 +144,7 @@ end
 local function sessionsView()
   local list = visibleSessions()
   if not data then
-    return ui.label({ text = failed and "Could not run mb-agent-sessions" or "Loading", color = "on_surface_variant" })
+    return ui.label({ text = failed and "Could not run noctabox agent-sessions" or "Loading", color = "on_surface_variant" })
   end
   if #list == 0 then
     return ui.label({ text = "No sessions found", color = "on_surface_variant" })
@@ -173,13 +173,13 @@ local SECTIONS = {
 }
 
 local function favorite(action, dir)
-  noctalia.runAsync({ "mb-agent-sessions", "--fav", action, dir }, function()
+  noctalia.runAsync({ "noctabox", "agent-sessions", "--fav", action, dir }, function()
     load()
   end)
 end
 
 -- Detached (setsid) so the chooser survives the panel closing; the panel reopens afterwards and reloads.
-local PICK = "mb-agent-sessions --fav pick; noctalia msg panel-close; noctalia msg panel-open mabox/agents:main"
+local PICK = "noctabox agent-sessions --fav pick; noctalia msg panel-close; noctalia msg panel-open mabox/agents:main"
 
 local function pickFolder()
   noctalia.runAsync({ "setsid", "-f", "sh", "-c", PICK })
@@ -198,7 +198,7 @@ end
 
 local function newView()
   if not data then
-    return ui.label({ text = failed and "Could not run mb-agent-sessions" or "Loading", color = "on_surface_variant" })
+    return ui.label({ text = failed and "Could not run noctabox agent-sessions" or "Loading", color = "on_surface_variant" })
   end
   local agents = data.agents or {}
   if #agents == 0 then
@@ -252,7 +252,7 @@ local function setTerminal(name)
     data.terminal = name == "auto" and "" or name
   end
   render()
-  noctalia.runAsync({ "mb-agent-sessions", "--set", "terminal", name })
+  noctalia.runAsync({ "noctabox", "agent-sessions", "--set", "terminal", name })
 end
 
 local function settingsView()

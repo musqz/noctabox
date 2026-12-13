@@ -1,5 +1,5 @@
 --!nonstrict
--- Dropdown with one switch per desktop widget; mb-widget does the work.
+-- Dropdown with one switch per desktop widget; noctabox widget does the work.
 
 local rows = {}
 
@@ -13,7 +13,7 @@ end
 local render
 
 local function load()
-  noctalia.runAsync({ "mb-widget", "list" }, function(r)
+  noctalia.runAsync({ "noctabox", "widget", "list" }, function(r)
     rows = {}
     local at = {}
     for line in string.gmatch(r.stdout or "", "[^\n]+") do
@@ -45,7 +45,7 @@ render = function()
       ui.toggle({ checked = w.on, onChange = function(v)
         local want = v == true or v == "true"
         w.on = want
-        noctalia.runAsync({ "mb-widget", want and "on" or "off", w.name }, function() load() end)
+        noctalia.runAsync({ "noctabox", "widget", want and "on" or "off", w.name }, function() load() end)
       end }),
     }))
   end

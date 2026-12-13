@@ -1,4 +1,4 @@
-# Keys that mb-promote never offers: a line is matched as a substring of the dotted config key.
+# Keys that noctabox-promote never offers: a line is matched as a substring of the dotted config key.
 # Values that contain /home/ or ~/.local/bin are always skipped.
 widget.syshelper
 widget.notify-test

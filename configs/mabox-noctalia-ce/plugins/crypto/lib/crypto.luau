@@ -1,5 +1,5 @@
 --!nonstrict
--- State and price fetching for the crypto panel; mb-crypto does the HTTP.
+-- State and price fetching for the crypto panel; noctabox crypto does the HTTP.
 local M = {}
 
 M.COINS = {
@@ -64,7 +64,7 @@ end
 -- Fetches prices for the selected currency; cb(ok) after the state is updated.
 function M.fetchPrices(state, cb)
   local cur = state.currency
-  noctalia.runAsync({ "mb-crypto", "prices", cur }, function(result)
+  noctalia.runAsync({ "noctabox", "crypto", "prices", cur }, function(result)
     local data = result.exitCode == 0 and noctalia.json.decode(result.stdout or "")
     if type(data) ~= "table" then
       cb(false)

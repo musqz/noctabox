@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Idle screen off through the monitors' backlight (DDC/CI) instead of DPMS: the video signal stays up,
+# so the monitors do not scan for a signal, show "power save" and re-announce themselves.
+# Monitors without DDC/CI fall back to DPMS.
+# The mode is one word in ~/.config/mabox-noctalia-ce/screen-off-mode (Configs panel, Power):
+#   dim    brightness and contrast to 0 (default)
+#   black  black layer over every monitor (Configs plugin, layer "cover")
+#   both   both
+#   noctabox screen-off   remember brightness and contrast of every monitor, set both to 0
+#   noctabox screen-off on   restore them, remove the black layer (noctabox screen-on is a wrapper for it)
+# Noctalia idle behavior: command = noctabox screen-off, resume_command = noctabox screen-on.
+set -u
+
+dir=${XDG_RUNTIME_DIR:-/tmp}/noctabox-screen
+mode=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/mabox-noctalia-ce/screen-off-mode" 2>/dev/null || true)
+[[ $mode == black || $mode == both ]] || mode=dim
+cover() { noctalia msg plugin mabox/configs:blank all "$1" 2>&1 | grep -q '^ok'; }
+mkdir -p "$dir"
+exec 9> "$dir/lock"
+flock 9
+
+case ${1:-} in
+    on)
+        for f in "$dir"/bus-*; do
+            [[ -f $f ]] || continue
+            b=${f##*/bus-}
+            ( ddcutil --bus "$b" setvcp 10 "$(<"$f")" >/dev/null 2>&1 && rm -f "$f" ) &
+        done
+        for f in "$dir"/con-*; do
+            [[ -f $f ]] || continue
+            b=${f##*/con-}
+            ( ddcutil --bus "$b" setvcp 12 "$(<"$f")" >/dev/null 2>&1 && rm -f "$f" ) &
+        done
+        wait
+        cover hide
+        rm -f "$dir/dpms"
+        wlopm --on '*' 2>/dev/null ;;
+    *)
+        # black mode without a working cover layer dims instead
+        if [[ $mode != dim ]] && cover show && [[ $mode == black ]]; then
+            exit 0
+        fi
+        # already off: keep the stored brightness
+        compgen -G "$dir/bus-*" > /dev/null && exit 0
+        [[ -f $dir/dpms ]] && exit 0
+        for b in $(ddcutil detect --brief 2>/dev/null | sed -n 's|.*I2C bus: */dev/i2c-||p'); do
+            (
+                v=$(ddcutil --bus "$b" getvcp 10 --brief 2>/dev/null | awk '{print $4}')
+                [[ $v =~ ^[0-9]+$ ]] || exit 0
+                ((v > 0)) || v=50
+                echo "$v" > "$dir/bus-$b"
+                rm -f "$dir/con-$b"
+                c=$(ddcutil --bus "$b" getvcp 12 --brief 2>/dev/null | awk '{print $4}')
+                [[ $c =~ ^[0-9]+$ ]] && ((c > 0)) && echo "$c" > "$dir/con-$b"
+                ddcutil --bus "$b" setvcp 10 0 >/dev/null 2>&1
+                [[ -f $dir/con-$b ]] && ddcutil --bus "$b" setvcp 12 0 >/dev/null 2>&1
+            ) &
+        done
+        wait
+        if ! compgen -G "$dir/bus-*" > /dev/null; then
+            touch "$dir/dpms"
+            wlopm --off '*'
+        fi ;;
+esac

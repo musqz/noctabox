@@ -1,5 +1,5 @@
 --!nonstrict
--- Reset: front end for mb-reset-wl. Reset keeps a .bak-DATE backup of the old file.
+-- Reset: front end for noctabox reset-wl. Reset keeps a .bak-DATE backup of the old file.
 
 local items = {}
 local armed = nil
@@ -18,7 +18,7 @@ end
 
 local function refresh(after)
   armed = nil
-  noctalia.runAsync({ "mb-reset-wl" }, function(result)
+  noctalia.runAsync({ "noctabox", "reset-wl" }, function(result)
     items = {}
     local state = {}
     for l in string.gmatch(result.stdout or "", "[^\n]+") do
@@ -37,7 +37,7 @@ end
 
 local function compare(name)
   -- setsid: meld would die with the panel when it loses focus; the diff fallback needs stdout.
-  local cmd = 'if command -v meld >/dev/null; then setsid -f mb-reset-wl -c "$1"; else mb-reset-wl -c "$1"; fi'
+  local cmd = 'if command -v meld >/dev/null; then setsid -f noctabox reset-wl -c "$1"; else noctabox reset-wl -c "$1"; fi'
   noctalia.runAsync({ "sh", "-c", cmd, "sh", name }, function(result)
     local out = result.stdout or ""
     if out ~= "" then
@@ -49,7 +49,7 @@ end
 
 local function reset(name)
   armed = nil
-  noctalia.runAsync({ "mb-reset-wl", name }, function()
+  noctalia.runAsync({ "noctabox", "reset-wl", name }, function()
     local reload = name == "rc" or name == "menu" or name == "themerc"
     refresh(function(state)
       if state[name] ~= "same" then

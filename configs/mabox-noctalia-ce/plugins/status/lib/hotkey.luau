@@ -1,5 +1,5 @@
 --!nonstrict
--- Hotkey of a command, read from the live rc.xml: hotkey("mb-pinned notes") returns "(C-W-n)" or "".
+-- Hotkey of a command, read from the live rc.xml: hotkey("noctabox pinned notes") returns "(C-W-n)" or "".
 
 local binds, checked = {}, 0
 

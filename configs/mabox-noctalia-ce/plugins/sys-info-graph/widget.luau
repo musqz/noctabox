@@ -65,13 +65,13 @@ printf 'session\t%s\n' "$XDG_SESSION_TYPE"
 printf 'boot\t%s\n' "$(date -d "$(uptime -s)" '+%x %H:%M')"
 ]]
 
--- Update counts come from the lists mb-updates-ce keeps.
+-- Update counts come from the lists noctabox updates keeps.
 local PKG_CMD = [[
 printf 'pkgs\t%s\n' "$(pacman -Qq | wc -l)"
 last=$(grep -F 'starting full system upgrade' /var/log/pacman.log | tail -n1 | cut -c2-11)
 [ -n "$last" ] && printf 'upgraded\t%s\n' "$(date -d "$last" +%x)"
 if [ -d "/usr/lib/modules/$(uname -r)" ]; then printf 'reboot\tnot required\n'; else printf 'reboot\trequired\n'; fi
-d="${XDG_RUNTIME_DIR:-/tmp}/mb-updates"
+d="${XDG_RUNTIME_DIR:-/tmp}/noctabox-updates"
 [ -d "$d" ] || printf 'unchecked\t1\n'
 for s in repo aur flatpak snap npm pipx; do printf 'upd\t%s %s\n' "$s" "$(cat "$d/$s" 2>/dev/null | grep -c .)"; done
 ]]

@@ -39,9 +39,9 @@ local function formatMem(mb)
   return string.format("%dM", mb)
 end
 
--- Counts come from the lists mb-updates-ce keeps (repo, AUR, flatpak, snap, npm, pipx).
+-- Counts come from the lists noctabox updates keeps (repo, AUR, flatpak, snap, npm, pipx).
 local SLOW_CMD = [[
-d="${XDG_RUNTIME_DIR:-/tmp}/mb-updates"
+d="${XDG_RUNTIME_DIR:-/tmp}/noctabox-updates"
 [ -d "$d" ] || echo "N"
 for s in repo aur flatpak snap npm pipx; do echo "U $s $(cat "$d/$s" 2>/dev/null | grep -c .)"; done
 ]]

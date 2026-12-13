@@ -1,5 +1,5 @@
 --!nonstrict
--- Post-its (mb-postits) switched on in postits.conf: the Todo and Notes panels write their own entries; the agenda line is ours.
+-- Post-its (noctabox postits) switched on in postits.conf: the Todo and Notes panels write their own entries; the agenda line is ours.
 local M = {}
 
 local CONF = (noctalia.getenv("HOME") or "") .. "/.config/mabox-noctalia-ce"

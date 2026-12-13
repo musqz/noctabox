@@ -1,5 +1,5 @@
 --!nonstrict
--- Recolor: front end for mb-recolor (image or folder to a palette).
+-- Recolor: front end for noctabox recolor (image or folder to a palette).
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
 local switch = require("./switch.luau")
@@ -72,7 +72,7 @@ local function disIdx()
   return table.concat(t, ",")
 end
 
--- mb-recolor finds a changed copy as a palette of its own; the dot keeps it out of the palette lists.
+-- noctabox recolor finds a changed copy as a palette of its own; the dot keeps it out of the palette lists.
 local function writeWork()
   if not edited then
     return
@@ -135,7 +135,7 @@ local function loadPalettes()
     end
     render()
   end)
-  noctalia.runAsync({ "mb-recolor", "--list" }, function(r)
+  noctalia.runAsync({ "noctabox", "recolor", "--list" }, function(r)
     palettes = {}
     for line in string.gmatch((r.stdout or "") .. "\n", "([^\n]*)\n") do
       local name, rest = string.match(line, "^([%w_-]+):%s*(.*)$")
@@ -148,7 +148,7 @@ local function loadPalettes()
       end
     end
     if #palettes == 0 then
-      err = "mb-recolor found no palettes"
+      err = "noctabox recolor found no palettes"
     else
       local known = false
       for _, p in ipairs(palettes) do
@@ -181,7 +181,7 @@ end
 local function loadColors()
   colGen = colGen + 1
   local mine = colGen
-  noctalia.runAsync({ "mb-recolor", "--colors", "-g", group, palette }, function(r)
+  noctalia.runAsync({ "noctabox", "recolor", "--colors", "-g", group, palette }, function(r)
     if mine ~= colGen then
       return
     end
@@ -215,7 +215,7 @@ fi
 [ -f "$src" ] || exit 1
 rm -rf "$1"; mkdir -p "$1"
 magick "$src" -resize 400x "$1/in.png" || exit 1
-for m in clut remap smooth lut; do mb-recolor -m "$m" -b "$6" ${9:+-B "$9"} -g "$3" -x "$7" -o "$1/$m" "$2" "$1/in.png" >/dev/null 2>&1 & done
+for m in clut remap smooth lut; do noctabox recolor -m "$m" -b "$6" ${9:+-B "$9"} -g "$3" -x "$7" -o "$1/$m" "$2" "$1/in.png" >/dev/null 2>&1 & done
 wait
 echo "src=$src"; echo "dir=$dir"
 ls "$1"/*/*]]
@@ -303,7 +303,7 @@ local function browse(kind)
 end
 
 local function check()
-  noctalia.runAsync({ "pgrep", "-f", "mb-recolor-job" }, function(r)
+  noctalia.runAsync({ "pgrep", "-f", "noctabox-recolor-job" }, function(r)
     local now = r.exitCode == 0
     if now ~= running then
       running = now
@@ -320,7 +320,7 @@ local function check()
 end
 
 local function stop()
-  noctalia.runAsync({ "sh", "-c", 'for p in $(pgrep -f mb-recolor-job); do pkill -s "$p"; done; true' }, function()
+  noctalia.runAsync({ "sh", "-c", 'for p in $(pgrep -f noctabox-recolor-job); do pkill -s "$p"; done; true' }, function()
     running = false
     done = "Stopped"
     render()
@@ -333,7 +333,7 @@ if [ -d "$5" ]; then find "$5" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '
 date +%s > "$pd/start"
 trap 'rm -f "$log" "$err"; exit 1' TERM
 [ "$9" = 1 ] && rs=-r || rs=
-mb-recolor $rs -m "$1" -b "$6" ${10:+-B "${10}"} -g "$2" -x "$7" -o "$3" "$4" "$5" > "$log" 2> "$err"
+noctabox recolor $rs -m "$1" -b "$6" ${10:+-B "${10}"} -g "$2" -x "$7" -o "$3" "$4" "$5" > "$log" 2> "$err"
 n=$(grep -vc '^skip: ' "$log"); f=$(grep -c '^failed' "$err")
 if [ "$n" -gt 0 ]; then
   [ "$f" -gt 0 ] && x=" ($f failed)" || x=
@@ -349,7 +349,7 @@ rm -f "$log" "$err"]]
 local USE = [[d=${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/plugins/data/mabox/wallpaper-dirs
 mkdir -p "$d"
 grep -qxF -- "$1" "$d/dirs" 2>/dev/null || echo "$1" >> "$d/dirs"
-mb-wallpaper-dir "$1"]]
+noctabox wallpaper-dir "$1"]]
 
 local function progressDir()
   return noctalia.pluginDataDir() .. "/progress"
@@ -467,7 +467,7 @@ end
 -- and opens again with the result in a file; onOpen applies it.
 local PICK = [[noctalia msg panel-close
 sleep 0.3
-if [ "$3" = screen ]; then c=$(mb-colorpick); else c=$(yad --color --center --title="Recolor color" --init-color="$4"); fi
+if [ "$3" = screen ]; then c=$(noctabox colorpick); else c=$(yad --color --center --title="Recolor color" --init-color="$4"); fi
 [ -n "$c" ] && printf "%s" "$c" > "$1"
 noctalia msg panel-open mabox/recolor:main]]
 
@@ -546,7 +546,7 @@ local function run()
   end
   err = nil
   done = nil
-  local argv = { "setsid", "-f", "sh", "-c", RUN, "mb-recolor-job", mode, effGroup() }
+  local argv = { "setsid", "-f", "sh", "-c", RUN, "noctabox-recolor-job", mode, effGroup() }
   local dest = destDir()
   table.insert(argv, dest)
   table.insert(argv, effPalette())

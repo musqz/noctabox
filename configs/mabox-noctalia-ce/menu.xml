@@ -45,7 +45,7 @@
     <action name="Execute" command="sh -c 'gtk-launch &quot;$(xdg-settings get default-web-browser)&quot;'" />
   </item>
   <item label="File Manager" icon="system-file-manager">
-    <action name="Execute" command="mb-files" />
+    <action name="Execute" command="noctabox files" />
   </item>
   <separator />
   <item label="Launcher" icon="applications-all">
@@ -70,7 +70,7 @@
       <action name="Execute" command="noctalia msg panel-toggle mabox/wallpaper-dirs:dirs" />
     </item>
     <item label="Slideshow toggle" icon="preferences-desktop-wallpaper">
-      <action name="Execute" command="mb-slideshow" />
+      <action name="Execute" command="noctabox slideshow" />
     </item>
     <item label="Look and Feel" icon="gtk-theme-config.svg">
       <action name="Execute" command="nwg-look" />
@@ -83,7 +83,7 @@
       <action name="Execute" command="noctalia msg panel-toggle mabox/configs:main" />
     </item>
     <item label="Config files pinned" icon="document-properties">
-      <action name="Execute" command="mb-pinned configs" />
+      <action name="Execute" command="noctabox pinned configs" />
     </item>
     <item label="Reset configs" icon="edit-undo">
       <action name="Execute" command="noctalia msg panel-toggle mabox/reset:main" />
@@ -98,7 +98,7 @@
   </menu>
   <menu id="tools-menu" label="Tools noctalia ce" icon="applications-utilities">
     <item label="Cava" icon="audio-x-generic">
-      <action name="Execute" command="mb-cava toggle" />
+      <action name="Execute" command="noctabox cava toggle" />
     </item>
     <item label="Cava settings" icon="preferences-other">
       <action name="Execute" command="noctalia msg panel-toggle mabox/cava:main" />
@@ -108,7 +108,7 @@
       <action name="Execute" command="noctalia msg panel-toggle mabox/colors:picker" />
     </item>
     <item label="Colors pinned" icon="applications-graphics">
-      <action name="Execute" command="mb-pinned colors" />
+      <action name="Execute" command="noctabox pinned colors" />
     </item>
     <separator />
     <item label="Crypto" icon="applications-office">
@@ -127,7 +127,7 @@
       <action name="Execute" command="noctalia msg panel-toggle mabox/music:player" />
     </item>
     <item label="Play stream URL" icon="media-playback-start">
-      <action name="Execute" command="mpv-play-stream" />
+      <action name="Execute" command="noctabox mpv-play-stream" />
     </item>
     <item label="Add music URL" icon="list-add">
       <action name="Execute" command="noctalia msg panel-open mabox/music:add" />
@@ -137,31 +137,31 @@
       <action name="Execute" command="noctalia msg panel-toggle mabox/notes:main" />
     </item>
     <item label="Notes pinned" icon="accessories-text-editor">
-      <action name="Execute" command="mb-pinned notes" />
+      <action name="Execute" command="noctabox pinned notes" />
     </item>
     <item label="Postits" icon="face-smile-big">
-      <action name="Execute" command="mb-postits --front" />
+      <action name="Execute" command="noctabox postits --front" />
     </item>
     <separator />
     <item label="Places" icon="folder">
       <action name="Execute" command="noctalia msg panel-toggle mabox/places:main" />
     </item>
     <item label="Places pinned" icon="folder">
-      <action name="Execute" command="mb-pinned places" />
+      <action name="Execute" command="noctabox pinned places" />
     </item>
     <separator />
     <item label="Recolor" icon="applications-graphics">
       <action name="Execute" command="noctalia msg panel-toggle mabox/recolor:main" />
     </item>
     <item label="Wallgen" icon="applications-graphics">
-      <action name="Execute" command="mb-wallgen --panel" />
+      <action name="Execute" command="noctabox wallgen --panel" />
     </item>
     <separator />
     <item label="Status" icon="utilities-system-monitor">
       <action name="Execute" command="noctalia msg panel-toggle mabox/status:main" />
     </item>
     <item label="Status pinned" icon="utilities-system-monitor">
-      <action name="Execute" command="mb-pinned status" />
+      <action name="Execute" command="noctabox pinned status" />
     </item>
     <separator />
     <item label="System info" icon="computer">
@@ -172,41 +172,41 @@
       <action name="Execute" command="noctalia msg panel-toggle mabox/todo:main" />
     </item>
   </menu>
-  <menu id="widgets-menu" label="Desktop widgets" icon="preferences-desktop" execute="mb-widget menu" />
-  <menu id="sessions-menu" label="Sessions" icon="preferences-system-windows" execute="mb-session menu" />
+  <menu id="widgets-menu" label="Desktop widgets" icon="preferences-desktop" execute="noctabox widget menu" />
+  <menu id="sessions-menu" label="Sessions" icon="preferences-system-windows" execute="noctabox session menu" />
   <separator />
   <menu id="apps-menu" label="Applications" icon="applications-other" execute="labwc-menu-generator -p -I" />
   <menu id="client-list-combined-menu" label="Running..." icon="window-duplicate" />
   <separator />
   <menu id="screenshot-menu" label="Screenshot" icon="accessories-screenshot">
     <item label="Screen">
-      <action name="Execute" command="mb-screenshot screenshot-fullscreen" />
+      <action name="Execute" command="noctabox screenshot screenshot-fullscreen" />
     </item>
     <item label="All screens">
-      <action name="Execute" command="mb-screenshot screenshot-fullscreen all" />
+      <action name="Execute" command="noctabox screenshot screenshot-fullscreen all" />
     </item>
     <item label="Pick a screen">
-      <action name="Execute" command="mb-screenshot screenshot-fullscreen pick" />
+      <action name="Execute" command="noctabox screenshot screenshot-fullscreen pick" />
     </item>
     <item label="Window">
-      <action name="Execute" command="mb-screenshot screenshot-window" />
+      <action name="Execute" command="noctabox screenshot screenshot-window" />
     </item>
     <item label="Select area">
-      <action name="Execute" command="mb-screenshot screenshot-region" />
+      <action name="Execute" command="noctabox screenshot screenshot-region" />
     </item>
     <item label="Annotate">
       <action name="Execute" command="noctalia msg screenshot-annotate" />
     </item>
     <separator />
-    <menu id="shot-delay-screen" label="Screen after..." execute="mb-screenshot-menu screenshot-fullscreen" />
-    <menu id="shot-delay-area" label="Select area, shot after..." execute="mb-screenshot-menu screenshot-region" />
+    <menu id="shot-delay-screen" label="Screen after..." execute="noctabox-screenshot-menu screenshot-fullscreen" />
+    <menu id="shot-delay-area" label="Select area, shot after..." execute="noctabox-screenshot-menu screenshot-region" />
   </menu>
   <menu id="record-menu" label="Screen recording" icon="media-record">
     <item label="Record region / stop">
-      <action name="Execute" command="screenrec-toggle" />
+      <action name="Execute" command="noctabox screenrec-toggle" />
     </item>
     <item label="Open recordings folder" icon="folder-videos">
-      <action name="Execute" command="sh -c 'd=$(mb-capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'" />
+      <action name="Execute" command="sh -c 'd=$(noctabox capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'" />
     </item>
   </menu>
   <separator />

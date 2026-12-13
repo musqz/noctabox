@@ -2,7 +2,7 @@
 # Runs the sanitizer on the fixture; fails if a fake secret survives or a keeper is lost.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-bin="$here/../../bin/mb-sysreport"
+bin="$here/../../lib/scripts/sysreport"
 out="$(HOME=/home/alice.smith python3 - "$bin" "$here/sample-input.txt" <<'PY'
 import importlib.machinery, importlib.util, sys
 loader = importlib.machinery.SourceFileLoader("sysreport", sys.argv[1])

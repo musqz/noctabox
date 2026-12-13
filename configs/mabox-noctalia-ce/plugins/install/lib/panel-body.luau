@@ -43,7 +43,7 @@ local function queryInstalled()
 end
 
 -- Terminal from the Agents plugin setting, then $TERMINAL, then the first installed one; detached so it outlives the panel command.
-local RUN = [[t=$(sed -n 's/^terminal=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-agent-sessions.conf" 2>/dev/null)
+local RUN = [[t=$(sed -n 's/^terminal=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/agent-sessions.conf" 2>/dev/null)
 for t in "$t" ${TERMINAL%% *} foot kitty alacritty terminator xfce4-terminal xterm; do
   [ -n "$t" ] && command -v "$t" >/dev/null || continue
   case "${t##*/}" in

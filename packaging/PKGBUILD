@@ -10,15 +10,15 @@ depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'gtk-layer-shell' 'imag
          'geany' 'libnotify' 'ddcutil' 'terminator' 'foot' 'pacman-contrib' 'gmrun' 'qt6ct' 'nwg-look' 'jq' 'python-pywayland'
          'xdg-desktop-portal-wlr' 'xdg-desktop-portal-gtk'
          'jumpapp-ng' 'wlrctl' 'labwc-menu-generator' 'brightnessctl' 'libpulse' 'xdg-utils' 'xorg-xwayland' 'ttf-dejavu')
-optdepends=('cava: audio visualizer (mb-cava)'
-            'radicale: local calendar (mb-calendar-setup)'
+optdepends=('cava: audio visualizer (noctabox cava)'
+            'radicale: local calendar (noctabox calendar-setup)'
             'inxi: hardware tab of the System panel'
             'fastfetch: system summary button in the System panel'
             'kitty: terminal keybind'
             'pavucontrol: volume control keybind'
             'pix: image viewer and wallpaper scripts'
-            'luciole-git: file manager used by mb-files (opened first)'
-            'pcmanfm-qt: file manager used by mb-files (menus fit the screen, folders open as tabs)'
+            'luciole-git: file manager used by noctabox files (opened first)'
+            'pcmanfm-qt: file manager used by noctabox files (menus fit the screen, folders open as tabs)'
             'kimageformats: AVIF thumbnails in pcmanfm-qt'
             'fittsmon: provides fittsmon-wl (github.com/musqz/fittsmon)'
             'fittsmon-wl-gui: fittsmon-wl config GUI (github.com/musqz/fittsmon-wl-gui)'
@@ -46,7 +46,8 @@ package() {
   local root="$srcdir/$pkgname-$pkgver"
 
   install -Dm755 "$root/lib/mabox-noctalia-ce" "$pkgdir/usr/bin/mabox-noctalia-ce"
-  install -Dm755 "$root"/bin/* -t "$pkgdir/usr/bin"
+  install -Dm755 "$root/noctabox" -t "$pkgdir/usr/bin"
+  install -Dm755 "$root"/lib/scripts/* -t "$pkgdir/usr/lib/noctabox"
   install -Dm644 "$root/lists/keys.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
   install -Dm644 "$root/lists/install.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"
   install -Dm644 "$root/lists/keys-profiles.csv" -t "$pkgdir/usr/share/mabox-noctalia-ce"

@@ -12,5 +12,5 @@ conf="$HOME/.config/qt6ct/qt6ct.conf"
 export PATH="$HOME/bin:$PATH"
 export QT_QPA_PLATFORMTHEME=qt6ct
 # exec keeps the PID: the shutdown file compares it with LABWC_PID.
-[[ -n ${WAYLAND_DISPLAY:-} ]] || export MB_SESSION_PID=$$
+[[ -n ${WAYLAND_DISPLAY:-} ]] || export NOCTABOX_SESSION_PID=$$
 exec labwc -C "$cfg"

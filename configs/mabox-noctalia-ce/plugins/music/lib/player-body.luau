@@ -1,6 +1,6 @@
 --!nonstrict
 return function()
--- Music panel: PyRadio stations and the mb-music list in cards, search over both, transport through MPRIS.
+-- Music panel: PyRadio stations and the noctabox-music list in cards, search over both, transport through MPRIS.
 
 local csv = require("./csv.luau")
 local addtrack = require("./addtrack.luau")
@@ -73,9 +73,9 @@ end
 local cavaOn = false
 local eqOn = false
 
--- `mb-eq status` prints "loaded" while the filter exists and "default" when it is the active sink, which is what on means.
+-- `noctabox eq status` prints "loaded" while the filter exists and "default" when it is the active sink, which is what on means.
 local function refreshEq()
-  noctalia.runAsync({ "mb-eq", "status" }, function(r)
+  noctalia.runAsync({ "noctabox", "eq", "status" }, function(r)
     local on = r.exitCode == 0 and string.find(r.stdout or "", "default", 1, true) ~= nil
     if on ~= eqOn then
       eqOn = on
@@ -96,7 +96,7 @@ local function refreshCava(delay)
 end
 
 local function toggleCava()
-  sh("mb-cava toggle")
+  sh("noctabox cava toggle")
   refreshCava(1)
 end
 

@@ -1,6 +1,6 @@
 --!nonstrict
 return function()
--- Equalizer: preamp and 10 bands on the PipeWire filter-chain sink; mb-eq does the work.
+-- Equalizer: preamp and 10 bands on the PipeWire filter-chain sink; noctabox eq does the work.
 local eq = require("./eq.luau")
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
@@ -23,7 +23,7 @@ local dirty = false
 local render
 
 local function status()
-  noctalia.runAsync({ "mb-eq", "status" }, function(result)
+  noctalia.runAsync({ "noctabox", "eq", "status" }, function(result)
     local out = result.stdout or ""
     checked = true
     loaded = string.find(out, "loaded", 1, true) ~= nil
@@ -32,14 +32,14 @@ local function status()
   end)
 end
 
--- One mb-eq at a time while a slider is dragged; the last value is sent when the previous call is done.
+-- One noctabox eq at a time while a slider is dragged; the last value is sent when the previous call is done.
 local function apply()
   if running then
     dirty = true
     return
   end
   running = true
-  local argv = { "mb-eq", "gains", table.unpack(eq.gainArgs(state.gains)) }
+  local argv = { "noctabox", "eq", "gains", table.unpack(eq.gainArgs(state.gains)) }
   noctalia.runAsync(argv, function()
     running = false
     if dirty then
@@ -191,7 +191,7 @@ render = function()
         ui.button({ text = startupSaved and "✓ Saved as startup values" or "Save as startup values", variant = "outline", controlSize = "sm",
           tooltip = "Write the gains into eq.conf (eq.conf.bak keeps the old file); used at the next PipeWire start",
           onClick = function()
-            noctalia.runAsync({ "mb-eq", "save", table.unpack(eq.gainArgs(state.gains)) }, function(result)
+            noctalia.runAsync({ "noctabox", "eq", "save", table.unpack(eq.gainArgs(state.gains)) }, function(result)
               startupSaved = result.exitCode == 0
               render()
             end)
@@ -208,7 +208,7 @@ render = function()
         local want = v == true or v == "true"
         state.on = want
         render()
-        noctalia.runAsync({ "mb-eq", want and "on" or "off" }, function()
+        noctalia.runAsync({ "noctabox", "eq", want and "on" or "off" }, function()
           status()
           eq.save(state)
         end)

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec mb-wallpaper-image "$@"
+exec noctabox wallpaper-image "$@"

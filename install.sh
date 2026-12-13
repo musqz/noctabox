@@ -193,10 +193,10 @@ report() {
             printf '%s\n' "${out[@]}"
         else echo "[done] config matches the package default"; fi
     fi
-    if command -v mb-reset-wl >/dev/null && grep -Eq '^noctalia[[:space:]]+differs' < <(mb-reset-wl 2>/dev/null); then
-        echo "[todo] bar and theme differ from the new defaults: mb-reset-wl -c noctalia to compare, mb-reset-wl noctalia to reset, then log out and in"
+    if command -v noctabox >/dev/null && grep -Eq '^noctalia[[:space:]]+differs' < <(noctabox reset-wl 2>/dev/null); then
+        echo "[todo] bar and theme differ from the new defaults: noctabox reset-wl -c noctalia to compare, noctabox reset-wl noctalia to reset, then log out and in"
     fi
-    pl=$conf/mabox/mb-music/yt_music_list.csv src=$dir/configs/mabox/mb-music/yt_music_list.csv
+    pl=$conf/noctabox/music/yt_music_list.csv src=$dir/configs/music/yt_music_list.csv
     if [[ ! -e $pl ]]; then echo "[todo] default /music playlist: mkdir -p ${pl%/*} && cp -n $src $pl"
     elif ! cmp -s "$src" "$pl"; then echo "[todo] /music playlist differs from the default: meld $src $pl"; fi
     if [[ -f /usr/share/wayland-sessions/noctalia-ce.desktop ]]; then echo "[todo] pick \"Noctalia CE\" at the login screen"
@@ -206,9 +206,9 @@ report() {
     grep -qv '^\s*\(#\|$\)' "$al" 2>/dev/null \
         || echo "[todo] autostart.local (optional): add personal startup programs in $al"
     if command -v kanshi >/dev/null && [[ ! -f $conf/kanshi/config ]]; then echo "[todo] kanshi needs ~/.config/kanshi/config"; fi
-    if ! command -v radicale >/dev/null; then echo "[todo] calendar (optional): sudo pacman -S radicale, then mb-calendar-setup"
+    if ! command -v radicale >/dev/null; then echo "[todo] calendar (optional): sudo pacman -S radicale, then noctabox calendar-setup"
     elif systemctl --user is-enabled radicale >/dev/null 2>&1; then echo "[done] calendar: radicale service enabled (Noctalia: Settings > Calendar > Local (vdir))"
-    else echo "[todo] calendar (optional): run mb-calendar-setup, then Noctalia Settings > Calendar > Local (vdir)"; fi
+    else echo "[todo] calendar (optional): run noctabox calendar-setup, then Noctalia Settings > Calendar > Local (vdir)"; fi
     for p in kitty beautysolar-icon-theme pyradio python-pywalfox; do
         pacman -Qq "$p" >/dev/null 2>&1 || opt+=("$p")
     done

@@ -1,5 +1,5 @@
 --!nonstrict
--- Sessions: named sets of apps on their own workspace, kept by mb-session. The state lives in one table (Luau local limit).
+-- Sessions: named sets of apps on their own workspace, kept by noctabox session. The state lives in one table (Luau local limit).
 
 local logo = require("./celogo.luau")
 local hotkey = require("./hotkey.luau")
@@ -15,7 +15,7 @@ function S.run(args, after)
   noctalia.runAsync(args, function(r)
     if r.exitCode ~= 0 then
       local msg = string.match(r.stderr or "", "mb%-session: ([^\n]+)")
-      noctalia.notify("Sessions", msg or "mb-session failed")
+      noctalia.notify("Sessions", msg or "noctabox session failed")
     end
     local skipped = {}
     for l in string.gmatch(r.stderr or "", "([^\n]+), skipped") do
@@ -37,17 +37,17 @@ end
 
 function S.load()
   S.login = not string.find("\n" .. (noctalia.readFile(S.loginFile()) or "") .. "\n", "\nsession\n", 1, true)
-  noctalia.runAsync({ "mb-session", "current" }, function(r)
+  noctalia.runAsync({ "noctabox", "session", "current" }, function(r)
     S.cur = tonumber(string.match(r.stdout or "", "%d+"))
     render()
   end)
-  noctalia.runAsync({ "mb-session", "list" }, function(r)
+  noctalia.runAsync({ "noctabox", "session", "list" }, function(r)
     S.list = {}
     for n, ws, c in string.gmatch(r.stdout or "", "([^\t\n]+)\t(%d+-?%d*)\t(%d+)") do
       table.insert(S.list, { name = n, ws = ws, count = c })
     end
     for name in pairs(S.shown) do
-      noctalia.runAsync({ "mb-session", "show", name }, function(sr)
+      noctalia.runAsync({ "noctabox", "session", "show", name }, function(sr)
         S.apps[name] = {}
         for id, cmd in string.gmatch(sr.stdout or "", "([^\t\n]+)\t([^\n]+)") do
           if id ~= "workspace" then
@@ -66,7 +66,7 @@ function S.save(newOnly)
   if name == "" then
     return
   end
-  local args = { "mb-session", "save", name }
+  local args = { "noctabox", "session", "save", name }
   if newOnly then
     table.insert(args, "--new-only")
   end
@@ -116,7 +116,7 @@ function S.row(it, i)
       local new = noctalia.string.trim((string.gsub(S.renameText, "[^%w _%-]", "")))
       S.renaming = nil
       if new ~= "" and new ~= name then
-        S.run({ "mb-session", "rename", name, new })
+        S.run({ "noctabox", "session", "rename", name, new })
       end
       render()
     end
@@ -136,24 +136,24 @@ function S.row(it, i)
     end),
     ui.button({ key = "ss" .. name .. (here and "-on" or ""), glyph = here and "point-filled" or "player-play", text = name, variant = here and "primary" or "ghost", contentAlign = "start", flexGrow = 1,
       tooltip = "Workspace " .. it.ws .. ": go there and start the apps that are not open", onClick = function()
-        S.run({ "setsid", "-f", "mb-session", "start", name })
+        S.run({ "setsid", "-f", "noctabox", "session", "start", name })
         panel.close()
       end }),
     ui.label({ text = it.count .. " · " .. it.ws, tooltip = it.count .. " windows, workspace " .. it.ws, color = "outline_variant", fontSize = 11 }),
     S.confirm("sv" .. name, "device-floppy", "Save?", "Save all open windows into this session (click twice)", function()
-      S.run({ "mb-session", "save", name })
+      S.run({ "noctabox", "session", "save", name })
     end),
     S.confirm("sp" .. name, "replace", "Replace?", "Save the session you are in, close every window, then start this one (click twice)", function()
-      S.run({ "setsid", "-f", "mb-session", "start", name, "--replace" })
+      S.run({ "setsid", "-f", "noctabox", "session", "start", name, "--replace" })
       panel.close()
     end),
     S.confirm("sk" .. name, "player-stop", "Stop?", "Close the windows of this session's apps (click twice)", function()
-      S.run({ "mb-session", "stop", name })
+      S.run({ "noctabox", "session", "stop", name })
     end),
     S.button("se" .. name, "pencil", "Rename", function() S.renaming = name; S.renameText = name; render() end),
     S.confirm("sd" .. name, "trash", "Delete?", "Delete (click twice)", function()
       S.shown[name] = nil
-      S.run({ "mb-session", "delete", name })
+      S.run({ "noctabox", "session", "delete", name })
     end),
   })
   if not open then
@@ -164,7 +164,7 @@ function S.row(it, i)
     table.insert(rows, ui.row({ key = "sa" .. i .. name .. a.id, gap = 4, align = "center" }, {
       ui.label({ text = a.cmd, color = "on_surface_variant", fontSize = 11, flexGrow = 1, maxLines = 1, tooltip = a.id }),
       S.button("sax" .. i .. name .. a.id, "x", "Remove from the session", function()
-        S.run({ "mb-session", "remove", name, a.id })
+        S.run({ "noctabox", "session", "remove", name, a.id })
       end),
     }))
   end
@@ -198,7 +198,7 @@ function S.card()
       tooltip = "New: remember the open windows, then Save keeps only the apps you open after", onClick = function()
         S.base = not S.base
         if S.base then
-          S.run({ "mb-session", "baseline" })
+          S.run({ "noctabox", "session", "baseline" })
         end
         render()
       end }),
@@ -217,7 +217,7 @@ render = function()
       ui.button({ key = "slogin", glyph = "login", variant = S.login and "primary" or "outline", controlSize = "sm",
         tooltip = S.login and "Opens at login (click to turn off)" or "Open this panel at login", onClick = function()
           S.login = not S.login
-          noctalia.runAsync({ "mb-session", "login", S.login and "on" or "off" })
+          noctalia.runAsync({ "noctabox", "session", "login", S.login and "on" or "off" })
           render()
         end }),
       ui.button({ glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),

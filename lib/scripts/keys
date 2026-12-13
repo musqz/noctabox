@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""noctabox keys - list the labwc keybinds of rc.xml for the mabox/keys plugin.
+
+  noctabox keys list [--tsv] [--rc FILE] [--umbriel]    in an Umbriel session: ~/.config/umbriel/config.toml
+  noctabox keys profiles --tsv
+  noctabox keys app NAME --tsv
+  noctabox keys apps --tsv            the keys of every listed application, grouped as "App · section"
+  noctabox keys focused
+
+Descriptions: keys.csv (key,group,basic,description), else the comment above
+a lone keybind, else the command.
+"""
+import csv
+import fnmatch
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+import xml.etree.ElementTree as ET
+
+CFG = os.path.join(os.environ["HOME"], ".config", "mabox-noctalia-ce", "rc.xml")
+# the Umbriel CE session sets NOCTABOX_UMBRIEL_CONFIG to the config it started with
+UMBRIEL_CFG = os.environ.get("NOCTABOX_UMBRIEL_CONFIG") or os.path.join(os.environ["HOME"], ".config", "umbriel", "config.toml")
+HERE = os.path.dirname(os.path.realpath(__file__))
+SHARE = "/usr/share/mabox-noctalia-ce"
+# a checkout's lists win over the installed ones; the installed script has no ../lists
+CSV_PATHS = (os.path.join(HERE, "..", "..", "lists", "keys.csv"), SHARE + "/keys.csv")
+PROFILE_PATHS = (os.path.join(HERE, "..", "..", "lists", "keys-profiles.csv"), SHARE + "/keys-profiles.csv")
+APPKEY_DIRS = (os.path.join(HERE, "..", "..", "lists", "appkeys"), SHARE + "/appkeys")
+TERMINALS = ("Terminator", "Kitty", "Xterm", "Foot")  # profiles of terminals, see "focused"
+GEANY_CONF = os.path.join(os.environ["HOME"], ".config", "geany", "keybindings.conf")
+YAZI_KEYMAP = os.path.join(os.environ["HOME"], ".config", "yazi", "keymap.toml")
+DOUBLECMD_KEYS = os.path.join(os.environ["HOME"], ".config", "doublecmd", "shortcuts.scf")
+KITTY_CONF = os.path.join(os.environ["HOME"], ".config", "kitty", "kitty.conf")
+APP_MODS = {"primary": "Ctrl", "control": "Ctrl", "ctrl": "Ctrl", "shift": "Shift", "alt": "Alt",
+            "super": "Super", "mod1": "Alt", "mod4": "Super", "cmd": "Super"}
+APP_KEYS = {"page_up": "PgUp", "page_down": "PgDn", "prior": "PgUp", "next": "PgDn",
+            "return": "Enter", "escape": "Esc", "space": "Space", "plus": "+", "minus": "-",
+            "equal": "=", "comma": ",", "period": ".", "slash": "/", "backslash": "\\"}
+# Several actions on one bind: show the first one found in this order.
+PREFERRED = ("Execute", "ShowMenu", "MoveResizeTo", "SnapToEdge",
+             "GrowToEdge", "SendToDesktop", "GoToDesktop")
+MODS = {"W": "Super", "A": "Alt", "C": "Ctrl", "S": "Shift", "M": "Mod", "H": "Hyper"}
+KEYS = {"space": "Space", "Return": "Enter", "grave": "`", "slash": "/", "comma": ",",
+        "period": ".", "minus": "-", "equal": "=", "Prior": "PgUp", "Next": "PgDn",
+        "Escape": "Esc", "BackSpace": "Backspace"}
+
+
+# Binds labwc loads for <keyboard><default />; a bind in rc.xml with the same key replaces it.
+DEFAULTS = (
+    ("A-Tab", "Next window"),
+    ("A-S-Tab", "Previous window"),
+    ("W-Return", "Terminal (lab-sensible-terminal)"),
+    ("A-F4", "Close window"),
+    ("W-a", "Toggle maximize"),
+    ("W-d", "Show desktop"),
+    ("W-Left", "Window to the left half"),
+    ("W-Right", "Window to the right half"),
+    ("W-Up", "Window to the top half"),
+    ("W-Down", "Window to the bottom half"),
+    ("A-Space", "Window menu"),
+)
+
+
+def clean(text):
+    text = " ".join((text or "").split())
+    return text or None
+
+
+def value(el, name):
+    """Attribute or child element called name."""
+    v = clean(el.get(name))
+    if v is None:
+        child = el.find(name)
+        v = clean(child.text) if child is not None else None
+    return v
+
+
+def actions(kb):
+    """(name, getter) for every action, <action> blocks and the name.action shorthand."""
+    out = [(a.get("name"), lambda k, el=a: value(el, k)) for a in kb.findall("action") if a.get("name")]
+    short = clean(kb.get("name.action"))
+    if short:
+        out.append((short, lambda k: clean(kb.get(k + ".action"))))
+    return out
+
+
+def describe(name, get):
+    if name == "Execute":
+        return get("command") or get("execute") or "Execute"
+    if name == "MoveResizeTo":
+        parts = [t + ":" + get(t) for t in ("x", "y", "width", "height") if get(t)]
+        return " ".join(["MoveResizeTo"] + parts)
+    if name == "ShowMenu":
+        return "ShowMenu " + (get("menu") or "")
+    extra = [get(t) for t in ("direction", "to", "output", "region") if get(t)]
+    return " ".join([name] + extra)
+
+
+def pick(acts):
+    for wanted in PREFERRED:
+        for a in acts:
+            if a[0] == wanted:
+                return a
+    return acts[0]
+
+
+def split_key(spec):
+    parts = spec.split("-")
+    # a trailing "-" is the minus key: W-- gives ["W", "", ""]
+    if spec.endswith("-") and len(parts) > 1:
+        parts = parts[:-2] + ["-"]
+    key = parts[-1]
+    mods = [MODS.get(m, m) for m in parts[:-1]]
+    return mods, KEYS.get(key, key if len(key) > 1 else key.upper() if key.isalpha() else key)
+
+
+def ident(spec):
+    mods, key = split_key(spec)
+    return frozenset(mods), key.lower()
+
+
+def read_csv():
+    for path in CSV_PATHS:
+        if os.path.isfile(path):
+            with open(path, newline="", encoding="utf-8") as f:
+                rows = csv.reader(row for row in f if row.strip() and not row.startswith("#"))
+                return {r[0]: r for r in rows if len(r) >= 4}
+    return {}
+
+
+def installed(row):
+    """An app profile shows only when its source or one of its app ids is a command on PATH."""
+    names = [row[2]] + (row[3].split("+") if len(row) > 3 else [])
+    return any(shutil.which(n) for n in names if not n.startswith("title:") and not any(c in n for c in "*."))
+
+
+def profiles():
+    for path in PROFILE_PATHS:
+        if os.path.isfile(path):
+            with open(path, newline="", encoding="utf-8") as f:
+                rows = csv.reader(row for row in f if row.strip() and not row.startswith("#"))
+                return [r for r in rows if len(r) >= 3 and (r[1] != "app" or installed(r))]
+    return []
+
+
+def app_key(parts):
+    """Normalize modifier and key names (['primary', 'shift', 'page_up']) to 'Ctrl+Shift+PgUp'."""
+    mods = {APP_MODS[p.lower()] for p in parts[:-1] if p.lower() in APP_MODS}
+    mods = [m for m in ("Ctrl", "Alt", "Shift", "Super") if m in mods]
+    key = parts[-1]
+    key = APP_KEYS.get(key.lower(), key.upper() if len(key) == 1 else key.capitalize())
+    return "+".join(mods + [key])
+
+
+def geany_binds():
+    out = []
+    try:
+        with open(GEANY_CONF, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        name, sep, value = line.partition("=")
+        value = value.split("|")[0].strip()
+        if not sep or not value or name.startswith("["):
+            continue
+        parts = value.replace("<", " ").replace(">", " ").split()
+        if not parts or parts[-1].lower() in APP_MODS:
+            continue
+        section, _, rest = name.partition("_")
+        out.append((section.capitalize() if rest else "Config", app_key(parts), (rest or name).replace("_", " ").capitalize()))
+    return out
+
+
+def kitty_binds():
+    out = []
+    try:
+        with open(KITTY_CONF, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return out
+    kitty_mod = "ctrl+shift"
+    for line in lines:
+        w = line.split(None, 2)
+        if len(w) == 2 and w[0] == "kitty_mod":
+            kitty_mod = w[1]
+        elif len(w) == 3 and w[0] == "map" and ">" not in w[1] and w[2] not in ("no_op", "discard_event"):
+            keys = w[1].replace("kitty_mod", kitty_mod)
+            out.append(("Config", app_key(keys.split("+")), w[2].replace("_", " ")))
+    return out
+
+
+def yazi_key(tok):
+    """'<C-a>' -> 'Ctrl+a'; plain tokens ('g', 'G') stay as they are."""
+    if len(tok) < 3 or not (tok.startswith("<") and tok.endswith(">")):
+        return tok
+    *mods, key = tok[1:-1].split("-")
+    names = {"C": "Ctrl", "A": "Alt", "S": "Shift"}
+    return "+".join([names[m] for m in "CAS" if m in mods] + [APP_KEYS.get(key.lower(), key)])
+
+
+def yazi_binds():
+    try:
+        with open(YAZI_KEYMAP, "rb") as f:
+            conf = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    out = []
+    section = conf.get("mgr") or conf.get("manager") or {}
+    for kind in ("prepend_keymap", "keymap", "append_keymap"):
+        for entry in section.get(kind, []):
+            on = entry.get("on")
+            on = [on] if isinstance(on, str) else on
+            if on:
+                run = entry.get("run")
+                run = " ".join(run) if isinstance(run, list) else (run or "")
+                out.append(("Config", " ".join(yazi_key(t) for t in on), entry.get("desc") or run))
+    return out
+
+
+def doublecmd_binds():
+    try:
+        root = ET.parse(DOUBLECMD_KEYS).getroot()
+    except (OSError, ET.ParseError):
+        return []
+    out = []
+    for form in root.iter("Form"):
+        if form.get("Name") != "Main":
+            continue
+        for hk in form.findall("Hotkey"):
+            keys, cmd = hk.findtext("Shortcut"), hk.findtext("Command")
+            if keys and cmd:
+                words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", cmd.removeprefix("cm_")).lower()
+                section = "Ctrl+Shift" if keys.startswith("Ctrl+Shift+") else next(
+                    (m for m in ("Ctrl", "Alt", "Shift") if keys.startswith(m + "+")), "Other")
+                out.append((section, keys, words.capitalize()))
+    return out
+
+
+def app_binds(name):
+    rows = []
+    for d in APPKEY_DIRS:
+        path = os.path.join(d, name + ".csv")
+        if os.path.isfile(path):
+            with open(path, newline="", encoding="utf-8") as f:
+                rows = [tuple(r[:3]) for r in csv.reader(x for x in f if x.strip() and not x.startswith("#")) if len(r) >= 3]
+            break
+    live = {"geany": geany_binds, "kitty": kitty_binds, "yazi": yazi_binds, "doublecmd": doublecmd_binds}.get(name, lambda: [])()
+    taken = {r[1] for r in live}
+    return live + [r for r in rows if r[1] not in taken]
+
+
+def comment_labels(keyboard):
+    """Comment text for a keybind that is the only one below its comment."""
+    labels, pending, group = {}, None, []
+
+    def flush():
+        if pending and len(group) == 1:
+            labels[id(group[0])] = pending
+
+    for child in keyboard:
+        if child.tag is ET.Comment:
+            flush()
+            pending, group = clean(child.text), []
+        elif child.tag == "keybind":
+            group.append(child)
+    flush()
+    return labels
+
+
+def collect(rc):
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    root = ET.parse(rc, parser).getroot()
+    meta = read_csv()
+    binds = []
+    taken = set()
+    uses_defaults = False
+    for keyboard in root.iter("keyboard"):
+        uses_defaults = uses_defaults or keyboard.find("default") is not None
+        labels = comment_labels(keyboard)
+        for kb in keyboard.findall("keybind"):
+            spec = kb.get("key")
+            if spec:
+                taken.add(ident(spec))
+            acts = [a for a in actions(kb) if a[0] != "None"]
+            if not spec or not acts:
+                continue
+            name, get = pick(acts)
+            command = describe(name, get)
+            row = meta.get(spec)
+            mods, key = split_key(spec)
+            binds.append({
+                "spec": spec,
+                "mods": mods,
+                "key": key,
+                "group": row[1] if row else "Other",
+                "basic": bool(row and row[2].strip() == "1"),
+                "desc": (row[3] if row else None) or labels.get(id(kb)) or command,
+                "command": command,
+                "run": name == "Execute",
+            })
+    if uses_defaults or not binds:
+        for spec, desc in DEFAULTS:
+            if ident(spec) not in taken:
+                mods, key = split_key(spec)
+                row = meta.get(spec)
+                binds.append({"spec": spec, "mods": mods, "key": key,
+                              "group": row[1] if row else "labwc defaults",
+                              "basic": bool(row and row[2].strip() == "1"),
+                              "desc": row[3] if row else desc, "command": "labwc default", "run": False})
+    return binds
+
+
+# Umbriel chord parts as labwc spec parts, so keys.csv rows of the CE binds still match
+UM_MODS = {"Mod": "W", "Ctrl": "C", "Alt": "A", "Shift": "S"}
+UM_KEYS = {"Comma": ",", "Period": ".", "Minus": "-", "Equal": "=", "Slash": "slash", "Grave": "grave"}
+UM_BASIC = ("window-close", "window-toggle-floating", "window-toggle-fullscreen", "overview-toggle",
+            "workspace-switch", "window-move-to-workspace", "window-focus-left", "window-focus-right",
+            "window-focus-up", "window-focus-down")
+UM_TEXT = {
+    "session-quit": "Quit Umbriel",
+    "shortcuts-inhibit-toggle": "Let the focused app take all keys (toggle)",
+    "window-close": "Close window",
+    "window-focus-left": "Focus left", "window-focus-right": "Focus right",
+    "window-focus-up": "Focus up", "window-focus-down": "Focus down",
+    "window-focus-next": "Focus next window",
+    "window-move-up": "Move window up", "window-move-down": "Move window down",
+    "column-move-left": "Move column left", "column-move-right": "Move column right",
+    "window-toggle-floating": "Toggle floating",
+    "window-focus-switch-floating": "Switch focus between floating and tiled",
+    "window-toggle-pinned": "Toggle pinned",
+    "window-toggle-maximize": "Toggle maximize",
+    "window-toggle-maximize-to-edges": "Maximize to the screen edges",
+    "window-toggle-fullscreen": "Toggle fullscreen",
+    "window-cycle-primary-extent": "Cycle window size: next",
+    "window-cycle-primary-extent-back": "Cycle window size: previous",
+    "window-consume-left": "Pull the window on the left into this column",
+    "window-consume-right": "Pull the window on the right into this column",
+    "window-consume-from-left": "Push this window into the left column",
+    "window-consume-from-right": "Push this window into the right column",
+    "column-toggle-tabbed": "Toggle tabbed column",
+    "column-focus-tab-next": "Next tab", "column-focus-tab-previous": "Previous tab",
+    "overview-toggle": "Overview",
+    "workspace-next": "Next workspace", "workspace-previous": "Previous workspace",
+    "window-move-to-scratchpad": "Send window to the scratchpad",
+    "scratchpad-toggle": "Show or hide the scratchpad",
+    "window-restore-from-scratchpad": "Take window out of the scratchpad",
+    "scratchpad-focus-next": "Next scratchpad window",
+    "cursor-hide": "Hide the mouse pointer",
+    "workspace-set-layout toggle stacking dwindle": "Switch workspace between stacking and tiling",
+    "window-move-to-output-next": "Move window to the next monitor",
+    "spawn kitty": "Terminal (kitty)",
+    "spawn noctalia msg panel-toggle mabox/keys:keys": "Show this hotkey list",
+    "spawn noctalia msg panel-toggle launcher": "Launcher",
+    "spawn noctalia msg volume-up": "Volume up", "spawn noctalia msg volume-down": "Volume down",
+    "spawn noctalia msg volume-mute": "Mute", "spawn noctalia msg media toggle": "Play / pause",
+    "spawn noctalia msg media stop": "Stop", "spawn noctalia msg media next": "Next track",
+    "spawn noctalia msg media previous": "Previous track",
+    "spawn noctabox brightness-primary up": "Brightness up", "spawn noctabox brightness-primary down": "Brightness down",
+}
+UM_BASIC_TEXT = ("Launcher", "Terminal (kitty)", "Show this hotkey list")
+UM_REGION = {"left": "left half", "right": "right half", "top": "top half", "bottom": "bottom half",
+             "top_left": "top left", "top_right": "top right",
+             "bottom_left": "bottom left", "bottom_right": "bottom right"}
+UM_GROUP = {"Show this hotkey list": "Panels", "Terminal (kitty)": "Apps", "Launcher": "Panels", "Volume up": "Media", "Volume down": "Media",
+            "Mute": "Media", "Play / pause": "Media", "Stop": "Media", "Next track": "Media",
+            "Previous track": "Media", "Brightness up": "Media", "Brightness down": "Media"}
+
+
+def um_spec(chord):
+    parts = chord.split("+")
+    key = UM_KEYS.get(parts[-1], parts[-1].lower() if len(parts[-1]) == 1 else parts[-1])
+    return "-".join([UM_MODS.get(m, m) for m in parts[:-1]] + [key])
+
+
+def um_group(act):
+    verb = act.split()[0]
+    if verb.startswith("workspace") or act.startswith("window-move-to-workspace"):
+        return "Workspaces"
+    return "Windows"
+
+
+def collect_umbriel(path):
+    """Binds of an Umbriel config.toml: [keybinds] chord = "action" or { action = "..." }."""
+    with open(path, "rb") as f:
+        conf = tomllib.load(f)
+    table = dict(conf.get("keybinds", {}))
+    # include files add to [keybinds]; optional ones may be missing
+    inc = conf.get("include", {})
+    for name in inc.get("files", []) + inc.get("optional", {}).get("files", []):
+        try:
+            with open(os.path.join(os.path.dirname(path), os.path.expanduser(name)), "rb") as f:
+                table.update(tomllib.load(f).get("keybinds", {}))
+        except (OSError, tomllib.TOMLDecodeError):
+            pass
+    meta = {ident(k): r for k, r in read_csv().items()}
+    # binds of the packaged config are Umbriel's own, so keys.csv (written for the CE binds) skips them
+    try:
+        with open("/usr/share/umbriel/config.toml", "rb") as f:
+            stock = {(c, str(v.get("action") if isinstance(v, dict) else v))
+                     for c, v in tomllib.load(f).get("keybinds", {}).items()}
+    except (OSError, tomllib.TOMLDecodeError):
+        stock = set()
+    binds = []
+    for chord, val in table.items():
+        act = (val.get("action") if isinstance(val, dict) else val) or ""
+        if not act:
+            continue
+        run = act.startswith("spawn ")
+        spec = um_spec(chord)
+        row = meta.get(ident(spec)) if run and (chord, act) not in stock and act not in UM_TEXT else None
+        mods, key = ([], "Super") if chord == "Mod" else split_key(spec)
+        verb = act.split()[0]
+        if run:
+            desc = row[3] if row else UM_TEXT.get(act) or act[6:]
+            group = row[1] if row else UM_GROUP.get(desc, "Other")
+        else:
+            desc = UM_TEXT.get(act) or UM_TEXT.get(verb) or act
+            if verb == "workspace-switch":
+                desc = "Go to workspace " + act.split()[-1]
+            elif verb == "window-move-to-workspace":
+                desc = "Move window to workspace " + act.split()[-1]
+            elif verb == "window-set-region":
+                desc = "Place window: " + UM_REGION.get(act.split()[-1], act.split()[-1])
+            elif verb == "window-modify-primary-extent":
+                desc = "Window size " + act.split()[-1]
+            elif verb == "window-modify-secondary-extent":
+                desc = "Window size (other axis) " + act.split()[-1]
+            group = um_group(act)
+        binds.append({
+            "spec": spec, "mods": mods, "key": key, "group": group,
+            "basic": (bool(row and row[2].strip() == "1") or desc in UM_BASIC_TEXT) if run else verb in UM_BASIC,
+            "desc": desc, "command": act[6:] if run else act, "run": run,
+        })
+    return binds
+
+
+def main(argv):
+    if argv and argv[0] == "profiles":
+        for r in profiles():
+            print("\t".join(r[:3]))
+        return 0
+    if argv and argv[0] == "focused":
+        try:
+            out = subprocess.run(["wlrctl", "toplevel", "list", "state:focused"],
+                                 capture_output=True, text=True).stdout
+        except OSError:
+            return 0
+        # "app_id: title"; a terminal program has its terminal's app id, so "title:PREFIX" matches the title start
+        app_id, _, title = (out.splitlines() or [""])[0].partition(": ")
+        rows = [(r[0], w) for r in profiles() for w in (r[3].split("+") if len(r) > 3 else [])]
+
+        def has_id(want):  # an app id, case does not matter, "*" is a wildcard
+            return fnmatch.fnmatchcase(app_id.lower(), want.lower())
+
+        # a terminal program has its terminal's app id; "title:PREFIX" matches the title start, in a terminal only
+        if any(has_id(w) for n, w in rows if n in TERMINALS):
+            for name, want in rows:
+                if want.startswith("title:") and title.lower().startswith(want[6:].lower()):
+                    print(name)
+                    return 0
+        for name, want in rows:
+            if not want.startswith("title:") and has_id(want):
+                print(name)
+                return 0
+        return 0
+    if (len(argv) >= 2 and argv[0] == "app") or (argv and argv[0] == "apps"):
+        if argv[0] == "app":
+            todo = [("", argv[1])]
+        else:
+            todo = [(r[0] + " · ", r[2]) for r in profiles() if r[1] == "app"]
+        for prefix, source in todo:
+            try:
+                rows = app_binds(source)
+            except Exception:  # one broken application config must not hide the others
+                continue
+            for section, keys, desc in rows:
+                parts = keys.split("+")
+                if keys.endswith("+"):
+                    parts = keys[:-1].split("+")[:-1] + ["+"] if keys != "+" else ["+"]
+                print("\t".join([keys, "+".join(parts[:-1]), parts[-1], prefix + section, "1", desc, "", "0"]))
+        return 0
+    if not argv or argv[0] != "list":
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    rc = CFG
+    if "--rc" in argv:
+        rc = os.path.expanduser(argv[argv.index("--rc") + 1])
+    umbriel = "--umbriel" in argv or ("--rc" not in argv and "umbriel" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower())
+    try:
+        binds = collect_umbriel(UMBRIEL_CFG) if umbriel else collect(rc)
+    except (OSError, ET.ParseError, tomllib.TOMLDecodeError) as e:
+        print("noctabox keys: " + str(e), file=sys.stderr)
+        return 1
+    if "--tsv" in argv:
+        for b in binds:
+            print("\t".join([b["spec"], "+".join(b["mods"]), b["key"], b["group"],
+                             "1" if b["basic"] else "0", b["desc"], b["command"],
+                             "1" if b["run"] else "0"]))
+    else:
+        for b in binds:
+            print("{:<18} {:<10} {}".format(b["spec"], b["group"], b["desc"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

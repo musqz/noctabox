@@ -1,5 +1,5 @@
 --!nonstrict
--- Info desktop widget: logo, About line and the basic hotkeys from mb-keys (same rows as the keys plugin).
+-- Info desktop widget: logo, About line and the basic hotkeys from noctabox keys (same rows as the keys plugin).
 
 local celogo = require("./lib/celogo.luau")
 local fs = require("./lib/fs.luau")
@@ -39,7 +39,7 @@ end
 local render
 
 local function load()
-  noctalia.runAsync({ "mb-keys", "list", "--tsv" }, function(r)
+  noctalia.runAsync({ "noctabox", "keys", "list", "--tsv" }, function(r)
     if r.exitCode == 0 then
       parse(r.stdout)
       render()
