@@ -169,7 +169,7 @@ for id in "${ids[@]}"; do
 done
 (( ${#open[@]} )) || { echo "Everything is already set up."; exit 0; }
 
-picked=$(gum choose --no-limit --header "Space ticks, Enter confirms, Esc quits" "${open[@]}") || exit 0
+picked=$(gum choose --no-limit --header "x ticks an item, Enter confirms, Esc quits" "${open[@]}") || exit 0
 [[ -n $picked ]] || { echo "Nothing picked."; exit 0; }
 todo=()
 for id in "${ids[@]}"; do
