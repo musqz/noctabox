@@ -1439,12 +1439,14 @@ local function pathLine()
 end
 
 local function searchRow()
+  -- fsearch is optional: without it the field still searches the places
+  local hasFsearch = noctalia.commandExists("fsearch")
   return ui.row({ gap = 6, align = "center" }, {
     ui.input({
       key = "search" .. searchNonce,
       focus = not pinned,
       value = query,
-      placeholder = "FSearch",
+      placeholder = hasFsearch and "FSearch" or "Search",
       controlSize = "sm",
       flexGrow = 1,
       onChange = function(text)
@@ -1454,14 +1456,18 @@ local function searchRow()
           render()
         end
       end,
-      onSubmit = function() fsearch(query) end,
+      onSubmit = function()
+        if hasFsearch then
+          fsearch(query)
+        end
+      end,
     }),
     ui.button({ key = "clear", glyph = "backspace", variant = "ghost", controlSize = "sm", enabled = query ~= "", tooltip = "Clear the search", onClick = function()
       query = ""
       searchNonce += 1
       render()
     end }),
-    ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch", onClick = function() fsearch(query) end }),
+    not hasFsearch and ui.box({ width = 0 }) or ui.button({ glyph = "search", variant = "ghost", controlSize = "sm", tooltip = "Open FSearch", onClick = function() fsearch(query) end }),
   })
 end
 
