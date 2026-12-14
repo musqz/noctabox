@@ -15,7 +15,6 @@ nconf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/noctalia
 nstate=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia
 
 items=(rc menu autostart environment themerc shutdown noctalia)
-state_tables='^[[:space:]]*\[(bar|dock|widget|theme|shell\.panel)[].]'
 
 # sets $src and $dst for an item name
 resolve() {
@@ -28,11 +27,29 @@ resolve() {
     esac
 }
 
+# True when the state file overrides bar, dock, widget, theme or shell.panel keys.
+# The bar buttons noctabox paints itself (updates, recorder, logo) do not count.
+overrides() {
+    awk '/^[[:space:]]*\[/ { t = $0; sub(/^[[:space:]]*\[+/, "", t); sub(/\].*$/, "", t); gsub(/"/, "", t); next }
+         t !~ /^(bar|dock|widget|theme|shell\.panel)(\.|$)/ || !/^[[:space:]]*[A-Za-z0-9_"-]+[[:space:]]*=/ { next }
+         { k = $0; sub(/^[[:space:]]*/, "", k); sub(/[[:space:]]*=.*/, "", k)
+           v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); sub(/[[:space:]]+$/, "", v); gsub(/^[\042\047]|[\042\047]$/, "", v) }
+         t == "widget.updates" && k ~ /^(glyph|color|tooltip)$/ { next }
+         # the camera button: only the states and actions of screenrec-toggle and shots-interval
+         t == "widget.screenrec" && k == "glyph" && v ~ /^(camera|circle-filled|player-pause)$/ { next }
+         t == "widget.screenrec" && k == "color" && v ~ /^(on_surface|error)$/ { next }
+         t == "widget.screenrec" && k == "tooltip" && v ~ /^(L:Area shot R:Panel|recording: |paused: |interval: )/ { next }
+         t == "widget.screenrec.actions" && k ~ /^(left|right)$/ && v ~ /^exec (noctabox (screenshot screenshot-region|screenrec-toggle --(stop|pause)|shots-interval)|noctalia msg panel-toggle noctabox\/capture:main)$/ { next }
+         t ~ /^widget\.(control-center|launcher)$/ && k == "custom_image" && v ~ /\/noctabox\/launcher-logo-[0-9]+\.svg$/ { next }
+         { found = 1; exit }
+         END { exit !found }' "$1" 2>/dev/null
+}
+
 state() {
     if [[ ! -f $src ]]; then echo no-default
     elif [[ ! -f $dst ]]; then echo missing
     elif ! cmp -s "$src" "$dst"; then echo differs
-    elif [[ $dst == "$nconf/config.toml" ]] && grep -Eq "$state_tables" "$nstate/settings.toml" 2>/dev/null; then echo differs
+    elif [[ $dst == "$nconf/config.toml" ]] && overrides "$nstate/settings.toml"; then echo differs
     else echo same; fi
 }
 
