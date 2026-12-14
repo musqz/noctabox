@@ -25,7 +25,7 @@ if [[ ${1-} == --view ]]; then
     file=${out:-$f}
     exec xdg-open "$file"
 fi
-delay=0 fmt=png
+delay=0 fmt=
 while [[ ${1-} == --delay || ${1-} == --format ]]; do
     if [[ $1 == --delay ]]; then
         [[ ${2-} =~ ^[0-9]+$ ]] || { echo "usage: noctabox screenshot --delay SECONDS <args>" >&2; exit 2; }
@@ -36,6 +36,11 @@ while [[ ${1-} == --delay || ${1-} == --format ]]; do
     fi
     shift 2
 done
+# Without --format the choice of the Capture panel, so the root menu and the keys follow it.
+if [[ -z $fmt ]]; then
+    fmt=$(sed -n 's/^shot_format=//p' "${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/capture/settings" 2>/dev/null | tail -n1) || fmt=
+    [[ $fmt =~ ^(png|jpg|webp|avif)$ ]] || fmt=png
+fi
 if [[ ${1-} == screenshot-fullscreen && $# -eq 1 && -n ${SCREENSHOT_OUTPUT-} ]]; then
     set -- screenshot-fullscreen "$SCREENSHOT_OUTPUT"
 fi
