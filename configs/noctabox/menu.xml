@@ -150,9 +150,7 @@
       <action name="Execute" command="noctabox wallgen --panel" />
     </item>
     <separator />
-    <item label="Status" icon="utilities-system-monitor">
-      <action name="Execute" command="noctalia msg panel-toggle noctabox/status:main" />
-    </item>
+    <menu id="status-menu" label="Status" icon="utilities-system-monitor" execute="noctabox status-menu" />
     <item label="Status pinned" icon="utilities-system-monitor">
       <action name="Execute" command="noctabox pinned status" />
     </item>

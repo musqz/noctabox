@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# labwc pipe menu for updates, discs and cleanup, a small-screen alternative to the Status panel.
+#   noctabox status-menu              print the menu
+#   noctabox status-menu term <id>    run a cleanup in a terminal
+#   noctabox status-menu run <id>     the same in this terminal: size, dry run, confirmation
+# Sizes are shown in the terminal, not in the menu: du would delay every opening.
+set -euo pipefail
+
+# the Status panel's settings
+settings=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/status/settings
+setting() {
+    local v
+    v=$(sed -n "s/^$1=//p" "$settings" 2>/dev/null) || v=
+    printf '%s' "${v:-$2}"
+}
+number() { local v; v=$(setting "$1" "$2"); [[ $v =~ ^[0-9]+$ ]] || v=$2; printf '%s' "$v"; }
+
+# find in ~/.cache for files untouched for cache_days, skipping the top-level names on the ignore list
+stale() {
+    local n args=""
+    local ignore="borg betterlockscreen mozilla firefox floorp waterfox firedragon zen chromium google-chrome BraveSoftware vivaldi librewolf paru yay pamac noctabox jgmenu noctabox-status-ce fontconfig"
+    for n in $(setting cache_ignore "$ignore" | grep -oE '[A-Za-z0-9._-]+'); do args+=" ! -name '$n'"; done
+    printf 'find ~/.cache -mindepth 1 -maxdepth 1%s -exec find {} -type f -atime +%s %s \;' "$args" "$(number cache_days 30)" "$1"
+}
+
+# sets title, size, dry and run for a cleanup id; the strings are run by sh -c
+# shellcheck disable=SC2016,SC2088
+job() {
+    local aurdirs='~/.cache/paru ~/.cache/yay /var/tmp/pamac-build-$USER'
+    local keep="Installed packages stay. Only the AUR build cache is removed."
+    local orphan='pacman -Qi $(pacman -Qdtq) | grep -E "^(Name|Installed Size)"'
+    local thumbs
+    thumbs="find ~/.cache/thumbnails -type f -atime +$(number thumb_days 14)"
+    size='' dry=''
+    case $1 in
+        journal-1d|journal-7d) title="Vacuum the journal"; size="journalctl --disk-usage"; run="sudo journalctl --vacuum-time=${1#journal-}" ;;
+        journal-200M|journal-500M) title="Vacuum the journal"; size="journalctl --disk-usage"; run="sudo journalctl --vacuum-size=${1#journal-}" ;;
+        pk3|pk1|pun)
+            title="Clean the pacman cache"; size="du -sh /var/cache/pacman/pkg"
+            local f=k3; [[ $1 != pk1 ]] || f=k1; [[ $1 != pun ]] || f=uk0
+            dry="paccache -d$f"; run="sudo paccache -r$f" ;;
+        pkall) title="Remove the whole pacman cache"; size="du -sh /var/cache/pacman/pkg"; run="sudo pacman -Scc" ;;
+        orphans-r) title="Remove orphans, keep configs"; dry=$orphan; run='sudo pacman -R $(pacman -Qdtq)' ;;
+        orphans-rs) title="Remove orphans with dependencies"; dry=$orphan; run='sudo pacman -Rs $(pacman -Qdtq)' ;;
+        orphans-rns) title="Remove orphans, dependencies and configs"; dry=$orphan; run='sudo pacman -Rns $(pacman -Qdtq)' ;;
+        aur-paru) title="Clean the AUR build cache"; size="du -shc $aurdirs 2>/dev/null"; dry="echo '$keep'"; run="paru -Sc --aur" ;;
+        aur-yay)
+            title="Clean the AUR build cache"; size="du -shc $aurdirs 2>/dev/null"; run="yay -Sc --aur"
+            dry="echo '$keep'; echo 'yay asks two more questions; n on both removes nothing.'" ;;
+        aur-pamac) title="Clean the AUR build cache"; size="du -shc $aurdirs 2>/dev/null"; dry="echo '$keep'"; run="pamac clean -b" ;;
+        thumbs-old) title="Old thumbnails"; size="du -sh ~/.cache/thumbnails"; dry="$thumbs | head -20"; run="$thumbs -delete" ;;
+        thumbs-all) title="All thumbnails"; size="du -sh ~/.cache/thumbnails"; run="find ~/.cache/thumbnails -mindepth 1 -delete" ;;
+        stale)
+            title="Files in ~/.cache untouched for $(number cache_days 30) days"
+            size="$(stale "-printf '%s\\n'") | awk '{t+=\$1} END{printf \"%.1f MiB\\n\", t/1048576}'"; run=$(stale -delete) ;;
+        go-build) title="Go build cache"; run="go clean -cache" ;;
+        go-mod) title="Go module cache"; run="go clean -modcache" ;;
+        npm-verify) title="npm cache"; run="npm cache verify" ;;
+        npm-clean) title="npm cache"; run="npm cache clean --force" ;;
+        cargo) title="cargo cache"; run="cargo cache --autoclean" ;;
+        pip) title="pip cache"; run="pip cache purge" ;;
+        yarn) title="yarn cache"; run="yarn cache clean" ;;
+        pnpm) title="pnpm store"; run="pnpm store prune" ;;
+        docker) title="Docker"; dry="docker system df"; run="docker system prune" ;;
+        flatpak) title="Unused Flatpak runtimes"; dry="flatpak uninstall --unused --assumeno"; run="flatpak uninstall --unused" ;;
+        snap) title="Old snap revisions"; dry="snap list --all | grep disabled"; run="snap list --all | awk '/disabled/{print \$1, \$3}' | while read -r n r; do sudo snap remove \"\$n\" --revision=\"\$r\"; done" ;;
+        pacfiles) title="Leftover configs"; run="find /etc -name '*.pacnew' -o -name '*.pacsave'" ;;
+        pacdiff) title="Review leftover configs"; run="sudo DIFFPROG=meld pacdiff" ;;
+        trash) title="Empty the trash"; size="du -sh ~/.local/share/Trash"; run="rm -rf ~/.local/share/Trash/files ~/.local/share/Trash/info ~/.local/share/Trash/expunged" ;;
+        *) echo "unknown cleanup: $1" >&2; exit 2 ;;
+    esac
+}
+
+case ${1-} in
+    run)
+        job "${2-}"
+        printf '\033[1m%s\033[0m\n\n' "$title"
+        [[ -z $size ]] || { echo 'Size now:'; sh -c "$size" || true; echo; }
+        [[ -z $dry ]] || { echo 'Dry run:'; sh -c "$dry" || true; echo; }
+        printf 'Will run: %s\nContinue? [y/N] ' "$run"
+        read -r a || a=
+        case $a in
+            y|Y) sh -c "$run" || true; [[ -z $size ]] || { echo; echo 'Size after:'; sh -c "$size" || true; } ;;
+            *) echo Cancelled ;;
+        esac
+        printf '\nPress Enter to close '
+        read -r _ || true
+        exit 0 ;;
+    big)
+        expac -H M '%n %m' | sort -rhk2 | head -n "$(number big_pkgs 10)"
+        read -rp 'Press Enter to close ' _ || true
+        exit 0 ;;
+    term)
+        for t in "${TERMINAL:-}" foot kitty alacritty terminator xfce4-terminal xterm; do
+            [[ -n $t ]] && command -v "$t" >/dev/null && break
+        done
+        case $t in terminator|xfce4-terminal) f=-x ;; *) f=-e ;; esac
+        if [[ $2 == big ]]; then exec setsid -f "$t" "$f" noctabox status-menu big; fi
+        exec setsid -f "$t" "$f" noctabox status-menu run "$2" ;;
+esac
+
+xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
+quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "$1")" "$(xml "$2")"; }
+info() { printf '<item label="%s"/>\n' "$(xml "$1")"; }
+open() { printf '<menu id="status-menu-%s" label="%s">\n' "$1" "$(xml "$2")"; }
+end() { echo '</menu>'; }
+clean() { item "$1" "noctabox status-menu term $2"; }
+has() { command -v "$1" >/dev/null; }
+
+updates=${XDG_RUNTIME_DIR:-/tmp}/noctabox-updates
+count() { local n=0; [[ ! -f $updates/$1 ]] || n=$(grep -c . "$updates/$1" || true); echo "$n"; }
+total=0
+for s in repo aur flatpak snap npm pipx; do total=$((total + $(count "$s"))); done
+orphans=$(pacman -Qdtq 2>/dev/null | grep -c . || true)
+
+echo '<openbox_pipe_menu>'
+open updates "Updates ($total)"
+item "Update all" "noctabox updates upgrade all"
+item "Repo only (pacman)" "noctabox updates upgrade repo"
+if has yay || has paru; then item "AUR only" "noctabox updates upgrade auronly"; fi
+for s in flatpak:Flatpak snap:Snap npm:npm pipx:pipx; do
+    (( $(count "${s%:*}") == 0 )) || item "Update ${s#*:}" "noctabox updates upgrade ${s%:*}"
+done
+echo '<separator/>'
+item "Check now" "noctabox updates check"
+item "Mirrors (reflector)" "noctabox updates mirrors"
+end
+
+limit=$(number disk_limit 90)
+while read -r _ total_size _ percent mount; do
+    warn=''
+    (( limit == 0 || ${percent%\%} < limit )) || warn='! '
+    item "$warn$mount  $percent of $total_size" "noctabox files $(quote "$mount")"
+done < <(df -h --output=source,size,used,pcent,target 2>/dev/null |
+    awk 'NR>1 && $1 ~ /^\/dev\// && $1 !~ /loop/ && $5 !~ /^\/(boot|run)/ && !seen[$1]++')
+
+echo '<separator label="Clean up"/>'
+open journal "Logs"
+clean "Keep 1 day" journal-1d; clean "Keep 7 days" journal-7d; clean "Keep 200M" journal-200M; clean "Keep 500M" journal-500M
+end
+open paccache "Pacman cache"
+clean "Keep 3 versions" pk3; clean "Keep 1 version" pk1; clean "Uninstalled packages" pun; clean "Remove everything" pkall
+end
+if (( orphans )); then
+    open orphans "Orphans ($orphans)"
+    clean "Remove, keep configs" orphans-r; clean "Remove with dependencies" orphans-rs; clean "Remove all, with configs" orphans-rns
+    end
+else
+    info "Orphans: none"
+fi
+if has paru || has yay || has pamac; then
+    open aur "AUR cache"
+    for t in paru yay pamac; do ! has "$t" || clean "Clean with $t" "aur-$t"; done
+    end
+fi
+open cache "Thumbnails and cache"
+clean "Old thumbnails" thumbs-old; clean "All thumbnails" thumbs-all; clean "Old files in ~/.cache" stale
+end
+if has go || has npm || has cargo-cache || has pip || has yarn || has pnpm; then
+    open dev "Developer caches"
+    ! has go || { clean "Go build cache" go-build; clean "Go module cache" go-mod; }
+    ! has npm || { clean "npm verify" npm-verify; clean "npm clean" npm-clean; }
+    ! has cargo-cache || clean "cargo" cargo
+    for t in pip yarn pnpm; do ! has "$t" || clean "$t" "$t"; done
+    end
+fi
+if has docker || has flatpak || has snap; then
+    open containers "Containers"
+    ! has docker || clean "docker" docker
+    ! has flatpak || clean "flatpak" flatpak
+    ! has snap || clean "snap: old revisions" snap
+    end
+fi
+if has pacdiff; then
+    open leftover "Leftover configs"
+    clean "List files" pacfiles
+    ! has meld || clean "Review and merge" pacdiff
+    end
+fi
+open trash "Trash"
+item "Open" "noctabox files trash://"
+clean "Empty..." trash
+end
+d=$(xdg-user-dir DOWNLOAD 2>/dev/null) || d=
+[[ ! -d $d ]] || item "Downloads" "noctabox files $(quote "$d")"
+
+echo '<separator/>'
+open system "System"
+info "Kernel $(uname -r)"
+info "Packages: $(pacman -Qq 2>/dev/null | grep -c . || true)"
+born=$(stat -c %W / 2>/dev/null) || born=0
+(( born <= 0 )) || info "Installed $(( ($(date +%s) - born) / 86400 )) days ago"
+! has expac || item "Biggest packages" "noctabox status-menu term big"
+end
+item "Status panel" "noctalia msg panel-toggle noctabox/status:main"
+echo '</openbox_pipe_menu>'
