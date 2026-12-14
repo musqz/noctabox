@@ -290,6 +290,12 @@ def collect(rc):
                 continue
             name, get = pick(acts)
             command = describe(name, get)
+            run = name == "Execute"
+            menu = (get("menu") or "") if name == "ShowMenu" else ""
+            if menu and re.fullmatch(r"F(1[3-9]|2[0-9])", spec):
+                continue  # pressed by noctabox show-menu, no keyboard has them
+            if menu.removesuffix("-menu") in ("wallpaper", "sessions", "reset", "places", "status", "capture", "screenshot", "updates"):
+                command, run = "noctabox show-menu " + menu.removesuffix("-menu"), True
             row = meta.get(spec)
             mods, key = split_key(spec)
             binds.append({
@@ -300,7 +306,7 @@ def collect(rc):
                 "basic": bool(row and row[2].strip() == "1"),
                 "desc": (row[3] if row else None) or labels.get(id(kb)) or command,
                 "command": command,
-                "run": name == "Execute",
+                "run": run,
             })
     if uses_defaults or not binds:
         for spec, desc in DEFAULTS:

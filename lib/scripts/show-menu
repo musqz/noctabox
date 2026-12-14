@@ -9,9 +9,15 @@ case ${1-} in
     status) key=F17 ;;
     capture) key=F18 ;;
     screenshot) key=F19 ;;
-    updates) key=F20 ;;
+    updates) key=F21 ;;
     *) echo "usage: noctabox show-menu wallpaper|sessions|reset|places|status|capture|screenshot|updates" >&2; exit 2 ;;
 esac
+# install.sh keeps an existing rc.xml, which lacks these binds: say so instead of doing nothing
+rc=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/rc.xml
+if ! grep -q "key=\"$key\".*menu=\"$1-menu\"" "$rc" 2>/dev/null; then
+    notify-send "noctabox" "The menu keys are missing. Run: noctabox reset-wl rc menu" || true
+    exit 1
+fi
 # a launcher that started this has to close first
 sleep 0.2
 exec wtype -k "$key"

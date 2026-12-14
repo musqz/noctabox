@@ -142,7 +142,7 @@
     <keybind key="F17"><action name="ShowMenu" menu="status-menu"/></keybind>
     <keybind key="F18"><action name="ShowMenu" menu="capture-menu"/></keybind>
     <keybind key="F19"><action name="ShowMenu" menu="screenshot-menu"/></keybind>
-    <keybind key="F20"><action name="ShowMenu" menu="updates-menu"/></keybind>
+    <keybind key="F21"><action name="ShowMenu" menu="updates-menu"/></keybind>
     <keybind key="W-y"><action name="Execute" command="noctalia msg panel-toggle noctabox/todo:main"/></keybind>
     <keybind key="W-A-q"><action name="Execute" command="noctalia msg panel-toggle noctabox/equalizer:main"/></keybind>
     <keybind key="W-e" name.action="Execute" command.action="geany"/>

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# noctabox show-menu presses the key rc.xml binds to the menu, and says so when the bind is missing.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME=$tmp XDG_CONFIG_HOME=$tmp/.config XDG_STATE_HOME=$tmp/state PATH=$tmp/bin:$PATH
+fail() { echo "FAIL $1"; exit 1; }
+
+mkdir -p "$tmp/bin" "$tmp/.config/noctabox" "$XDG_STATE_HOME/noctabox/noctalia/plugins/data/noctabox/wallpaper-dirs"
+for c in wtype notify-send; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls"\n' $c "$tmp" > "$tmp/bin/$c"; done
+chmod +x "$tmp/bin/"*
+
+# one key, one bind: a second bind on a key would silently replace the first
+dup=$(python3 -c 'import sys, xml.etree.ElementTree as E; print(*(k.get("key") for k in E.parse(sys.argv[1]).iter("keybind")), sep="\n")' "$root/configs/noctabox/rc.xml" | sort | uniq -d)
+[[ -z $dup ]] || fail "key bound twice: $dup"
+
+cp "$root/configs/noctabox/rc.xml" "$tmp/.config/noctabox/rc.xml"
+for m in wallpaper sessions reset places status capture screenshot updates; do
+    "$root/lib/scripts/show-menu" $m || fail "no bind for $m"
+done
+[[ $(grep -c '^wtype -k F' "$tmp/calls") == 8 ]] || fail "keys: $(cat "$tmp/calls")"
+
+echo '<labwc_config/>' > "$tmp/.config/noctabox/rc.xml"
+: > "$tmp/calls"
+"$root/lib/scripts/show-menu" status && fail "missing bind accepted"
+grep -q 'reset-wl rc menu' "$tmp/calls" || fail "no hint"
+
+# a saved wallpaper folder can be dropped
+list=$XDG_STATE_HOME/noctabox/noctalia/plugins/data/noctabox/wallpaper-dirs/dirs
+printf '/a\n/a b\n' > "$list"
+"$root/lib/scripts/wallpaper-menu" remove /a
+[[ $(cat "$list") == '/a b' ]] || fail "remove: $(cat "$list")"
+
+echo ok

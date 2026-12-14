@@ -111,7 +111,7 @@ restore() {
 }
 trap restore EXIT
 tip=$(getcfg tooltip)
-[[ $tip == "interval:"* || $tip == "recording:"* || $tip == "paused:"* ]] && tip=
+[[ $tip == "interval:"* || $tip == "recording:"* || $tip == "paused:"* || $tip == "L:Area shot R:Panel" ]] && tip=
 gly=$(getcfg glyph)
 [[ $gly == circle-filled || $gly == player-pause ]] && gly=
 act_l=$(getcfg actions.left)
