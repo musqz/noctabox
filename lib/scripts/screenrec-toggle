@@ -88,7 +88,7 @@ gly=$(getcfg glyph)
 stop_cmd='exec noctabox screenrec-toggle --stop'
 pause_cmd='exec noctabox screenrec-toggle --pause'
 act_l=$(getcfg actions.left)
-[[ -z $act_l || $act_l == "$stop_cmd" || $act_l == 'exec noctabox shots-interval' || $act_l == 'exec pkill -INT -x wl-screenrec' ]] && act_l='exec noctabox screenshot screenshot-region'
+[[ -z $act_l || $act_l == "$stop_cmd" || $act_l == 'exec noctabox shots-interval' || $act_l == 'exec pkill -INT -x wl-screenrec' ]] && act_l='exec noctabox show-menu screenshot'
 act_r=$(getcfg actions.right)
 [[ -z $act_r || $act_r == "$pause_cmd" || $act_r == *"panel-toggle noctabox/capture:main" ]] && act_r='exec noctabox show-menu capture'
 setcfg() { noctalia msg config-set "widget.screenrec.$1" "\"$2\"" >/dev/null || true; }
@@ -102,9 +102,9 @@ echo $$ > "$ctl/pid"
 parts=$(mktemp -d "$(dirname "$out")/.parts.XXXXXX")
 # the parts stay unless the recording was joined, so a killed script loses nothing
 keep=1
-# the bar button is the camera of configs/noctalia/config.toml: left screenshot, right Capture panel
+# the bar button is the camera of configs/noctalia/config.toml: left screenshot menu, right recording
 restore() {
-    bar_state "${gly:-camera}" on_surface "${tip:-L:Area shot R:Capture}"
+    bar_state "${gly:-camera}" on_surface "${tip:-L:Screenshot M:Area R:Record}"
     # only undo what this script set; the user may have changed the action meanwhile
     [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "$act_l"
     [[ $(getcfg actions.right) == "$pause_cmd" ]] && setcfg actions.right "$act_r"
