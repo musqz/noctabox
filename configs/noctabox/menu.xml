@@ -169,6 +169,7 @@
       <action name="Execute" command="noctalia msg panel-toggle noctabox/todo:main" />
     </item>
   </menu>
+  <menu id="wallpaper-menu" label="Wallpapers" icon="preferences-desktop-wallpaper" execute="noctabox wallpaper-menu" />
   <menu id="widgets-menu" label="Desktop widgets" icon="preferences-desktop" execute="noctabox widget menu" />
   <menu id="sessions-menu" label="Sessions" icon="preferences-system-windows" execute="noctabox session menu" />
   <separator />
