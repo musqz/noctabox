@@ -7,6 +7,7 @@ local favs = require("./lib/favs.luau")
 local logo = require("./lib/celogo.luau")
 local hotkey = require("./lib/hotkey.luau")
 local solid = require("./lib/solid.luau")
+local fit = require("./lib/fit.luau")
 
 local function card(key)
   return { key = key, fill = "surface_variant", radius = 10, padding = 12, gap = 10, border = "primary", borderWidth = 1 }
@@ -23,6 +24,7 @@ local draft = nil
 local auto = false
 local order = nil
 local favList = {}
+local closed = {} -- folded cards
 local favNow = "" -- wallpaper on screen
 local favArmed = nil
 
@@ -113,16 +115,53 @@ local function toggleEffect(e)
   setTr("transition", "[ " .. table.concat(list, ", ") .. " ]", function() tr.effects[e] = not tr.effects[e] or nil end)
 end
 
-local function cardHead(title, extras)
-  local row = { ui.label({ text = title, color = "primary", flexGrow = 1 }) }
+local function foldFile()
+  return noctalia.pluginDataDir() .. "/folded"
+end
+
+local function loadFolds()
+  closed = {}
+  for l in string.gmatch(noctalia.readFile(foldFile()) or "", "[^\n]+") do
+    closed[l] = true
+  end
+end
+
+local function toggleFold(key)
+  closed[key] = (not closed[key]) or nil
+  if key == "folders" then
+    revealCurrent = true
+    armed = nil
+    kbd.clear()
+  end
+  local list = {}
+  for k in pairs(closed) do
+    table.insert(list, k)
+  end
+  noctalia.mkdirAll(noctalia.pluginDataDir())
+  noctalia.writeFile(foldFile(), table.concat(list, "\n") .. "\n")
+  render()
+end
+
+local function cardHead(key, title, extras)
+  local row = { ui.button({ key = "fold-" .. key, glyph = closed[key] and "chevron-right" or "chevron-down", text = title, variant = "outline", controlSize = "sm", contentAlign = "start", flexGrow = 1,
+    tooltip = closed[key] and "Show the card" or "Fold the card", onClick = function() toggleFold(key) end }) }
   for _, e in ipairs(extras or {}) do
     table.insert(row, e)
   end
-  return ui.row({ gap = 4, align = "center" }, row)
+  return ui.row({ key = "fh-" .. key, gap = 4, align = "center" }, row)
+end
+
+local function foldable(key, title, children, extras)
+  local all = { cardHead(key, title, extras) }
+  if not closed[key] then
+    for _, c in ipairs(children) do
+      table.insert(all, c)
+    end
+  end
+  return ui.column(card(key), all)
 end
 
 local function transitionCard()
-  local head = cardHead("Transition")
   local chips, rows = {}, {}
   for _, e in ipairs(EFFECTS) do
     local on = tr.effects[e] == true
@@ -131,8 +170,7 @@ local function transitionCard()
   for i = 1, #chips, 4 do
     table.insert(rows, ui.row({ key = "fxr" .. i, gap = 6 }, { chips[i], chips[i + 1], chips[i + 2], chips[i + 3] }))
   end
-  return ui.column(card("transition"), {
-    head,
+  return foldable("transition", "Transition", {
     ui.label({ text = "Effects (one is picked at random per change)", color = "on_surface_variant", fontSize = 12 }),
     ui.column({ gap = 6 }, rows),
     ui.row({ gap = 8, align = "center" }, {
@@ -283,6 +321,20 @@ local function removeFav(p)
   end)
 end
 
+-- Estimated height of the cards, to tell whether the panel fits the screen.
+local function bodyHeight()
+  local function h(key, open)
+    return closed[key] and 52 or open
+  end
+  local left = h("inuse", 107) + h("transition", 350) + h("slideshow", 140) + 20
+  local favRows = math.min(math.max(#favList, 1), 5) * 38 + 4
+  local right = h("favorites", 66 + favRows) + h("folders", 310) + 10
+  if not (closed.folders and closed.favorites) then
+    right += 208
+  end
+  return math.max(left, right)
+end
+
 local function favoritesCard()
   local rows = {}
   for i, p in ipairs(favList) do
@@ -301,15 +353,14 @@ local function favoritesCard()
   if #rows == 0 then
     table.insert(rows, ui.label({ text = "No favorites", color = "on_surface_variant" }))
   end
-  local head = cardHead("Favorites", {
+  local extras = {
       ui.button({ key = "favadd", glyph = isFav(favNow) and "star-filled" or "star", text = "Add current", variant = isFav(favNow) and "primary" or "ghost", controlSize = "sm", enabled = favNow ~= "" and not isFav(favNow), tooltip = "Add the wallpaper on screen, with the current theme, to the favorites", onClick = addFav }),
-    })
-  return ui.column(card("favorites"), {
-    head,
+  }
+  return foldable("favorites", "Favorites", {
     ui.column({ key = "favbox", height = math.min(math.max(#rows, 1), 5) * 38 + 4 }, {
       ui.scroll({ key = "favlist", gap = 0, flexGrow = 1 }, rows),
     }),
-  })
+  }, extras)
 end
 
 local function addFolder()
@@ -331,8 +382,10 @@ function render()
     if seen[label] > 1 then
       label = (string.match(p, "([^/]+)/[^/]+/*$") or "") .. "/" .. label
     end
-    kbd.stop("p" .. i, i, 1, function() pick(p) end)
-    kbd.stop("d" .. i, i, 2, function() remove(i) end)
+    if not closed.folders then
+      kbd.stop("p" .. i, i, 1, function() pick(p) end)
+      kbd.stop("d" .. i, i, 2, function() remove(i) end)
+    end
     if p == current then
       currentKey, currentLabel = "r" .. i .. "c", label
     end
@@ -351,15 +404,13 @@ function render()
     table.insert(rows, ui.label({ text = "No saved folders", color = "on_surface_variant" }))
   end
   local reveal = kbd.reveal() or (revealCurrent and currentKey or nil)
-  if currentKey then
+  if currentKey and not closed.folders then
     revealCurrent = false
   end
-  local slideHead = cardHead("Slideshow  " .. hotkey("noctabox slideshow"), {
-    ui.toggle({ key = "auto", checked = auto, onChange = function(v)
-      local want = v == true or v == "true"
-      setAuto("enabled", want and "true" or "false", function() auto = want end)
-    end }),
-  })
+  local slideToggle = ui.toggle({ key = "auto", checked = auto, onChange = function(v)
+    local want = v == true or v == "true"
+    setAuto("enabled", want and "true" or "false", function() auto = want end)
+  end })
   panel.render(ui.column({ fill = solid.fill(), radius = solid.radius(), gap = 10, padding = 12 }, {
     ui.row({ gap = 8, align = "center", fill = "surface_variant", radius = 10, padding = 8, border = "primary", borderWidth = 1 }, {
       logo(),
@@ -371,16 +422,14 @@ function render()
       ui.button({ key = "close", glyph = "x", variant = "outline", controlSize = "sm", tooltip = "Close", onClick = function() panel.close() end }),
     }),
     err and ui.label({ text = err, color = "error" }) or note and ui.label({ text = note, color = "primary" }) or ui.box({ height = 0 }),
-    ui.row({ gap = 8, align = "start" }, {
+    fit.wrap(90 + bodyHeight() + ((err or note) and 25 or 0), 90, ui.row({ gap = 8, align = "start" }, {
       ui.column({ gap = 10, flexGrow = 1 }, {
-      ui.column(card("inuse"), {
-        cardHead("Wallpaper folder in use"),
+      foldable("inuse", "Wallpaper folder in use", {
         ui.label({ text = current == "" and "unknown" or dirs.name(current), fontSize = 18, fontWeight = "bold", color = "primary", maxLines = 1 }),
         ui.label({ text = current, fontSize = 11, color = "on_surface_variant", maxLines = 2 }),
       }),
       transitionCard(),
-      ui.column(card("slideshow"), {
-        slideHead,
+      foldable("slideshow", "Slideshow  " .. hotkey("noctabox slideshow"), {
         ui.row({ gap = 6, align = "center" }, {
           ui.button({ key = "random", text = "Random", variant = order == "random" and "primary" or "ghost", controlSize = "sm", onClick = function()
             setAuto("order", '"random"', function() order = "random" end)
@@ -395,23 +444,22 @@ function render()
           ui.label({ text = "min", color = "on_surface_variant" }),
           ui.button({ key = "savemins", glyph = "device-floppy", text = "Save", variant = "ghost", controlSize = "sm", onClick = setMinutes }),
         }),
-      }),
+      }, { slideToggle }),
       }),
       ui.column({ gap = 10, width = 340 }, {
         favoritesCard(),
-        ui.column(card("folders"), {
-          cardHead("Wallpaper folders"),
+        foldable("folders", "Wallpaper folders", {
           current == "" and ui.box({ height = 0 }) or ui.label({ text = currentLabel and ("In use: " .. currentLabel) or "In use: a folder that is not in this list", color = "primary", fontSize = 12, maxLines = 1 }),
           ui.column({ key = "listbox", height = 220 }, {
             ui.scroll({ key = "list", gap = 0, flexGrow = 1, revealKey = reveal }, rows),
           }),
         }),
-        ui.column(card("hover"), {
+        closed.folders and closed.favorites and ui.box({ height = 0 }) or ui.column(card("hover"), {
           ui.label({ text = hoverPath or "", fontSize = 12, color = "on_surface_variant", maxLines = 1 }),
           (preview and ui.image({ path = preview, width = 314, height = 150, fit = "contain", radius = 6 }) or ui.box({ height = 150 })),
         }),
       }),
-    }),
+    }), string.match(kbd.reveal() or "", "^[pd]%d") and "listbox" or nil),
   }))
 end
 
@@ -435,6 +483,8 @@ function onOpen()
   revealCurrent = true
   current = dirs.currentSync()
   kbd.clear()
+  loadFolds()
+  fit.open()
   draft = nil
   local enabled = dirs.autoSync("enabled")
   auto = enabled == "true"
