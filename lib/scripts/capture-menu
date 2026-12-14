@@ -57,9 +57,11 @@ case ${1-} in
 esac
 
 xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
+# labwc takes "_" in a label for a mnemonic
+label() { xml "${1//_/__}"; }
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
-item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "$1")" "$(xml "$2")"; }
-open() { printf '<menu id="capture-menu-%s" label="%s">\n' "$1" "$(xml "$2")"; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(label "$1")" "$(xml "$2")"; }
+open() { printf '<menu id="capture-menu-%s" label="%s">\n' "$1" "$(label "$2")"; }
 end() { echo '</menu>'; }
 # choice <key> <current> <value:label>...
 choice() {
@@ -216,6 +218,7 @@ else
     folder iv_dir "Image folder"
     folder gif_dir "GIF folder"
     end
-    item "Capture panel" "noctalia msg panel-toggle noctabox/capture:main"
+    echo '<separator/>'
+    item "Screenshot..." "noctabox show-menu screenshot"
 fi
 echo '</openbox_pipe_menu>'

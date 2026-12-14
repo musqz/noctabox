@@ -17,8 +17,8 @@
   noctabox session menu                       labwc pipe menu
   noctabox session ui COMMAND ...             a command from the menu: errors are notifications,
                                         save and rename without a name ask for it
-  noctabox session login [on|off]             show or set: open the Sessions panel at login (autostart.skip)
-  noctabox session login-run                  autostart: open the Sessions panel
+  noctabox session login [on|off]             show or set: open the Sessions menu at login (autostart.skip)
+  noctabox session login-run                  autostart: open the Sessions menu
 
 Sessions: ~/.config/noctabox/sessions/NAME.session, first line
 "# workspace N", then "app_id<TAB>command". start skips an app whose window is
@@ -352,10 +352,11 @@ def cmd_stop(name):
 def menu():
     def item(label, *args):
         command = shlex.join(args)
+        label = label.replace("_", "__")  # labwc takes "_" for a mnemonic
         return f"<item label={quoteattr(label)}><action name=\"Execute\" command={quoteattr(command)}/></item>"
 
     def sub(ident, label, *body):
-        return "\n".join([f"<menu id=\"sessions-menu-{ident}\" label={quoteattr(label)}>", *body, "</menu>"])
+        return "\n".join([f"<menu id=\"sessions-menu-{ident}\" label={quoteattr(label.replace('_', '__'))}>", *body, "</menu>"])
 
     ui = ("noctabox", "session", "ui")
     here = current_workspace()
@@ -394,8 +395,7 @@ def menu():
     if os.path.isfile(BASELINE):
         out.append(item("Save new apps...", *ui, "save", "--new-only"))
     on = "session" not in skipped()
-    out.append(item(("● " if on else "○ ") + "Panel at login", *ui, "login", "off" if on else "on"))
-    out.append(item("Sessions panel", "noctalia", "msg", "panel-toggle", "noctabox/sessions:main"))
+    out.append(item(("● " if on else "○ ") + "Menu at login", *ui, "login", "off" if on else "on"))
     out.append("</openbox_pipe_menu>")
     print("\n".join(out))
 
@@ -508,7 +508,7 @@ def main(argv):
     elif c == "login":
         login(a)
     elif c == "login-run":
-        subprocess.run(["noctalia", "msg", "panel-open", "noctabox/sessions:main"])
+        subprocess.run(["noctabox", "show-menu", "sessions"])
     elif c == "switch" and a:
         switch(read(a[0])[0])
     else:

@@ -21,6 +21,7 @@ printf 'file://%s/My%%20%%22B&W%%22%%20photos\nfile://%s/gone Gone\n' "$tmp" "$t
 touch "$tmp/it's a file.txt" "$tmp/notes.txt~" "$tmp/.local/share/Trash/files/old"
 printf '<bookmark href="file://%s/it&apos;s%%20a%%20file.txt" modified="2026-01-01">\n<bookmark href="file://%s/notes.txt~" modified="2026-01-02">\n' "$tmp" "$tmp" > "$tmp/.local/share/recently-used.xbel"
 printf 'd\t%s/Documents\n' "$tmp" > "$data/quick-profiles/work.list"
+printf 'd\t%s/a_b\n' "$tmp" >> "$data/quick-profiles/work.list"; mkdir -p "$tmp/a_b"
 
 "$root/lib/scripts/places-menu" project work
 "$root/lib/scripts/places-menu" | python3 -c '
@@ -30,6 +31,8 @@ labels = [e.getAttribute("label") for e in d.getElementsByTagName("item") + d.ge
 commands = [shlex.split(e.getAttribute("command")) for e in d.getElementsByTagName("action")]
 ids = [e.getAttribute("id") for e in d.getElementsByTagName("menu")]
 assert len(ids) == len(set(ids)), ids
+assert "a__b/" in labels, labels
+assert any(a.endswith("/a_b") for c in commands for a in c), commands
 for want in ("Documents", "Documents/", "Trash (1)", "● work", "○ STICK  4G", "it\x27s a file.txt", "My \"B&W\" photos"):
     assert want in labels, (want, labels)
 assert "Gone" not in labels and not any("sda1" in str(c) for c in commands), labels

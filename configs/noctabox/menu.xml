@@ -63,9 +63,6 @@
       <action name="Execute" command="noctalia msg panel-toggle noctabox/install:main" />
     </item>
     <separator />
-    <item label="Wallpaper folders" icon="preferences-desktop-wallpaper">
-      <action name="Execute" command="noctalia msg panel-toggle noctabox/wallpaper-dirs:dirs" />
-    </item>
     <item label="Slideshow toggle" icon="preferences-desktop-wallpaper">
       <action name="Execute" command="noctabox slideshow" />
     </item>
@@ -180,5 +177,8 @@
     <action name="Execute" command="noctalia msg panel-toggle session" />
   </item>
 </menu>
+
+<!-- opened by the update button of the bar -->
+<menu id="updates-menu" label="Updates" execute="noctabox status-menu updates" />
 
 </openbox_menu>

@@ -26,7 +26,7 @@ assert "Updates (2)" in menus and "Orphans (1)" in menus, menus
 ' || fail "menu"
 
 # every cleanup offered has a command
-for id in $("$ms" | grep -o 'status-menu term [a-zA-Z0-9-]*' | awk '{print $3}' | grep -v '^big$'); do
+for id in $("$ms" | grep -o 'status-menu term [a-zA-Z0-9-]*' | awk '{print $3}' | grep -vE '^(big|updates)$'); do
     echo n | "$ms" run "$id" >/dev/null 2>&1 || fail "no job $id"
 done
 

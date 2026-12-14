@@ -38,8 +38,8 @@ overrides() {
          # the camera button: only the states and actions of screenrec-toggle and shots-interval
          t == "widget.screenrec" && k == "glyph" && v ~ /^(camera|circle-filled|player-pause)$/ { next }
          t == "widget.screenrec" && k == "color" && v ~ /^(on_surface|error)$/ { next }
-         t == "widget.screenrec" && k == "tooltip" && v ~ /^(L:Area shot R:Panel|recording: |paused: |interval: )/ { next }
-         t == "widget.screenrec.actions" && k ~ /^(left|right)$/ && v ~ /^exec (noctabox (screenshot screenshot-region|screenrec-toggle --(stop|pause)|shots-interval)|noctalia msg panel-toggle noctabox\/capture:main)$/ { next }
+         t == "widget.screenrec" && k == "tooltip" && v ~ /^(L:Area shot R:(Menu|Panel)|recording: |paused: |interval: )/ { next }
+         t == "widget.screenrec.actions" && k ~ /^(left|right)$/ && v ~ /^exec (noctabox (screenshot screenshot-region|screenrec-toggle --(stop|pause)|shots-interval)|noctabox show-menu capture|noctalia msg panel-toggle noctabox\/capture:main)$/ { next }
          t ~ /^widget\.(control-center|launcher)$/ && k == "custom_image" && v ~ /\/noctabox\/launcher-logo-[0-9]+\.svg$/ { next }
          { found = 1; exit }
          END { exit !found }' "$1" 2>/dev/null

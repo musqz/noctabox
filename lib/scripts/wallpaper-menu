@@ -2,6 +2,7 @@
 # labwc pipe menu for the wallpaper folders and slideshow, a small-screen alternative to the panel.
 #   noctabox wallpaper-menu        print the menu
 #   noctabox wallpaper-menu add    choose a folder and make it the wallpaper directory
+#   noctabox wallpaper-menu remove <dir>   drop a saved folder (the folder itself stays)
 set -euo pipefail
 
 list=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/wallpaper-dirs/dirs
@@ -22,11 +23,17 @@ if [[ ${1:-} == add ]]; then
     exec noctabox wallpaper-dir "$d"
 fi
 
+if [[ ${1:-} == remove ]]; then
+    { grep -vxF -- "${2:?folder}" "$list" || true; } > "$list.new"
+    mv "$list.new" "$list"
+    exit 0
+fi
+
 xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
 # one argument of a labwc command, which is split like a shell line
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
 mark() { [[ $1 == "$2" ]] && printf '● ' || printf '○ '; }
-item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "$1")" "$(xml "$2")"; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "${1//_/__}")" "$(xml "$2")"; }
 
 current=$(get wallpaper.directory)
 auto=$(get wallpaper.automation.enabled)
@@ -75,4 +82,13 @@ for d in "${dirs[@]}"; do
     if [[ ${count[x$name]} -gt 1 ]]; then parent=${d%/*}; name=${parent##*/}/$name; fi
     item "$(mark "$d" "$current")$name" "noctabox wallpaper-dir $(quote "$d")"
 done
+# the folder in use would be saved again at the next opening
+others=()
+for d in "${dirs[@]}"; do [[ $d == "$current" ]] || others+=("$d"); done
+if ((${#others[@]})); then
+    echo '<separator/>'
+    echo '<menu id="wallpaper-menu-remove" label="Remove from list">'
+    for d in "${others[@]}"; do item "${d##*/}" "noctabox wallpaper-menu remove $(quote "$d")"; done
+    echo '</menu>'
+fi
 echo '</openbox_pipe_menu>'
