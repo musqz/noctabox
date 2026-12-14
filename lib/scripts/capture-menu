@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# labwc pipe menu for recording, interval screenshots, GIFs and their settings, a small-screen alternative to the Capture panel.
+#   noctabox capture-menu                    print the menu
+#   noctabox capture-menu set <key> <value>  a choice of the Capture panel
+#   noctabox capture-menu folder <key>       choose an output folder (--default: forget it)
+set -euo pipefail
+
+# the Capture panel's settings; the capture scripts read the same file
+settings=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/capture/settings
+setting() {
+    local v
+    v=$(sed -n "s/^$1=//p" "$settings" 2>/dev/null | tail -n1) || v=
+    printf '%s' "${v:-$2}"
+}
+# save <key> [value]: without a value the key is dropped
+save() {
+    mkdir -p "${settings%/*}"
+    { grep -v "^$1=" "$settings" 2>/dev/null || true; [[ -z ${2-} ]] || printf '%s=%s\n' "$1" "$2"; } > "$settings.new"
+    mv "$settings.new" "$settings"
+}
+kind_of() { case $1 in shot_dir) echo shot ;; rec_dir) echo rec ;; iv_dir) echo iv ;; gif_dir) echo gif ;; *) return 1 ;; esac; }
+
+case ${1-} in
+    set) save "${2:?key}" "${3:?value}"; exit 0 ;;
+    folder)
+        kind=$(kind_of "${2-}") || { echo "folder: shot_dir, rec_dir, iv_dir or gif_dir" >&2; exit 2; }
+        if [[ ${3-} == --default ]]; then save "$2"; exit 0; fi
+        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(noctabox capture-dir "$kind")/") || exit 0
+        save "$2" "$d"
+        exit 0 ;;
+    open)
+        d=$(noctabox capture-dir "${2:?kind}")
+        mkdir -p "$d"
+        exec xdg-open "$d" ;;
+esac
+
+xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
+quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "$1")" "$(xml "$2")"; }
+open() { printf '<menu id="capture-menu-%s" label="%s">\n' "$1" "$(xml "$2")"; }
+end() { echo '</menu>'; }
+# choice <key> <current> <value:label>...
+choice() {
+    local key=$1 current=$2 c v m
+    shift 2
+    for c in "$@"; do
+        v=${c%%:*}
+        [[ $v == "$current" ]] && m='● ' || m='○ '
+        item "$m${c#*:}" "noctabox capture-menu set $key $v"
+    done
+}
+
+run=${XDG_RUNTIME_DIR:-/tmp}
+running() { [[ -f $1 ]] && kill -0 "$(<"$1")" 2>/dev/null; }
+# like shots-interval: a reused pid of an old pid file does not count
+shooting() { [[ -f $1 ]] && grep -qa shots-interval "/proc/$(<"$1")/cmdline" 2>/dev/null; }
+interval=$(setting interval 5)
+mode=$(setting iv_mode screen)
+gif=$(setting gif_size 1280)
+[[ $interval =~ ^[0-9]+$ ]] || interval=5
+[[ $gif =~ ^[0-9]+$ ]] || gif=1280
+
+echo '<openbox_pipe_menu>'
+if running "$run/noctabox-screenrec/pid"; then
+    item "Stop recording" "noctabox screenrec-toggle --stop"
+    item "Pause / resume" "noctabox screenrec-toggle --pause"
+elif pgrep -x wl-screenrec >/dev/null; then
+    # not started by screenrec-toggle: it can only be stopped
+    item "Stop recording" "noctabox screenrec-toggle --stop"
+else
+    item "Record screen" "noctabox screenrec-toggle -o auto"
+    item "Record area" "noctabox screenrec-toggle"
+fi
+echo '<separator/>'
+count=$(noctabox shots-interval -n 2>/dev/null) || count=0
+if shooting "$run/noctabox-shots-interval.pid"; then
+    item "Stop interval shots ($count)" "noctabox shots-interval -s"
+else
+    if [[ $mode == area ]]; then item "Interval shots: area, ${interval}s" "noctabox shots-interval -a $interval"
+    else item "Interval shots: every ${interval}s" "noctabox shots-interval -o auto $interval"; fi
+    if (( count > 0 )); then
+        open interval "Interval images ($count)"
+        item "Back up" "noctabox shots-interval -b"
+        open delete "Delete..."
+        item "Delete all $count images" "noctabox shots-interval -x"
+        end
+        end
+    fi
+fi
+item "Make a GIF" "noctabox gifmaker -s $gif"
+echo '<separator/>'
+
+recent=()
+while IFS= read -r f; do
+    # labwc would replace a "~" in the command
+    [[ $f == *'~'* ]] || recent+=("$f")
+done < <(find "$(noctabox capture-dir shot)" "$(noctabox capture-dir rec)" "$(noctabox capture-dir gif)" -maxdepth 1 -type f -printf '%T@ %p\n' 2>/dev/null |
+    sort -rn | awk '!seen[$0]++ && ++n <= 7' | cut -d' ' -f2-)
+if (( ${#recent[@]} )); then
+    open recent "Recent"
+    for f in "${recent[@]}"; do
+        name=${f##*/}
+        (( ${#name} <= 30 )) || name=${name:0:18}…${name: -11}
+        item "$name" "xdg-open $(quote "$f")"
+    done
+    end
+fi
+open folders "Open folder"
+item "Screenshots" "noctabox capture-menu open shot"
+item "Recordings" "noctabox capture-menu open rec"
+item "Interval shots" "noctabox capture-menu open iv"
+item "GIFs" "noctabox capture-menu open gif"
+end
+
+open settings "Settings"
+open format "Screenshot format"
+choice shot_format "$(setting shot_format png)" png:png jpg:jpg webp:webp avif:avif
+end
+open container "Video format"
+choice rec_container "$(setting rec_container mp4)" mp4:mp4 mkv:mkv
+end
+open fps "Frame rate"
+choice rec_fps "$(setting rec_fps 30)" "15:15 fps" "30:30 fps" "60:60 fps"
+end
+open audio "Audio"
+choice rec_audio "$(setting rec_audio none)" none:None "system:System sound" mic:Microphone
+end
+open every "Interval"
+choice interval "$interval" "2:2 s" "5:5 s" "10:10 s" "30:30 s" "60:60 s"
+end
+open mode "Interval captures"
+choice iv_mode "$mode" screen:Screen area:Area
+end
+open gif "GIF size"
+choice gif_size "$gif" 480:480 800:800 1280:1280 1920:1920 0:Original
+end
+open dirs "Save to"
+for k in shot_dir:Screenshots rec_dir:Recordings "iv_dir:Interval shots" gif_dir:GIFs; do
+    key=${k%%:*}
+    open "$key" "${k#*:}"
+    item "Choose..." "noctabox capture-menu folder $key"
+    [[ -z $(setting "$key" '') ]] || item "Use the default" "noctabox capture-menu folder $key --default"
+    end
+done
+end
+end
+item "Capture panel" "noctalia msg panel-toggle noctabox/capture:main"
+echo '</openbox_pipe_menu>'

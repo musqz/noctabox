@@ -190,7 +190,7 @@
     <keybind key="W-S-x"><action name="Execute"><command>noctabox capture-stop</command></action></keybind>
 
     <!-- Show the Screenshot -->
-    <keybind key="C-Insert"><action name="Execute"><command>bash -c 'f=$(ls -t "$(noctabox capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command></action></keybind>
+    <keybind key="C-Insert"><action name="Execute"><command>bash -c 'f=$(ls -t "$(noctabox capture-dir shot)"/*.{png,jpg,jpeg,webp,avif} 2&gt;/dev/null | head -1); xdg-open "$f"'</command></action></keybind>
 
     <!-- Quake term -->
     <keybind key="F12"><action name="Execute" command="noctabox q-term-toggle"/></keybind>

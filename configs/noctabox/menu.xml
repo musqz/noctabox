@@ -193,14 +193,7 @@
     <menu id="shot-delay-screen" label="Screen after..." execute="noctabox screenshot-menu screenshot-fullscreen" />
     <menu id="shot-delay-area" label="Select area, shot after..." execute="noctabox screenshot-menu screenshot-region" />
   </menu>
-  <menu id="record-menu" label="Screen recording" icon="media-record">
-    <item label="Record region / stop">
-      <action name="Execute" command="noctabox screenrec-toggle" />
-    </item>
-    <item label="Open recordings folder" icon="folder-videos">
-      <action name="Execute" command="sh -c 'd=$(noctabox capture-dir rec); mkdir -p &quot;$d&quot; &amp;&amp; xdg-open &quot;$d&quot;'" />
-    </item>
-  </menu>
+  <menu id="capture-menu" label="Record and capture" icon="media-record" execute="noctabox capture-menu" />
   <separator />
   <item label="Lock screen" icon="system-lock-screen">
     <action name="Execute" command="noctalia msg session lock" />
