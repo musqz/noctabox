@@ -82,9 +82,7 @@
     <item label="Config files pinned" icon="document-properties">
       <action name="Execute" command="noctabox pinned configs" />
     </item>
-    <item label="Reset configs" icon="edit-undo">
-      <action name="Execute" command="noctalia msg panel-toggle noctabox/reset:main" />
-    </item>
+    <menu id="reset-menu" label="Reset configs" icon="edit-undo" execute="noctabox reset-menu" />
     <separator />
     <item label="Autostart" icon="edit">
       <action name="Execute" command="noctalia msg panel-toggle noctabox/autostart:main" />

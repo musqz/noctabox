@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# labwc pipe menu for noctabox reset-wl, a small-screen alternative to the Reset panel.
+#   noctabox reset-menu                    print the menu
+#   noctabox reset-menu reset <item>       reset, reload labwc if needed
+#   noctabox reset-menu compare <item>     meld, else the diff in a window
+set -euo pipefail
+
+notify() { notify-send -a Reset "Reset configs" "$1" || true; }
+
+case ${1-} in
+    reset)
+        noctabox reset-wl "$2" >/dev/null || { notify "$2: reset failed"; exit 1; }
+        case $2 in
+            rc|menu|themerc) labwc --reconfigure; notify "$2: reset" ;;
+            *) notify "$2: reset, applies after the next login" ;;
+        esac
+        exit 0 ;;
+    compare)
+        out=$(noctabox reset-wl -c "$2")
+        if ! command -v meld >/dev/null; then
+            # noctalia can differ only in the overrides, which leaves the diff empty
+            [[ -n $out ]] || out="The file matches the default; Noctalia's settings overrides differ."
+            yad --text-info --center --title="Diff: $2" --width=700 --height=450 --fontname=monospace <<<"$out" || true
+        fi
+        exit 0 ;;
+esac
+
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$1" "$2"; }
+
+echo '<openbox_pipe_menu>'
+# names and states are reset-wl's fixed words, nothing to escape
+while read -r name state _; do
+    case $state in
+        differs|missing)
+            echo "<menu id=\"reset-menu-$name\" label=\"$name ($state)\">"
+            [[ $state == missing ]] || item "Compare" "noctabox reset-menu compare $name"
+            item "Reset to default" "noctabox reset-menu reset $name"
+            echo '</menu>' ;;
+        *) echo "<item label=\"$name ($state)\"/>" ;;
+    esac
+done < <(noctabox reset-wl)
+echo '<separator/>'
+item "Reset panel" "noctalia msg panel-toggle noctabox/reset:main"
+echo '</openbox_pipe_menu>'
