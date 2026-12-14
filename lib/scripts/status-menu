@@ -3,6 +3,8 @@
 #   noctabox status-menu              print the menu
 #   noctabox status-menu term <id>    run a cleanup in a terminal
 #   noctabox status-menu run <id>     the same in this terminal: size, dry run, confirmation
+#   noctabox status-menu set <key> <value>
+#   noctabox status-menu ignore       edit the names in ~/.cache that are never cleaned
 # Sizes are shown in the terminal, not in the menu: du would delay every opening.
 set -euo pipefail
 
@@ -14,12 +16,19 @@ setting() {
     printf '%s' "${v:-$2}"
 }
 number() { local v; v=$(setting "$1" "$2"); [[ $v =~ ^[0-9]+$ ]] || v=$2; printf '%s' "$v"; }
+save() {
+    mkdir -p "${settings%/*}"
+    { grep -v "^$1=" "$settings" 2>/dev/null || true; printf '%s=%s\n' "$1" "$2"; } > "$settings.new"
+    mv "$settings.new" "$settings"
+    # the bar button shows the disc warning with these two
+    [[ $1 != disk_limit && $1 != warn ]] || noctabox status-warn >/dev/null 2>&1 || true
+}
+ignored="borg betterlockscreen mozilla firefox floorp waterfox firedragon zen chromium google-chrome BraveSoftware vivaldi librewolf paru yay pamac noctabox jgmenu noctabox-status-ce fontconfig"
 
 # find in ~/.cache for files untouched for cache_days, skipping the top-level names on the ignore list
 stale() {
     local n args=""
-    local ignore="borg betterlockscreen mozilla firefox floorp waterfox firedragon zen chromium google-chrome BraveSoftware vivaldi librewolf paru yay pamac noctabox jgmenu noctabox-status-ce fontconfig"
-    for n in $(setting cache_ignore "$ignore" | grep -oE '[A-Za-z0-9._-]+'); do args+=" ! -name '$n'"; done
+    for n in $(setting cache_ignore "$ignored" | grep -oE '[A-Za-z0-9._-]+'); do args+=" ! -name '$n'"; done
     printf 'find ~/.cache -mindepth 1 -maxdepth 1%s -exec find {} -type f -atime +%s %s \;' "$args" "$(number cache_days 30)" "$1"
 }
 
@@ -72,6 +81,16 @@ job() {
 }
 
 case ${1-} in
+    set)
+        save "${2:?key}" "${3:?value}"
+        exit 0 ;;
+    ignore)
+        v=$(yad --entry --center --width=600 --title="Status" --text="Names in ~/.cache that are never cleaned (empty: the default list)" \
+            --entry-text="$(setting cache_ignore "$ignored")") || exit 0
+        # without a single name the cleanup would skip nothing
+        [[ $v == *[A-Za-z0-9._-]* ]] || v=$ignored
+        save cache_ignore "${v//\'/ }"
+        exit 0 ;;
     run)
         job "${2-}"
         printf '\033[1m%s\033[0m\n\n' "$title"
@@ -106,6 +125,16 @@ info() { printf '<item label="%s"/>\n' "$(xml "$1")"; }
 open() { printf '<menu id="status-menu-%s" label="%s">\n' "$1" "$(xml "$2")"; }
 end() { echo '</menu>'; }
 clean() { item "$1" "noctabox status-menu term $2"; }
+# choice <key> <current> <value:label>...
+choice() {
+    local key=$1 current=$2 c v m
+    shift 2
+    for c in "$@"; do
+        v=${c%%:*}
+        [[ $v == "$current" ]] && m='● ' || m='○ '
+        item "$m${c#*:}" "noctabox status-menu set $key $(quote "$v")"
+    done
+}
 has() { command -v "$1" >/dev/null; }
 
 updates=${XDG_RUNTIME_DIR:-/tmp}/noctabox-updates
@@ -195,6 +224,27 @@ info "Packages: $(pacman -Qq 2>/dev/null | grep -c . || true)"
 born=$(stat -c %W / 2>/dev/null) || born=0
 (( born <= 0 )) || info "Installed $(( ($(date +%s) - born) / 86400 )) days ago"
 if has expac && (( $(number big_pkgs 10) > 0 )); then item "Biggest packages" "noctabox status-menu term big"; fi
+end
+open settings "Settings"
+big=$(number big_pkgs 10)
+if has expac; then
+    open set-big "Biggest packages ($big)"
+    choice big_pkgs "$big" "0:Hide" "5:5" "10:10" "20:20" "50:50" "100:100"
+    end
+fi
+open set-disc "Disc alert"
+choice disk_limit "$(number disk_limit 90)" "0:Off" "75:75%" "80:80%" "85:85%" "90:90%" "95:95%"
+end
+open set-color "Alert color"
+choice warn "$(setting warn '#ff9800')" "#bd1e24:Red" "#e91e63:Pink" "#ff5722:Red-orange" "#ff9800:Orange" "#f6c700:Yellow"
+end
+open set-cache "Old cache files"
+choice cache_days "$(number cache_days 30)" "7:7 days" "14:14 days" "30:30 days" "60:60 days" "90:90 days"
+end
+open set-thumbs "Old thumbnails"
+choice thumb_days "$(number thumb_days 14)" "7:7 days" "14:14 days" "30:30 days" "60:60 days"
+end
+item "Ignored cache names..." "noctabox status-menu ignore"
 end
 item "Status panel" "noctalia msg panel-toggle noctabox/status:main"
 echo '</openbox_pipe_menu>'
