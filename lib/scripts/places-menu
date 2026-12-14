@@ -46,6 +46,7 @@ def short(text):
 
 
 def item(label, *args):
+    label = label.replace("_", "__")  # labwc takes "_" for a mnemonic
     if not args:
         return f"<item label={quoteattr(label)}/>"
     if any("~" in a for a in args):  # labwc replaces every "~" of a command with the home folder
@@ -54,7 +55,7 @@ def item(label, *args):
 
 
 def sub(ident, label, body):
-    return "\n".join([f"<menu id=\"places-menu-{ident}\" label={quoteattr(label)}>", *body, "</menu>"])
+    return "\n".join([f"<menu id=\"places-menu-{ident}\" label={quoteattr(label.replace('_', '__'))}>", *body, "</menu>"])
 
 
 def files(label, path):

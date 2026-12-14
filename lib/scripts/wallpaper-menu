@@ -26,7 +26,7 @@ xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '
 # one argument of a labwc command, which is split like a shell line
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
 mark() { [[ $1 == "$2" ]] && printf '● ' || printf '○ '; }
-item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "$1")" "$(xml "$2")"; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "${1//_/__}")" "$(xml "$2")"; }
 
 current=$(get wallpaper.directory)
 auto=$(get wallpaper.automation.enabled)

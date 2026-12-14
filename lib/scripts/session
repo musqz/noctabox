@@ -352,10 +352,11 @@ def cmd_stop(name):
 def menu():
     def item(label, *args):
         command = shlex.join(args)
+        label = label.replace("_", "__")  # labwc takes "_" for a mnemonic
         return f"<item label={quoteattr(label)}><action name=\"Execute\" command={quoteattr(command)}/></item>"
 
     def sub(ident, label, *body):
-        return "\n".join([f"<menu id=\"sessions-menu-{ident}\" label={quoteattr(label)}>", *body, "</menu>"])
+        return "\n".join([f"<menu id=\"sessions-menu-{ident}\" label={quoteattr(label.replace('_', '__'))}>", *body, "</menu>"])
 
     ui = ("noctabox", "session", "ui")
     here = current_workspace()
