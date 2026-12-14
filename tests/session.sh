@@ -119,4 +119,40 @@ NOCTABOX_SESSION_WORKSPACE=1 "$ms" start other --replace; sleep 0.3
 grep -qx session "$tmp/.config/noctabox/autostart.skip" || fail "login off: skip file"
 "$ms" login on; [[ $("$ms" login) == on ]] || fail "login on"
 
+# menu commands: a dialog asks for the name, errors become notifications
+cat > "$tmp/bin/yad" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in *Overwrite*) exit "${YAD_OVERWRITE:-0}" ;; esac
+printf '%s\n' "$YAD_OUT"
+STUB
+cat > "$tmp/bin/notify-send" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$HOME/notified"
+STUB
+chmod +x "$tmp/bin/"*
+for n in wide other; do "$ms" delete "$n" 2>/dev/null || true; done
+printf 'firefox: a\n' > "$NOCTABOX_WINDOWS"
+YAD_OUT='asked|2|' "$ms" ui save 2>/dev/null
+[[ $("$ms" list) == $'asked\t2\t1' ]] || fail "ui save: $("$ms" list)"
+YAD_OUT=renamed "$ms" ui rename asked
+[[ $("$ms" list) == renamed$'\t'* ]] || fail "ui rename: $("$ms" list)"
+"$ms" ui delete nothing 2>/dev/null && fail "ui delete of a missing session"
+grep -q 'no session nothing' "$tmp/notified" || fail "no notification"
+"$ms" baseline; printf 'firefox: a\nfirefox: b\n' > "$NOCTABOX_WINDOWS"
+NOCTABOX_SESSION_WORKSPACE=2 "$ms" menu | python3 -c "import sys, xml.dom.minidom as m
+d = m.parseString(sys.stdin.read())
+ids = [e.getAttribute('id') for e in d.getElementsByTagName('menu')]
+assert len(ids) == len(set(ids)) and 'sessions-menu-0-delete' in ids
+assert '--new-only' in d.toxml()" || fail "manage menu"
+YAD_OUT='new||' "$ms" ui save --new-only 2>/dev/null
+[[ ! -f $XDG_RUNTIME_DIR/noctabox-session-baseline ]] || fail "baseline kept after save"
+
+# an existing name is overwritten only after a yes; a stray file does not empty the menu
+before=$("$ms" show new)
+printf 'Toucher: b\n' > "$NOCTABOX_WINDOWS"
+YAD_OUT='new||' YAD_OVERWRITE=1 "$ms" ui save
+[[ $("$ms" show new) == "$before" ]] || fail "overwritten without a yes"
+touch "$tmp/.config/noctabox/sessions/a.bak.session"
+out=$("$ms" menu) && grep -q 'firefox' <<<"$out" || fail "stray session file"
+
 echo ok

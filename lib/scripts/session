@@ -15,6 +15,8 @@
   noctabox session current                    number of the active workspace
   noctabox session stop NAME                  close the windows of the session apps
   noctabox session menu                       labwc pipe menu
+  noctabox session ui COMMAND ...             a command from the menu: errors are notifications,
+                                        save and rename without a name ask for it
   noctabox session login [on|off]             show or set: open the Sessions panel at login (autostart.skip)
   noctabox session login-run                  autostart: open the Sessions panel
 
@@ -52,8 +54,17 @@ def workspace_count():
         return 4
 
 
+NOTIFY = False  # set by "ui": a menu command has no terminal to print to
+
+
+def warn(msg, prefix=""):
+    print(prefix + msg, file=sys.stderr)
+    if NOTIFY:
+        subprocess.run(["notify-send", "-a", "Sessions", "Sessions", msg], check=False)
+
+
 def die(msg):
-    print("noctabox session: " + msg, file=sys.stderr)
+    warn(msg, "noctabox session: ")
     sys.exit(1)
 
 
@@ -150,7 +161,7 @@ def capture(before=None):
         skip = before.count(app_id) if before is not None else 0
         rows += [(app_id, c) for c in commands_for(app_id, now.count(app_id) - skip, notes, skip)]
     for n in notes:
-        print(n, file=sys.stderr)
+        warn(n)
     return rows
 
 
@@ -204,7 +215,7 @@ def write(name, ws, apps):
 
 def names():
     try:
-        return sorted(n[:-8] for n in os.listdir(DIR) if n.endswith(".session"))
+        return sorted(n[:-8] for n in os.listdir(DIR) if n.endswith(".session") and NAME_RE.match(n[:-8]))
     except OSError:
         return []
 
@@ -256,6 +267,8 @@ def cmd_save(argv):
     if not apps:
         die("no applications to save")
     write(name, ws, apps)
+    if new_only:
+        os.remove(BASELINE)
 
 
 def close_all():
@@ -292,7 +305,7 @@ def cmd_start(name, replace=False):
             subprocess.Popen(shlex.split(cmd), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
         except (OSError, ValueError) as e:
-            print(f"noctabox session: {app_id}: {e}", file=sys.stderr)
+            warn(f"{app_id}: {e}", "noctabox session: ")
             continue
         time.sleep(wait)
 
@@ -337,35 +350,108 @@ def cmd_stop(name):
 
 
 def menu():
-    def item(label, command):
+    def item(label, *args):
+        command = shlex.join(args)
         return f"<item label={quoteattr(label)}><action name=\"Execute\" command={quoteattr(command)}/></item>"
-    out = ["<openbox_pipe_menu>",
-           item("Sessions panel", "noctalia msg panel-toggle noctabox/sessions:main")]
+
+    def sub(ident, label, *body):
+        return "\n".join([f"<menu id=\"sessions-menu-{ident}\" label={quoteattr(label)}>", *body, "</menu>"])
+
+    ui = ("noctabox", "session", "ui")
     here = current_workspace()
-    for n in names():
-        mark = "● " if here and session_at(here) == n else ""
-        out.append(item(mark + n, f"setsid -f noctabox session start {shlex.quote(n)}"))
+    at = session_at(here)
+    found = names()
+    out = ["<openbox_pipe_menu>"]
+    if here:
+        out.append(f"<separator label={quoteattr(f'Workspace {here}: {at or chr(45)}')}/>")
+    # one click starts a session; everything else is under Manage
+    for n in found:
+        out.append(item(("● " if n == at else "") + n, "setsid", "-f", *ui, "start", n))
+    out.append("<separator/>")
+    manage = []
+    for i, n in enumerate(found):
+        ws, apps = read(n)
+
+        def confirm(key, label, question, *args):
+            return sub(f"{i}-{key}", label, item(question, *args))
+
+        # by app id, not command: remove drops every window of the app, and commands can start alike
+        ids = [r[0] for r in apps]
+        removes = [sub(f"{i}-app-{j}", app_id + (f" ({ids.count(app_id)} windows)" if ids.count(app_id) > 1 else ""),
+                       item("Remove from the session", *ui, "remove", n, app_id))
+                   for j, app_id in enumerate(dict.fromkeys(ids))]
+        manage.append(sub(i, f"{n} (workspace {fmt_ws(ws)})",
+                          confirm("replace", "Replace", "Close every window and start", "setsid", "-f", *ui, "start", n, "--replace"),
+                          confirm("save", "Save open windows", "Overwrite " + n, *ui, "save", n),
+                          confirm("stop", "Stop", "Close its windows", *ui, "stop", n),
+                          sub(f"{i}-apps", "Apps", *removes),
+                          item("Rename...", *ui, "rename", n),
+                          confirm("delete", "Delete", "Delete " + n, *ui, "delete", n)))
+    if manage:
+        out.append(sub("manage", "Manage", *manage))
+    out.append(item("Save session...", *ui, "save"))
+    out.append(item("New: remember the open windows", *ui, "baseline"))
+    if os.path.isfile(BASELINE):
+        out.append(item("Save the apps opened since New...", *ui, "save", "--new-only"))
+    on = "session" not in skipped()
+    out.append(item(("● " if on else "○ ") + "Open the panel at login", *ui, "login", "off" if on else "on"))
+    out.append(item("Sessions panel", "noctalia", "msg", "panel-toggle", "noctabox/sessions:main"))
     out.append("</openbox_pipe_menu>")
     print("\n".join(out))
+
+
+def ask(*args):
+    """A yad dialog's output; None when cancelled."""
+    try:
+        r = subprocess.run(["yad", "--center", "--title=Sessions", *args], capture_output=True, text=True)
+    except OSError:
+        die("yad is not installed")
+    return r.stdout.rstrip("\n") if r.returncode == 0 else None
+
+
+def run_ui(a):
+    if a[0] == "save" and (len(a) == 1 or a[1] == "--new-only"):
+        out = ask("--form", "--separator=|", "--field=Name", "--field=Workspace (empty: next free)")
+        if out is None:
+            return 0
+        name, ws = (out.split("|") + [""])[:2]
+        if not name.strip():
+            return 0
+        name = name.strip()
+        if os.path.isfile(path(name)) and ask(f"--text=Overwrite {name}?") is None:
+            return 0
+        opts = a[1:] + (["--workspace", ws.strip()] if ws.strip() else [])
+        return main(["save", name, *opts])
+    if a[0] == "rename" and len(a) == 2:
+        new = (ask("--entry", "--text=New name", "--entry-text=" + a[1]) or "").strip()
+        return main(["rename", a[1], new]) if new and new != a[1] else 0
+    code = main(a)
+    if a[0] == "baseline":
+        subprocess.run(["notify-send", "-a", "Sessions", "Sessions", "Open the apps, then choose Save"], check=False)
+    return code
 
 
 SKIP_FILE = os.path.join(os.path.dirname(DIR), "autostart.skip")
 
 
-def login(a):
-    """The autostart entry "session" is on unless autostart.skip lists it (the Autostart panel edits the same file)."""
+def skipped():
     try:
         with open(SKIP_FILE) as f:
-            skipped = f.read().split()
+            return f.read().split()
     except OSError:
-        skipped = []
+        return []
+
+
+def login(a):
+    """The autostart entry "session" is on unless autostart.skip lists it (the Autostart panel edits the same file)."""
+    off = skipped()
     if a and a[0] in ("on", "off"):
-        skipped = [n for n in skipped if n != "session"] + (["session"] if a[0] == "off" else [])
+        off = [n for n in off if n != "session"] + (["session"] if a[0] == "off" else [])
         os.makedirs(os.path.dirname(SKIP_FILE), exist_ok=True)
         with open(SKIP_FILE, "w") as f:
-            f.write("".join(n + "\n" for n in skipped))
+            f.write("".join(n + "\n" for n in off))
     else:
-        print("off" if "session" in skipped else "on")
+        print("off" if "session" in off else "on")
 
 
 def main(argv):
@@ -373,6 +459,10 @@ def main(argv):
         print(__doc__)
         return 0
     c, a = argv[0], argv[1:]
+    if c == "ui" and a:
+        global NOTIFY
+        NOTIFY = True
+        return run_ui(a)
     if c == "list":
         for n in names():
             ws, apps = read(n)
