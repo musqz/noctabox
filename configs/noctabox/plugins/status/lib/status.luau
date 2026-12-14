@@ -118,9 +118,12 @@ local function settingsPath()
   return dir and dir .. "/settings" or nil
 end
 
+local loaded = nil -- the file as last read; the status menu writes it too
+
 local function loadSettings()
   local path = settingsPath()
   local raw = path and noctalia.readFile(path)
+  loaded = raw
   for l in string.gmatch(raw or "", "[^\n]+") do
     local k, v = string.match(l, "^(%w_*[%w_]*)=(.*)$")
     local numeric = k == "big_pkgs" or k == "disk_limit" or k == "cache_days" or k == "thumb_days"
@@ -749,6 +752,12 @@ end
 
 local function tick()
   ticks += 1
+  -- a change from the status menu must reach the cleanup rows before the next click
+  local path = settingsPath()
+  if path and noctalia.readFile(path) ~= loaded then
+    loadSettings()
+    render()
+  end
   if view == "main" and ticks - lastRun >= REFRESH then
     refresh(not fullNext)
     fullNext = false

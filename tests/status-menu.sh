@@ -10,7 +10,7 @@ fail() { echo "FAIL $1"; exit 1; }
 
 mkdir -p "$tmp/bin" "$tmp/run/noctabox-updates" "$tmp/.local/share/Trash/files" "$tmp/.cache/mozilla" "$tmp/.cache/other"
 # nothing of the machine itself is asked or changed
-for c in sudo paccache journalctl flatpak snap docker du; do printf '#!/bin/sh\n' > "$tmp/bin/$c"; done
+for c in expac sudo paccache journalctl flatpak snap docker du; do printf '#!/bin/sh\n' > "$tmp/bin/$c"; done
 # shellcheck disable=SC2016
 printf '#!/usr/bin/env bash\n[[ $1 == -Qdtq ]] && echo a || printf "a\\nb\\n"\n' > "$tmp/bin/pacman"
 chmod +x "$tmp/bin/"*
@@ -51,5 +51,7 @@ grep -q 'label="● 5"' <<<"$out" || fail "count mark"
 grep -q 'label="● Red"' <<<"$out" || fail "colour mark"
 printf '#!/bin/sh\necho "a b"\n' > "$tmp/bin/yad"; chmod +x "$tmp/bin/yad"
 "$ms" ignore; grep -qx 'cache_ignore=a b' "$f" || fail "ignore list"
+printf '#!/bin/sh\necho " , "\n' > "$tmp/bin/yad"
+"$ms" ignore; grep -q '^cache_ignore=borg .* mozilla ' "$f" || fail "empty ignore list: $(cat "$f")"
 
 echo ok
