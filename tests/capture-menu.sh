@@ -44,4 +44,14 @@ assert any(c[0] == "xdg-open" and c[1].endswith("it\x27s one.png") for c in comm
 grep -q '^rec_dir=' "$f" && fail "default not restored"
 "$ms" folder nope 2>/dev/null && fail "unknown folder accepted"
 
+# a foreign recorder can only be stopped, a reused pid is no interval run, one folder lists a file once
+printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/pgrep"
+echo $$ > "$tmp/run/noctabox-shots-interval.pid"
+"$ms" set gif_dir "$tmp/Pictures/screenshots"
+out=$("$ms")
+grep -q 'Stop recording' <<<"$out" || fail "foreign recorder"
+grep -q 'Pause' <<<"$out" && fail "pause for a foreign recorder"
+grep -q 'Stop interval' <<<"$out" && fail "reused pid counted"
+[[ $(grep -c '<item label="it' <<<"$out") == 1 ]] || fail "recent file listed twice"
+
 echo ok

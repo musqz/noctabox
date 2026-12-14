@@ -52,6 +52,8 @@ choice() {
 
 run=${XDG_RUNTIME_DIR:-/tmp}
 running() { [[ -f $1 ]] && kill -0 "$(<"$1")" 2>/dev/null; }
+# like shots-interval: a reused pid of an old pid file does not count
+shooting() { [[ -f $1 ]] && grep -qa shots-interval "/proc/$(<"$1")/cmdline" 2>/dev/null; }
 interval=$(setting interval 5)
 mode=$(setting iv_mode screen)
 gif=$(setting gif_size 1280)
@@ -59,16 +61,19 @@ gif=$(setting gif_size 1280)
 [[ $gif =~ ^[0-9]+$ ]] || gif=1280
 
 echo '<openbox_pipe_menu>'
-if running "$run/noctabox-screenrec/pid" || pgrep -x wl-screenrec >/dev/null; then
+if running "$run/noctabox-screenrec/pid"; then
     item "Stop recording" "noctabox screenrec-toggle --stop"
     item "Pause / resume" "noctabox screenrec-toggle --pause"
+elif pgrep -x wl-screenrec >/dev/null; then
+    # not started by screenrec-toggle: it can only be stopped
+    item "Stop recording" "noctabox screenrec-toggle --stop"
 else
     item "Record screen" "noctabox screenrec-toggle -o auto"
     item "Record area" "noctabox screenrec-toggle"
 fi
 echo '<separator/>'
 count=$(noctabox shots-interval -n 2>/dev/null) || count=0
-if running "$run/noctabox-shots-interval.pid"; then
+if shooting "$run/noctabox-shots-interval.pid"; then
     item "Stop interval shots ($count)" "noctabox shots-interval -s"
 else
     if [[ $mode == area ]]; then item "Interval shots: area, ${interval}s" "noctabox shots-interval -a $interval"
@@ -90,7 +95,7 @@ while IFS= read -r f; do
     # labwc would replace a "~" in the command
     [[ $f == *'~'* ]] || recent+=("$f")
 done < <(find "$(noctabox capture-dir shot)" "$(noctabox capture-dir rec)" "$(noctabox capture-dir gif)" -maxdepth 1 -type f -printf '%T@ %p\n' 2>/dev/null |
-    sort -rn | awk 'NR <= 7' | cut -d' ' -f2-)
+    sort -rn | awk '!seen[$0]++ && ++n <= 7' | cut -d' ' -f2-)
 if (( ${#recent[@]} )); then
     open recent "Recent"
     for f in "${recent[@]}"; do
