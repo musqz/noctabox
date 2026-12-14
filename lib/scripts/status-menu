@@ -46,7 +46,7 @@ job() {
         aur-paru) title="Clean the AUR build cache"; size="du -shc $aurdirs 2>/dev/null"; dry="echo '$keep'"; run="paru -Sc --aur" ;;
         aur-yay)
             title="Clean the AUR build cache"; size="du -shc $aurdirs 2>/dev/null"; run="yay -Sc --aur"
-            dry="echo '$keep'; echo 'yay asks two more questions; n on both removes nothing.'" ;;
+            dry="echo '$keep'; echo 'yay asks two more questions (Enter = yes); n on both removes nothing.'" ;;
         aur-pamac) title="Clean the AUR build cache"; size="du -shc $aurdirs 2>/dev/null"; dry="echo '$keep'"; run="pamac clean -b" ;;
         thumbs-old) title="Old thumbnails"; size="du -sh ~/.cache/thumbnails"; dry="$thumbs | head -20"; run="$thumbs -delete" ;;
         thumbs-all) title="All thumbnails"; size="du -sh ~/.cache/thumbnails"; run="find ~/.cache/thumbnails -mindepth 1 -delete" ;;
@@ -87,7 +87,7 @@ case ${1-} in
         read -r _ || true
         exit 0 ;;
     big)
-        expac -H M '%n %m' | sort -rhk2 | head -n "$(number big_pkgs 10)"
+        expac -H M '%n %m' | sort -rhk2 | awk -v n="$(number big_pkgs 10)" 'NR <= n'
         read -rp 'Press Enter to close ' _ || true
         exit 0 ;;
     term)
@@ -131,8 +131,11 @@ limit=$(number disk_limit 90)
 while read -r _ total_size _ percent mount; do
     warn=''
     (( limit == 0 || ${percent%\%} < limit )) || warn='! '
-    item "$warn$mount  $percent of $total_size" "noctabox files $(quote "$mount")"
-done < <(df -h --output=source,size,used,pcent,target 2>/dev/null |
+    name=$mount
+    (( ${#name} <= 16 )) || name=…${name: -15}
+    item "$warn$name  $percent of $total_size" "noctabox files $(quote "$mount")"
+# local discs only, and a time limit: a dead mount must not keep the menu from opening
+done < <(timeout 3 df -lh --output=source,size,used,pcent,target 2>/dev/null |
     awk 'NR>1 && $1 ~ /^\/dev\// && $1 !~ /loop/ && $5 !~ /^\/(boot|run)/ && !seen[$1]++')
 
 echo '<separator label="Clean up"/>'
@@ -191,7 +194,7 @@ info "Kernel $(uname -r)"
 info "Packages: $(pacman -Qq 2>/dev/null | grep -c . || true)"
 born=$(stat -c %W / 2>/dev/null) || born=0
 (( born <= 0 )) || info "Installed $(( ($(date +%s) - born) / 86400 )) days ago"
-! has expac || item "Biggest packages" "noctabox status-menu term big"
+if has expac && (( $(number big_pkgs 10) > 0 )); then item "Biggest packages" "noctabox status-menu term big"; fi
 end
 item "Status panel" "noctalia msg panel-toggle noctabox/status:main"
 echo '</openbox_pipe_menu>'
