@@ -100,7 +100,22 @@ restore() {
     rm -f "$pidfile"
     # shellcheck disable=SC2046
     kill $(jobs -p) 2>/dev/null || true
-    # only undo what this script set; a recording may own the button now
+    # a running recording, not a stopping one, gets its button back, also when it was paused after the shots started
+    local rec=${XDG_RUNTIME_DIR:-/tmp}/noctabox-screenrec
+    if [[ ! -e $rec/stop ]] && kill -0 "$(cat "$rec/pid" 2>/dev/null)" 2>/dev/null; then
+        [[ $(getcfg actions.left) == "$stop_cmd" ]] || return 0
+        if [[ -e $rec/pause ]]; then
+            setcfg glyph player-pause
+            setcfg tooltip "paused: left stop, right resume"
+        else
+            setcfg glyph circle-filled
+            setcfg tooltip "recording: left stop, right pause"
+        fi
+        setcfg color error
+        setcfg actions.left 'exec noctabox screenrec-toggle --stop'
+        return 0
+    fi
+    # only undo what this script set
     if [[ $(getcfg tooltip) == "interval:"* ]]; then
         setcfg glyph "${gly:-camera}"
         setcfg color on_surface
