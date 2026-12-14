@@ -5,6 +5,7 @@
   noctabox places-menu mount|unmount DEV    mount and open, or unmount, a partition
   noctabox places-menu project [NAME]       use a Quick project of the Places panel (no name: the temporary list)
   noctabox places-menu empty-trash
+  noctabox places-menu run CMD...           run a command whose arguments hold a "~", encoded as %7E
 """
 import json
 import os
@@ -14,7 +15,8 @@ import shutil
 import subprocess
 import sys
 from urllib.parse import unquote
-from xml.sax.saxutils import quoteattr, unescape
+from html import unescape
+from xml.sax.saxutils import quoteattr
 
 HOME = os.environ["HOME"]
 CONFIG = os.environ.get("XDG_CONFIG_HOME") or HOME + "/.config"
@@ -23,6 +25,7 @@ DATA = (os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state") + "/noctabox
 FOLDERS = ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos", "Public", "Templates")
 SYSTEM = ("/", "/boot", "/efi", "/usr", "/var", "/home", "/opt", "/srv", "/root", "/tmp", "/etc")
 WIDTH = 30  # a longer label is cut off by labwc (menu.width.max)
+ROWS = 20  # the menu does not scroll
 
 
 def read(path):
@@ -45,6 +48,8 @@ def short(text):
 def item(label, *args):
     if not args:
         return f"<item label={quoteattr(label)}/>"
+    if any("~" in a for a in args):  # labwc replaces every "~" of a command with the home folder
+        args = ("noctabox", "places-menu", "run", *(a.replace("%", "%25").replace("~", "%7E") for a in args))
     return f"<item label={quoteattr(label)}><action name=\"Execute\" command={quoteattr(shlex.join(args))}/></item>"
 
 
@@ -91,7 +96,8 @@ def quick():
             continue
         name = short(os.path.basename(path.rstrip("/")) or path)
         out.append(files(name + "/", path) if kind == "d" else item(name, "xdg-open", path))
-    return out
+    head = out.index("<separator/>") + 1 if "<separator/>" in out else 0
+    return out[: head + ROWS]
 
 
 def recent():
@@ -103,7 +109,7 @@ def recent():
         modified = re.search(r'modified="([^"]*)"', tag)
         if href:
             found.append((modified.group(1) if modified else "", unquote(unescape(href.group(1)))))
-    paths = [p for _, p in sorted(found, reverse=True) if printable(p) and os.path.exists(p)][:size]
+    paths = [p for _, p in sorted(found, reverse=True) if printable(p) and os.path.exists(p)][: min(size, ROWS)]
     names = [os.path.basename(p) for p in paths]
     for path, name in zip(paths, names):
         if names.count(name) > 1:
@@ -140,7 +146,7 @@ def menu():
         trashed = len(os.listdir(HOME + "/.local/share/Trash/files"))
     except OSError:
         trashed = 0
-    empty = [sub("empty", "Empty...", [item("Delete for good", *me, "empty-trash")])] if trashed else []
+    empty = [sub("empty", "Empty...", [item("Empty every trash for good", *me, "empty-trash")])] if trashed else []
     out.append(sub("trash", f"Trash ({trashed})" if trashed else "Trash", [files("Open", "trash:///"), *empty]))
     out.append("<separator/>")
     for ident, label, body in (("bookmarks", "Bookmarks", list(bookmarks())), ("quick", "Quick", quick()), ("recent", "Recent", list(recent()))):
@@ -180,6 +186,8 @@ def mount(dev):
 
 
 def unmount(dev):
+    # fuser needs the folder: on btrfs the device finds no users
+    where = subprocess.run(["lsblk", "-no", "MOUNTPOINT", dev], capture_output=True, text=True).stdout.strip() or dev
     r = subprocess.run(["udisksctl", "unmount", "-b", dev], capture_output=True, text=True)
     if not r.returncode:
         notify("Unmounted", dev)
@@ -188,7 +196,7 @@ def unmount(dev):
     if "busy" in text:
         # name the programs that hold the drive
         users = subprocess.run(["sh", "-c", 'fuser -vm "$1" 2>&1 | awk \'NR>1 && !/kernel/ {print $NF}\' | sort -u | paste -sd, -',
-                                "_", dev], capture_output=True, text=True).stdout.strip()
+                                "_", where], capture_output=True, text=True).stdout.strip()
         if users:
             text = f"in use by {users}. Close it there first."
     notify("Unmount failed", f"{dev}: {text}")
@@ -206,6 +214,9 @@ def main(a):
         os.makedirs(DATA, exist_ok=True)
         with open(DATA + "/quick-active", "w") as f:
             f.write((a[1] if len(a) == 2 else "") + "\n")
+    elif a[0] == "run" and len(a) > 1:
+        args = [unquote(x) for x in a[1:]]
+        os.execvp(args[0], args)
     elif a[0] == "empty-trash":
         if subprocess.run(["gio", "trash", "--empty"]).returncode:
             notify("Places", "Could not empty the trash")

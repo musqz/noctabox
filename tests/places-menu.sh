@@ -18,8 +18,8 @@ echo '{"blockdevices":[{"name":"/dev/sda","type":"disk","children":[
 STUB
 chmod +x "$tmp/bin/lsblk"
 printf 'file://%s/My%%20%%22B&W%%22%%20photos\nfile://%s/gone Gone\n' "$tmp" "$tmp" > "$tmp/.config/gtk-3.0/bookmarks"
-touch "$tmp/it's a file.txt" "$tmp/.local/share/Trash/files/old"
-printf '<bookmark href="file://%s/it%%27s%%20a%%20file.txt" modified="2026-01-01">\n' "$tmp" > "$tmp/.local/share/recently-used.xbel"
+touch "$tmp/it's a file.txt" "$tmp/notes.txt~" "$tmp/.local/share/Trash/files/old"
+printf '<bookmark href="file://%s/it&apos;s%%20a%%20file.txt" modified="2026-01-01">\n<bookmark href="file://%s/notes.txt~" modified="2026-01-02">\n' "$tmp" "$tmp" > "$tmp/.local/share/recently-used.xbel"
 printf 'd\t%s/Documents\n' "$tmp" > "$data/quick-profiles/work.list"
 
 "$root/lib/scripts/places-menu" project work
@@ -34,7 +34,11 @@ for want in ("Documents", "Documents/", "Trash (1)", "● work", "○ STICK  4G"
     assert want in labels, (want, labels)
 assert "Gone" not in labels and not any("sda1" in str(c) for c in commands), labels
 assert ["noctabox", "places-menu", "mount", "/dev/sda2"] in commands
+assert not any("~" in a for c in commands for a in c), commands
+assert any(c[:4] == ["noctabox", "places-menu", "run", "xdg-open"] and c[4].endswith("notes.txt%7E") for c in commands), commands
 assert any(c[0] == "xdg-open" and c[1].endswith("it\x27s a file.txt") for c in commands)
 ' || fail "menu"
+
+[[ $("$root/lib/scripts/places-menu" run echo 'a%7E%25') == 'a~%' ]] || fail "run does not decode"
 
 echo ok
