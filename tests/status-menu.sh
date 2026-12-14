@@ -41,4 +41,15 @@ touch -a -d '2000-01-01' "$tmp/.cache/mozilla/keep" "$tmp/.cache/other/old"
 printf 'y\n\n' | "$ms" run stale >/dev/null
 [[ -f $tmp/.cache/mozilla/keep && ! -e $tmp/.cache/other/old ]] || fail "stale files"
 
+# settings are kept in the panel's file, one line per key
+f=$XDG_STATE_HOME/noctabox/noctalia/plugins/data/noctabox/status/settings
+printf '#!/bin/sh\n' > "$tmp/bin/noctabox"; chmod +x "$tmp/bin/noctabox"
+"$ms" set big_pkgs 20; "$ms" set warn '#bd1e24'; "$ms" set big_pkgs 5
+[[ $(cat "$f") == $'warn=#bd1e24\nbig_pkgs=5' ]] || fail "set: $(cat "$f")"
+out=$("$ms")
+grep -q 'label="● 5"' <<<"$out" || fail "count mark"
+grep -q 'label="● Red"' <<<"$out" || fail "colour mark"
+printf '#!/bin/sh\necho "a b"\n' > "$tmp/bin/yad"; chmod +x "$tmp/bin/yad"
+"$ms" ignore; grep -qx 'cache_ignore=a b' "$f" || fail "ignore list"
+
 echo ok
