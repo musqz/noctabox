@@ -122,6 +122,7 @@ grep -qx session "$tmp/.config/noctabox/autostart.skip" || fail "login off: skip
 # menu commands: a dialog asks for the name, errors become notifications
 cat > "$tmp/bin/yad" <<'STUB'
 #!/usr/bin/env bash
+case "$*" in *Overwrite*) exit "${YAD_OVERWRITE:-0}" ;; esac
 printf '%s\n' "$YAD_OUT"
 STUB
 cat > "$tmp/bin/notify-send" <<'STUB'
@@ -145,5 +146,13 @@ assert len(ids) == len(set(ids)) and 'sessions-menu-0-delete' in ids
 assert '--new-only' in d.toxml()" || fail "manage menu"
 YAD_OUT='new||' "$ms" ui save --new-only 2>/dev/null
 [[ ! -f $XDG_RUNTIME_DIR/noctabox-session-baseline ]] || fail "baseline kept after save"
+
+# an existing name is overwritten only after a yes; a stray file does not empty the menu
+before=$("$ms" show new)
+printf 'Toucher: b\n' > "$NOCTABOX_WINDOWS"
+YAD_OUT='new||' YAD_OVERWRITE=1 "$ms" ui save
+[[ $("$ms" show new) == "$before" ]] || fail "overwritten without a yes"
+touch "$tmp/.config/noctabox/sessions/a.bak.session"
+out=$("$ms" menu) && grep -q 'firefox' <<<"$out" || fail "stray session file"
 
 echo ok
