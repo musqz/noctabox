@@ -44,6 +44,4 @@ while read -r name state _; do
         *) echo "<item label=\"$name ($state)\"/>" ;;
     esac
 done < <(noctabox reset-wl)
-echo '<separator/>'
-item "Reset panel" "noctalia msg panel-toggle noctabox/reset:main"
 echo '</openbox_pipe_menu>'

@@ -10,9 +10,9 @@ W-n,Panels,1,Notes
 C-W-n,Panels,0,Notes as pinned window
 C-W-c,Panels,0,Configs as pinned window
 W-c,Panels,0,Colors panel
-W-A-s,Panels,0,Status panel
-W-A-w,Panels,0,Wallpaper folders
-W-A-r,Panels,0,Capture panel (screenshot, recording)
+W-A-s,Panels,0,Status menu
+W-A-w,Panels,0,Wallpaper menu
+W-A-r,Panels,0,Record and capture menu
 W-A-v,Panels,0,Cava settings
 W-p,Panels,1,Places
 C-W-p,Panels,0,Places as pinned window

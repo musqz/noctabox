@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Open a noctabox menu at the pointer, for bar buttons and notifications: noctabox show-menu <name>
+# labwc has no command for this, so the key that rc.xml binds to the menu is pressed.
+case ${1-} in
+    wallpaper) key=F13 ;;
+    sessions) key=F14 ;;
+    reset) key=F15 ;;
+    places) key=F16 ;;
+    status) key=F17 ;;
+    capture) key=F18 ;;
+    screenshot) key=F19 ;;
+    updates) key=F20 ;;
+    *) echo "usage: noctabox show-menu wallpaper|sessions|reset|places|status|capture|screenshot|updates" >&2; exit 2 ;;
+esac
+# a launcher that started this has to close first
+sleep 0.2
+exec wtype -k "$key"

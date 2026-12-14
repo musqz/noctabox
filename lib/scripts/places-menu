@@ -163,10 +163,9 @@ def menu():
             disks.append(item("○ " + label, *me, "mount", dev))
     if disks:
         out.append(sub("drives", "Drives", disks))
-    out.append("<separator/>")
     if shutil.which("fsearch"):
+        out.append("<separator/>")
         out.append(item("FSearch", "jumpapp", "-m", "fsearch"))
-    out.append(item("Places panel", "noctalia", "msg", "panel-toggle", "noctabox/places:main"))
     out.append("</openbox_pipe_menu>")
     print("\n".join(out))
 

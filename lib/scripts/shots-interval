@@ -104,7 +104,7 @@ restore() {
     if [[ $(getcfg tooltip) == "interval:"* ]]; then
         setcfg glyph "${gly:-camera}"
         setcfg color on_surface
-        setcfg tooltip "${tip:-L:Area shot R:Panel}"
+        setcfg tooltip "${tip:-L:Area shot R:Menu}"
     fi
     [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "${act_l:-exec noctabox screenshot screenshot-region}"
     return 0

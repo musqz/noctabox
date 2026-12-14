@@ -216,6 +216,7 @@ else
     folder iv_dir "Image folder"
     folder gif_dir "GIF folder"
     end
-    item "Capture panel" "noctalia msg panel-toggle noctabox/capture:main"
+    echo '<separator/>'
+    item "Screenshot..." "noctabox show-menu screenshot"
 fi
 echo '</openbox_pipe_menu>'

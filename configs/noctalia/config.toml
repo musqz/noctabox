@@ -47,12 +47,12 @@ stat = "ram"
 type = "custom_button"
 glyph = "camera"
 color = "on_surface"
-tooltip = "L:Area shot R:Panel"
+tooltip = "L:Area shot R:Menu"
 
 [widget.screenrec.actions]
 left = "exec noctabox screenshot screenshot-region"
 middle = "none"
-right = "exec noctalia msg panel-toggle noctabox/capture:main"
+right = "exec noctabox show-menu capture"
 
 [widget.colors]
 type = "custom_button"
@@ -70,7 +70,7 @@ color = "on_surface"
 tooltip = "wallpaper folders"
 
 [widget.wallpaper_dirs.actions]
-left = "exec noctalia msg panel-toggle noctabox/wallpaper-dirs:dirs"
+left = "exec noctabox show-menu wallpaper"
 
 [widget.updates]
 type = "custom_button"
@@ -79,8 +79,8 @@ color = "on_surface"
 tooltip = "checking updates"
 
 [widget.updates.actions]
-left = "exec noctalia msg panel-toggle noctabox/status:updates"
-right = "exec noctalia msg panel-toggle noctabox/status:main"
+left = "exec noctabox show-menu updates"
+right = "exec noctabox show-menu status"
 middle = "exec noctabox updates check"
 
 [widget.active_window]
@@ -179,7 +179,7 @@ right = "exec noctalia msg panel-toggle noctabox/equalizer:main"
 [widget.wallpaper]
 
 [widget.wallpaper.actions]
-right = "exec noctalia msg panel-open noctabox/wallpaper-dirs:dirs"
+right = "exec noctabox show-menu wallpaper"
 
 [widget.workspaces]
 colorize_icons = true

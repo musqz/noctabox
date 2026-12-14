@@ -203,7 +203,7 @@ local EXAMPLE = {
   name = "status",
   glyph = "activity",
   tooltip = "system status",
-  left = "exec noctalia msg panel-toggle noctabox/status:main",
+  left = "exec noctabox show-menu status",
   middle = "none",
   right = "exec noctalia msg panel-toggle noctabox/status:pinned-left",
 }
