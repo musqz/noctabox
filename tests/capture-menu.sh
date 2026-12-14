@@ -47,7 +47,7 @@ for want in sys.argv[1:]:
     "noctabox capture-menu timer screenshot-fullscreen DP-1" || fail "screenshot menu"
 [[ $("$ms" shot | grep -c 'label="old') == 4 ]] || fail "not the last five"
 "$ms" shot | grep -q 'DP-2' && fail "disabled monitor offered"
-"$ms" | check "Record screen" "Record one screen" "Interval and GIF" "Seconds between shots (30)..." "Make a GIF (3 images)" "Clean images (3)" \
+"$ms" | check "Record screen" "Record one screen" "Interval and GIF" "Seconds between shots..." "Make a GIF (3 images)" "Clean images (3)" \
     "Use the default" "noctabox screenrec-toggle -o DP-1" "noctabox shots-interval -a 30" || fail "record menu"
 
 "$ms" folder rec_dir --default

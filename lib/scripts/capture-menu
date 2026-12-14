@@ -196,7 +196,7 @@ else
     if ! shooting "$run/noctabox-shots-interval.pid"; then
         item "Start: screen, every ${interval}s" "noctabox shots-interval -o auto $interval"
         item "Start: area, every ${interval}s" "noctabox shots-interval -a $interval"
-        item "Seconds between shots (${interval})..." "noctabox capture-menu every"
+        item "Seconds between shots..." "noctabox capture-menu every"
     fi
     echo '<separator/>'
     item "Make a GIF ($count images)" "noctabox gifmaker -s $gif"
