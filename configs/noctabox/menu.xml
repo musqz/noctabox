@@ -84,6 +84,7 @@
     <item label="Autostart" icon="edit">
       <action name="Execute" command="noctalia msg panel-toggle noctabox/autostart:main" />
     </item>
+    <menu id="ui-menu" label="Bar and keys open" icon="preferences-other" execute="noctabox ui pipe" />
     <item label="Reconfigure" icon="view-refresh">
       <action name="Reconfigure" />
     </item>
