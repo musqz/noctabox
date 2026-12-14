@@ -378,10 +378,10 @@ def menu():
         # by app id, not command: remove drops every window of the app, and commands can start alike
         ids = [r[0] for r in apps]
         removes = [sub(f"{i}-app-{j}", app_id + (f" ({ids.count(app_id)} windows)" if ids.count(app_id) > 1 else ""),
-                       item("Remove from the session", *ui, "remove", n, app_id))
+                       item("Remove", *ui, "remove", n, app_id))
                    for j, app_id in enumerate(dict.fromkeys(ids))]
-        manage.append(sub(i, f"{n} (workspace {fmt_ws(ws)})",
-                          confirm("replace", "Replace", "Close every window and start", "setsid", "-f", *ui, "start", n, "--replace"),
+        manage.append(sub(i, f"{n} (ws {fmt_ws(ws)})",
+                          confirm("replace", "Replace", "Close all and start", "setsid", "-f", *ui, "start", n, "--replace"),
                           confirm("save", "Save open windows", "Overwrite " + n, *ui, "save", n),
                           confirm("stop", "Stop", "Close its windows", *ui, "stop", n),
                           sub(f"{i}-apps", "Apps", *removes),
@@ -390,11 +390,11 @@ def menu():
     if manage:
         out.append(sub("manage", "Manage", *manage))
     out.append(item("Save session...", *ui, "save"))
-    out.append(item("New: remember the open windows", *ui, "baseline"))
+    out.append(item("New: mark open apps", *ui, "baseline"))
     if os.path.isfile(BASELINE):
-        out.append(item("Save the apps opened since New...", *ui, "save", "--new-only"))
+        out.append(item("Save new apps...", *ui, "save", "--new-only"))
     on = "session" not in skipped()
-    out.append(item(("● " if on else "○ ") + "Open the panel at login", *ui, "login", "off" if on else "on"))
+    out.append(item(("● " if on else "○ ") + "Panel at login", *ui, "login", "off" if on else "on"))
     out.append(item("Sessions panel", "noctalia", "msg", "panel-toggle", "noctabox/sessions:main"))
     out.append("</openbox_pipe_menu>")
     print("\n".join(out))
