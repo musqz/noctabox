@@ -89,9 +89,9 @@
     <keybind key="W-A-y"><action name="Execute" command="noctabox postits --front"/></keybind>
     <keybind key="W-n"><action name="Execute" command="noctalia msg panel-open noctabox/notes:main new"/></keybind>
     <keybind key="C-W-n"><action name="Execute" command="noctabox pinned notes"/></keybind>
-    <keybind key="W-A-s"><action name="ShowMenu" menu="status-menu"/></keybind>
-    <keybind key="W-A-w"><action name="ShowMenu" menu="wallpaper-menu"/></keybind>
-    <keybind key="W-A-r"><action name="ShowMenu" menu="capture-menu"/></keybind>
+    <keybind key="W-A-s"><action name="Execute" command="noctabox show-menu status"/></keybind>
+    <keybind key="W-A-w"><action name="Execute" command="noctabox show-menu wallpaper"/></keybind>
+    <keybind key="W-A-r"><action name="Execute" command="noctabox show-menu capture"/></keybind>
     <keybind key="C-W-s"><action name="Execute" command="noctabox pinned status"/></keybind>
 
     <!-- Sessions: noctabox session presses these to reach a session workspace -->
@@ -131,10 +131,10 @@
     <keybind key="F2" name.action="Execute" command.action="jumpapp -m doublecmd"/>
     <keybind key="C-A-v" name.action="Execute" command.action="jumpapp -m -c cava-transparent noctabox cava"/>
     <keybind key="W-A-v" name.action="Execute" command.action="noctalia msg panel-open noctabox/cava:main"/>
-    <keybind key="W-p"><action name="ShowMenu" menu="places-menu"/></keybind>
+    <keybind key="W-p"><action name="Execute" command="noctabox show-menu places"/></keybind>
     <keybind key="C-W-p"><action name="Execute" command="noctabox pinned places"/></keybind>
-    <keybind key="A-F1"><action name="ShowMenu" menu="sessions-menu"/></keybind>
-    <!-- noctabox show-menu presses these (bar buttons); no keyboard has them -->
+    <keybind key="A-F1"><action name="Execute" command="noctabox show-menu sessions"/></keybind>
+    <!-- noctabox show-menu presses these; no keyboard has them -->
     <keybind key="F13"><action name="ShowMenu" menu="wallpaper-menu"/></keybind>
     <keybind key="F14"><action name="ShowMenu" menu="sessions-menu"/></keybind>
     <keybind key="F15"><action name="ShowMenu" menu="reset-menu"/></keybind>

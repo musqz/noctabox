@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Whether the bar buttons and hotkeys open menus or panels.
+#   noctabox ui                      print what is used now: menu or panel
+#   noctabox ui menu|panel|auto      choose; auto takes menus when a screen's short side is at most 800 pixels
+#   noctabox ui pipe                 the choice as a labwc pipe menu
+set -euo pipefail
+
+file=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/ui
+
+choice() {
+    local v
+    v=$(cat "$file" 2>/dev/null) || v=
+    case $v in menu|panel) echo "$v" ;; *) echo auto ;; esac
+}
+
+# short side of the smallest enabled screen, in scaled pixels: a panel must fit on any of them.
+# The short side also covers a rotated screen. Nothing when it cannot be read.
+short_side() {
+    wlr-randr 2>/dev/null | awk '
+        function add() { if (on && h) { v = h / (scale ? scale : 1); if (!min || v < min) min = v } on = h = scale = 0 }
+        /^[^ ]/ { add() }
+        /Enabled: yes/ { on = 1 }
+        / px.*current/ { split($1, m, "x"); h = m[1] + 0 < m[2] + 0 ? m[1] : m[2] }
+        /Scale:/ { scale = $2 + 0 }
+        END { add(); if (min) printf "%d", min }'
+}
+
+now() {
+    local c h
+    c=$(choice)
+    if [[ $c == auto ]]; then
+        h=$(short_side) || h=
+        if [[ -n $h ]] && (( h > 800 )); then c=panel; else c=menu; fi
+    fi
+    echo "$c"
+}
+
+case ${1-} in
+    "") now ;;
+    menu|panel|auto)
+        mkdir -p "${file%/*}"
+        echo "$1" > "$file" ;;
+    pipe)
+        c=$(choice)
+        echo '<openbox_pipe_menu>'
+        for e in auto:"Automatic ($(now))" menu:Menus panel:Panels; do
+            [[ ${e%%:*} == "$c" ]] && m='● ' || m='○ '
+            printf '<item label="%s%s"><action name="Execute"><command>noctabox ui %s</command></action></item>\n' "$m" "${e#*:}" "${e%%:*}"
+        done
+        echo '</openbox_pipe_menu>' ;;
+    *) echo "usage: noctabox ui [menu|panel|auto|pipe]" >&2; exit 2 ;;
+esac

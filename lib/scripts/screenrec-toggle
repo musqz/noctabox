@@ -82,7 +82,7 @@ getcfg() {
     printf '%s' "$v"
 }
 tip=$(getcfg tooltip)
-[[ $tip == "recording:"* || $tip == "paused:"* || $tip == "interval:"* || $tip == "stop recording" || $tip == "L:Area shot R:Panel" ]] && tip=
+[[ $tip == "recording:"* || $tip == "paused:"* || $tip == "interval:"* || $tip == "stop recording" || $tip == "L:Area shot R:"@(Menu|Panel) ]] && tip=
 gly=$(getcfg glyph)
 [[ $gly == circle-filled || $gly == player-pause ]] && gly=
 stop_cmd='exec noctabox screenrec-toggle --stop'
@@ -104,7 +104,7 @@ parts=$(mktemp -d "$(dirname "$out")/.parts.XXXXXX")
 keep=1
 # the bar button is the camera of configs/noctalia/config.toml: left screenshot, right Capture panel
 restore() {
-    bar_state "${gly:-camera}" on_surface "${tip:-L:Area shot R:Menu}"
+    bar_state "${gly:-camera}" on_surface "${tip:-L:Area shot R:Capture}"
     # only undo what this script set; the user may have changed the action meanwhile
     [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "$act_l"
     [[ $(getcfg actions.right) == "$pause_cmd" ]] && setcfg actions.right "$act_r"

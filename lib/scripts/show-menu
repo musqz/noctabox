@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Open a noctabox menu at the pointer, for bar buttons and notifications: noctabox show-menu <name>
-# labwc has no command for this, so the key that rc.xml binds to the menu is pressed.
+# Open a noctabox menu, or its panel when noctabox ui says so: noctabox show-menu <name> [menu]
+# "menu" opens the menu whatever the choice is.
+# labwc has no command to open a menu, so the key that rc.xml binds to it is pressed.
 case ${1-} in
-    wallpaper) key=F13 ;;
-    sessions) key=F14 ;;
-    reset) key=F15 ;;
-    places) key=F16 ;;
-    status) key=F17 ;;
-    capture) key=F18 ;;
-    screenshot) key=F19 ;;
-    updates) key=F21 ;;
+    wallpaper) key=F13 panel=wallpaper-dirs:dirs ;;
+    sessions) key=F14 panel=sessions:main ;;
+    reset) key=F15 panel=reset:main ;;
+    places) key=F16 panel=places:main ;;
+    status) key=F17 panel=status:main ;;
+    capture) key=F18 panel=capture:main ;;
+    screenshot) key=F19 panel=capture:main ;;
+    updates) key=F21 panel=status:updates ;;
     *) echo "usage: noctabox show-menu wallpaper|sessions|reset|places|status|capture|screenshot|updates" >&2; exit 2 ;;
 esac
+[[ ${2-} == menu || $(noctabox ui) != panel ]] || exec noctalia msg panel-toggle "noctabox/$panel"
 # install.sh keeps an existing rc.xml, which lacks these binds: say so instead of doing nothing
 rc=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/rc.xml
 if ! grep -q "key=\"$key\".*menu=\"$1-menu\"" "$rc" 2>/dev/null; then
     notify-send "noctabox" "The menu keys are missing. Run: noctabox reset-wl rc menu" || true
     exit 1
 fi
-# a launcher that started this has to close first
-sleep 0.2
 exec wtype -k "$key"

@@ -219,6 +219,6 @@ else
     folder gif_dir "GIF folder"
     end
     echo '<separator/>'
-    item "Screenshot..." "noctabox show-menu screenshot"
+    item "Screenshot..." "noctabox show-menu screenshot menu"
 fi
 echo '</openbox_pipe_menu>'

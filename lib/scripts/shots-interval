@@ -104,14 +104,14 @@ restore() {
     if [[ $(getcfg tooltip) == "interval:"* ]]; then
         setcfg glyph "${gly:-camera}"
         setcfg color on_surface
-        setcfg tooltip "${tip:-L:Area shot R:Menu}"
+        setcfg tooltip "${tip:-L:Area shot R:Capture}"
     fi
     [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "${act_l:-exec noctabox screenshot screenshot-region}"
     return 0
 }
 trap restore EXIT
 tip=$(getcfg tooltip)
-[[ $tip == "interval:"* || $tip == "recording:"* || $tip == "paused:"* || $tip == "L:Area shot R:Panel" ]] && tip=
+[[ $tip == "interval:"* || $tip == "recording:"* || $tip == "paused:"* || $tip == "L:Area shot R:"@(Menu|Panel) ]] && tip=
 gly=$(getcfg glyph)
 [[ $gly == circle-filled || $gly == player-pause ]] && gly=
 act_l=$(getcfg actions.left)

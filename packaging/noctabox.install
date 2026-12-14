@@ -6,4 +6,5 @@ post_install() {
 post_upgrade() {
   echo "Config defaults may have changed: run noctabox reset-wl -h for the options, noctabox reset-wl to list them, noctabox reset-wl <item> to reset one, then log out and in."
   echo "The default terminal is now foot. rc.xml and menu.xml still running terminator: run noctabox reset-wl rc menu, or edit them, before removing terminator."
+  echo "Bar and hotkeys now open menus or panels (noctabox ui menu|panel|auto). An existing rc.xml and menu.xml need: noctabox reset-wl rc menu"
 }
