@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install the packages noctabox needs, then build and install noctabox itself.
 # Already installed packages are skipped; noctabox is rebuilt on every run.
+# Without a login manager it offers greetd with the Noctalia greeter.
 # --uninstall removes only the packages this script installed.
 # --reset-config backs up and overwrites the user config with the one in this repo.
 # --save-config backs up the user config without changing it.
@@ -193,3 +194,8 @@ report() {
     echo "[todo] log out and back in"
 }
 report
+# After the report: it ends by offering a reboot.
+if [[ ! -L /etc/systemd/system/display-manager.service ]] \
+    && gum confirm "No login screen yet. Install greetd with the Noctalia greeter?"; then
+    "$dir/lib/scripts/extras" login
+fi

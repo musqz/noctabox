@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Optional additions to noctabox: noctabox extras [restore-login [name]]
+# Optional additions to noctabox: noctabox extras [login|restore-login [name]]
 set -euo pipefail
 
 usage() {
     cat <<EOF
 usage: noctabox extras                       pick optional additions from a list
+       noctabox extras login                 greetd login screen only
        noctabox extras restore-login [name]  back to the previous login manager
        noctabox extras -h | --help
 
@@ -101,15 +102,15 @@ login_install() {
 vt = 1
 
 [default_session]
-command = "$(command -v noctalia-greeter-session)"
+command = "$(command -v noctalia-greeter-session) -- --session noctabox"
 user = "greeter"
 EOF
     sudo systemctl enable --force greetd.service
     echo "Login screen set. Way back: noctabox extras restore-login"
     if [[ $(systemctl get-default) != graphical.target ]]; then
-        echo "This system boots to a console. For the login screen run this, then reboot:"
-        echo "  sudo systemctl set-default graphical.target"
-    elif gum confirm --default=false "Logging out is not enough. Reboot now?"; then
+        sudo systemctl set-default graphical.target
+    fi
+    if gum confirm --default=false "Logging out is not enough. Reboot now?"; then
         systemctl reboot
     else
         echo "Reboot to use it; logging out is not enough."
@@ -165,6 +166,7 @@ run() {
 case ${1:-} in
     "") ;;
     -h|--help) usage; exit 0 ;;
+    login) login_install; exit ;;
     restore-login) restore_login "${2:-}"; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
