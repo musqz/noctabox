@@ -47,26 +47,28 @@ function M.browse(start, fromPanel)
 end
 
 -- Raw value of key in [section] of Noctalia's state file: no process, so it cannot fail when many config-get calls run at once.
+-- The header is found with a plain find: a loop or pattern over the whole file costs most of a callback's 25 ms.
 local function stateValue(section, key)
   local base = noctalia.getenv("XDG_STATE_HOME")
   if not base or base == "" then
     base = noctalia.getenv("HOME") .. "/.local/state"
   end
-  local inside = false
-  for line in string.gmatch(noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or "", "[^\n]+") do
-    local h = string.match(line, "^%s*%[([^%]]+)%]%s*$")
-    if string.match(line, "^%s*%[%[") then
-      inside = false
-    elseif h then
-      inside = h == section
-    elseif inside then
-      local v = string.match(line, "^%s*" .. key .. "%s*=%s*(.-)%s*$")
-      if v then
-        return v
-      end
-    end
+  local body = "\n" .. (noctalia.readFile(base .. "/noctabox/noctalia/settings.toml") or "") .. "\n"
+  local header = "[" .. section .. "]\n"
+  local s, e = string.find(body, header, 1, true)
+  while s and not string.match(string.sub(body, math.max(1, s - 16), s - 1), "\n[ \t]*$") do
+    s, e = string.find(body, header, e, true)
   end
-  return nil
+  if not s then
+    return nil
+  end
+  local block = string.sub(body, e, string.find(body, "\n[ \t]*%[", e) or #body)
+  return string.match(block, "\n[ \t]*" .. key .. "[ \t]*=[ \t]*([^\n]-)[ \t]*\n")
+end
+
+-- Noctalia's global text size.
+function M.uiScale()
+  return math.max(0.5, math.min(2.0, tonumber(stateValue("accessibility", "ui_scale")) or 1.0))
 end
 
 -- The folder in use.

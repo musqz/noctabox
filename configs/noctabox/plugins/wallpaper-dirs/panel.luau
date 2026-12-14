@@ -484,7 +484,7 @@ function onOpen()
   current = dirs.currentSync()
   kbd.clear()
   loadFolds()
-  fit.open()
+  fit.open(dirs.uiScale())
   draft = nil
   local enabled = dirs.autoSync("enabled")
   auto = enabled == "true"
