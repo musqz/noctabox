@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Open a noctabox menu, or its panel when noctabox ui says so: noctabox show-menu <name>
+# Open a noctabox menu, or its panel when noctabox ui says so: noctabox show-menu <name> [menu]
+# "menu" opens the menu whatever the choice is.
 # labwc has no command to open a menu, so the key that rc.xml binds to it is pressed.
 case ${1-} in
     wallpaper) key=F13 panel=wallpaper-dirs:dirs ;;
@@ -12,9 +13,7 @@ case ${1-} in
     updates) key=F21 panel=status:updates ;;
     *) echo "usage: noctabox show-menu wallpaper|sessions|reset|places|status|capture|screenshot|updates" >&2; exit 2 ;;
 esac
-# a launcher that started this has to close first
-sleep 0.2
-[[ $(noctabox ui) != panel ]] || exec noctalia msg panel-toggle "noctabox/$panel"
+[[ ${2-} == menu || $(noctabox ui) != panel ]] || exec noctalia msg panel-toggle "noctabox/$panel"
 # install.sh keeps an existing rc.xml, which lacks these binds: say so instead of doing nothing
 rc=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/rc.xml
 if ! grep -q "key=\"$key\".*menu=\"$1-menu\"" "$rc" 2>/dev/null; then

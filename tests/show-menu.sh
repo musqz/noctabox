@@ -38,7 +38,16 @@ STUB
 chmod +x "$tmp/bin/wlr-randr"; [[ $("$ui") == panel ]] || fail "no refresh rate"
 mv "$tmp/wlr-randr.rate" "$tmp/bin/wlr-randr"
 "$ui" menu; [[ $("$ui") == menu ]] || fail "chosen menu"
-"$ui" panel; "$root/lib/scripts/show-menu" updates
+# the smallest screen decides, and a rotated one counts by its short side
+cp "$tmp/bin/wlr-randr" "$tmp/wlr-randr.height"
+printf '#!/bin/sh\nprintf '"'"'A "a"\\n  Enabled: yes\\n    1080x1920 px (current)\\nB "b"\\n  Enabled: yes\\n    1366x768 px (current)\\n'"'"'\n' > "$tmp/bin/wlr-randr"
+chmod +x "$tmp/bin/wlr-randr"; "$ui" auto; [[ $("$ui") == menu ]] || fail "smallest screen"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/wlr-randr"; [[ $("$ui") == menu ]] || fail "no wlr-randr"
+mv "$tmp/wlr-randr.height" "$tmp/bin/wlr-randr"
+"$ui" panel; "$root/lib/scripts/show-menu" screenshot menu
+grep -qx 'wtype -k F19' "$tmp/calls" || fail "forced menu: $(cat "$tmp/calls")"
+: > "$tmp/calls"
+"$root/lib/scripts/show-menu" updates
 grep -qx 'noctalia msg panel-toggle noctabox/status:updates' "$tmp/calls" || fail "panel: $(cat "$tmp/calls")"
 grep -q wtype "$tmp/calls" && fail "panel mode pressed a key"
 out=$("$ui" pipe); grep -q '● Panels' <<<"$out" || fail "pipe menu"

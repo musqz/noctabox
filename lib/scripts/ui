@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Whether the bar buttons and hotkeys open menus or panels.
 #   noctabox ui                      print what is used now: menu or panel
-#   noctabox ui menu|panel|auto      choose; auto takes menus on a screen of at most 800 pixels high
+#   noctabox ui menu|panel|auto      choose; auto takes menus when a screen's short side is at most 800 pixels
 #   noctabox ui pipe                 the choice as a labwc pipe menu
 set -euo pipefail
 
@@ -13,22 +13,23 @@ choice() {
     case $v in menu|panel) echo "$v" ;; *) echo auto ;; esac
 }
 
-# the tallest enabled screen, in scaled pixels; nothing when it cannot be read
-height() {
+# short side of the smallest enabled screen, in scaled pixels: a panel must fit on any of them.
+# The short side also covers a rotated screen. Nothing when it cannot be read.
+short_side() {
     wlr-randr 2>/dev/null | awk '
-        function add() { if (on && h) { v = h / (scale ? scale : 1); if (v > max) max = v } on = h = scale = 0 }
+        function add() { if (on && h) { v = h / (scale ? scale : 1); if (!min || v < min) min = v } on = h = scale = 0 }
         /^[^ ]/ { add() }
         /Enabled: yes/ { on = 1 }
-        / px.*current/ { split($1, m, "x"); h = m[2] }
+        / px.*current/ { split($1, m, "x"); h = m[1] + 0 < m[2] + 0 ? m[1] : m[2] }
         /Scale:/ { scale = $2 + 0 }
-        END { add(); if (max) printf "%d", max }'
+        END { add(); if (min) printf "%d", min }'
 }
 
 now() {
     local c h
     c=$(choice)
     if [[ $c == auto ]]; then
-        h=$(height)
+        h=$(short_side) || h=
         if [[ -n $h ]] && (( h > 800 )); then c=panel; else c=menu; fi
     fi
     echo "$c"

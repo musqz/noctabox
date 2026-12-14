@@ -47,7 +47,7 @@ stat = "ram"
 type = "custom_button"
 glyph = "camera"
 color = "on_surface"
-tooltip = "L:Area shot R:Menu"
+tooltip = "L:Area shot R:Capture"
 
 [widget.screenrec.actions]
 left = "exec noctabox screenshot screenshot-region"
