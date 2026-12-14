@@ -15,7 +15,6 @@ nconf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/noctalia
 nstate=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia
 
 items=(rc menu autostart environment themerc shutdown noctalia)
-state_tables='^[[:space:]]*\[(bar|dock|widget|theme|shell\.panel)[].]'
 
 # sets $src and $dst for an item name
 resolve() {
@@ -28,11 +27,24 @@ resolve() {
     esac
 }
 
+# True when the state file overrides bar, dock, widget, theme or shell.panel keys.
+# The bar buttons noctabox paints itself (updates, recorder, logo) do not count.
+overrides() {
+    awk '/^[[:space:]]*\[/ { t = $0; sub(/^[[:space:]]*\[+/, "", t); sub(/\].*$/, "", t); gsub(/"/, "", t); next }
+         t !~ /^(bar|dock|widget|theme|shell\.panel)(\.|$)/ || !/^[[:space:]]*[A-Za-z0-9_"-]+[[:space:]]*=/ { next }
+         { k = $0; sub(/^[[:space:]]*/, "", k); sub(/[[:space:]]*=.*/, "", k) }
+         t ~ /^widget\.(updates|screenrec)$/ && k ~ /^(glyph|color|tooltip)$/ { next }
+         t == "widget.screenrec.actions" && k ~ /^(left|right)$/ { next }
+         t ~ /^widget\.(control-center|launcher)$/ && k == "custom_image" && /launcher-logo-/ { next }
+         { found = 1; exit }
+         END { exit !found }' "$1" 2>/dev/null
+}
+
 state() {
     if [[ ! -f $src ]]; then echo no-default
     elif [[ ! -f $dst ]]; then echo missing
     elif ! cmp -s "$src" "$dst"; then echo differs
-    elif [[ $dst == "$nconf/config.toml" ]] && grep -Eq "$state_tables" "$nstate/settings.toml" 2>/dev/null; then echo differs
+    elif [[ $dst == "$nconf/config.toml" ]] && overrides "$nstate/settings.toml"; then echo differs
     else echo same; fi
 }
 

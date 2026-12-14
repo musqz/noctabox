@@ -11,4 +11,13 @@ eval "$(sed -n '/^strip_state() {/,/^}/p' lib/scripts/reset-wl)"
 strip_state >/dev/null
 ! grep -qE 'bar\.mine|panel_anchor_bar' "$nstate/settings.toml" || { echo "FAIL anchor bar left behind"; exit 1; }
 grep -q '^setup = true' "$nstate/settings.toml" || { echo "FAIL other shell keys were dropped"; exit 1; }
+# what noctabox writes itself is not a difference, a change of the user is
+eval "$(sed -n '/^overrides() {/,/^}/p' lib/scripts/reset-wl)"
+printf '[widget.updates]\nglyph = "circle-check"\ncolor = "on_surface"\n\n[widget.launcher]\ncustom_image = "/h/.local/share/noctabox/launcher-logo-1.svg"\n\n[shell]\nsetup = true\n' > "$nstate/settings.toml"
+! overrides "$nstate/settings.toml" || { echo "FAIL own writes counted"; exit 1; }
+printf '[widget.launcher]\ncustom_image = "/h/mine.png"\n' > "$nstate/settings.toml"
+overrides "$nstate/settings.toml" || { echo "FAIL own picture ignored"; exit 1; }
+printf '[theme]\nmode = "light"\n' > "$nstate/settings.toml"
+overrides "$nstate/settings.toml" || { echo "FAIL theme ignored"; exit 1; }
+! overrides "$nstate/none.toml" || { echo "FAIL missing file counted"; exit 1; }
 echo ok
