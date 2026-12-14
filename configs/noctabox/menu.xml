@@ -138,9 +138,7 @@
       <action name="Execute" command="noctabox postits --front" />
     </item>
     <separator />
-    <item label="Places" icon="folder">
-      <action name="Execute" command="noctalia msg panel-toggle noctabox/places:main" />
-    </item>
+    <menu id="places-menu" label="Places" icon="folder" execute="noctabox places-menu" />
     <item label="Places pinned" icon="folder">
       <action name="Execute" command="noctabox pinned places" />
     </item>
