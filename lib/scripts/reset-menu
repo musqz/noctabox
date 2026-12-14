@@ -11,17 +11,22 @@ case ${1-} in
     reset)
         noctabox reset-wl "$2" >/dev/null || { notify "$2: reset failed"; exit 1; }
         case $2 in
-            rc|menu|themerc) labwc --reconfigure; notify "$2: reset" ;;
+            rc|menu|themerc)
+                labwc --reconfigure || { notify "$2: reset, but labwc did not reload"; exit 1; }
+                notify "$2: reset" ;;
             *) notify "$2: reset, applies after the next login" ;;
         esac
         exit 0 ;;
     compare)
-        out=$(noctabox reset-wl -c "$2")
-        if ! command -v meld >/dev/null; then
-            # noctalia can differ only in the overrides, which leaves the diff empty
-            [[ -n $out ]] || out="The file matches the default; Noctalia's settings overrides differ."
-            yad --text-info --center --title="Diff: $2" --width=700 --height=450 --fontname=monospace <<<"$out" || true
+        conf=${XDG_CONFIG_HOME:-$HOME/.config}/noctabox/noctalia/config.toml
+        # noctalia can differ only in the overrides, which a file diff does not show
+        if [[ $2 == noctalia ]] && cmp -s /usr/share/noctabox/noctalia/config.toml "$conf"; then
+            out="The file matches the default; Noctalia's settings overrides differ."
+        else
+            out=$(noctabox reset-wl -c "$2") || { notify "$2: compare failed"; exit 1; }
         fi
+        # empty when meld showed it; the diff text otherwise
+        [[ -z $out ]] || yad --text-info --center --title="Diff: $2" --width=700 --height=450 --fontname=monospace <<<"$out" || true
         exit 0 ;;
 esac
 
