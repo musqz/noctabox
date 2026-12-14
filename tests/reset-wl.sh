@@ -20,4 +20,10 @@ overrides "$nstate/settings.toml" || { echo "FAIL own picture ignored"; exit 1; 
 printf '[theme]\nmode = "light"\n' > "$nstate/settings.toml"
 overrides "$nstate/settings.toml" || { echo "FAIL theme ignored"; exit 1; }
 ! overrides "$nstate/none.toml" || { echo "FAIL missing file counted"; exit 1; }
+printf '[widget.screenrec]\nglyph = "camera"\ncolor = "on_surface"\ntooltip = "L:Area shot R:Panel"\n\n[widget.screenrec.actions]\nleft = "exec noctabox screenshot screenshot-region"\n' > "$nstate/settings.toml"
+! overrides "$nstate/settings.toml" || { echo "FAIL restored camera button counted"; exit 1; }
+printf "[widget.screenrec.actions]\nleft = 'exec foo'\n" > "$nstate/settings.toml"
+overrides "$nstate/settings.toml" || { echo "FAIL own camera action ignored"; exit 1; }
+printf '[widget.launcher]\ncustom_image = "/h/my-launcher-logo-v2.png"\n' > "$nstate/settings.toml"
+overrides "$nstate/settings.toml" || { echo "FAIL own logo name ignored"; exit 1; }
 echo ok
