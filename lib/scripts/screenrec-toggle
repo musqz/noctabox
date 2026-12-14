@@ -87,8 +87,11 @@ gly=$(getcfg glyph)
 [[ $gly == circle-filled || $gly == player-pause ]] && gly=
 stop_cmd='exec noctabox screenrec-toggle --stop'
 pause_cmd='exec noctabox screenrec-toggle --pause'
+iv=${XDG_RUNTIME_DIR:-/tmp}/noctabox-shots-interval
 act_l=$(getcfg actions.left)
-[[ -z $act_l || $act_l == "$stop_cmd" || $act_l == 'exec noctabox shots-interval' || $act_l == 'exec pkill -INT -x wl-screenrec' ]] && act_l='exec noctabox show-menu screenshot'
+# interval shots own the button: take the action they will put back
+[[ $act_l == 'exec noctabox shots-interval' ]] && act_l=$(cat "$iv.left" 2>/dev/null || true)
+[[ -z $act_l || $act_l == "$stop_cmd" || $act_l == 'exec pkill -INT -x wl-screenrec' ]] && act_l='exec noctabox show-menu screenshot'
 act_r=$(getcfg actions.right)
 [[ -z $act_r || $act_r == "$pause_cmd" || $act_r == *"panel-toggle noctabox/capture:main" ]] && act_r='exec noctabox show-menu capture'
 setcfg() { noctalia msg config-set "widget.screenrec.$1" "\"$2\"" >/dev/null || true; }
@@ -99,6 +102,7 @@ setcfg actions.right "$pause_cmd"
 mkdir -p "$(dirname "$out")"
 mkdir "$ctl"
 echo $$ > "$ctl/pid"
+echo "$act_l" > "$ctl/left"
 parts=$(mktemp -d "$(dirname "$out")/.parts.XXXXXX")
 # the parts stay unless the recording was joined, so a killed script loses nothing
 keep=1
@@ -108,6 +112,14 @@ restore() {
     # only undo what this script set; the user may have changed the action meanwhile
     [[ $(getcfg actions.left) == "$stop_cmd" ]] && setcfg actions.left "$act_l"
     [[ $(getcfg actions.right) == "$pause_cmd" ]] && setcfg actions.right "$act_r"
+    # interval shots still running: the button is theirs again, unless the user changed the action
+    local cur
+    cur=$(getcfg actions.left)
+    if [[ $cur == "$act_l" || $cur == 'exec noctabox shots-interval' ]] &&
+        [[ -f $iv.pid ]] && grep -qa shots-interval "/proc/$(<"$iv.pid")/cmdline" 2>/dev/null; then
+        bar_state circle-filled error "interval: left click stops"
+        setcfg actions.left 'exec noctabox shots-interval'
+    fi
     rm -rf "$ctl"
     [[ -n $keep ]] || rm -rf "$parts"
     return 0
