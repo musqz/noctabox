@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""noctabox places-menu - labwc pipe menu for folders, drives and recent files, a small-screen alternative to the panel.
+
+  noctabox places-menu                      print the menu
+  noctabox places-menu mount|unmount DEV    mount and open, or unmount, a partition
+  noctabox places-menu project [NAME]       use a Quick project of the Places panel (no name: the temporary list)
+  noctabox places-menu empty-trash
+"""
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from urllib.parse import unquote
+from xml.sax.saxutils import quoteattr, unescape
+
+HOME = os.environ["HOME"]
+CONFIG = os.environ.get("XDG_CONFIG_HOME") or HOME + "/.config"
+# the Places panel's own files: both show the same Quick list and number of recent files
+DATA = (os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state") + "/noctabox/noctalia/plugins/data/noctabox/places"
+FOLDERS = ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos", "Public", "Templates")
+SYSTEM = ("/", "/boot", "/efi", "/usr", "/var", "/home", "/opt", "/srv", "/root", "/tmp", "/etc")
+WIDTH = 30  # a longer label is cut off by labwc (menu.width.max)
+
+
+def read(path):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def printable(text):
+    """False for names that would break the XML."""
+    return not re.search("[\x00-\x1f\ud800-\udfff]", text)
+
+
+def short(text):
+    return text if len(text) <= WIDTH else text[: WIDTH - 11] + "…" + text[-10:]
+
+
+def item(label, *args):
+    if not args:
+        return f"<item label={quoteattr(label)}/>"
+    return f"<item label={quoteattr(label)}><action name=\"Execute\" command={quoteattr(shlex.join(args))}/></item>"
+
+
+def sub(ident, label, body):
+    return "\n".join([f"<menu id=\"places-menu-{ident}\" label={quoteattr(label)}>", *body, "</menu>"])
+
+
+def files(label, path):
+    return item(label, "noctabox", "files", path)
+
+
+def bookmarks():
+    raw = read(CONFIG + "/gtk-3.0/bookmarks") or read(HOME + "/.gtk-bookmarks")
+    for line in raw.splitlines():
+        uri, _, label = line.strip().partition(" ")
+        if not uri:
+            continue
+        path = unquote(uri[7:]) if uri.startswith("file:///") else None
+        label = label.strip() or unquote(uri.rstrip("/").rsplit("/", 1)[-1]) or uri
+        target = path or uri
+        if printable(label + target) and (path is None or os.path.exists(path)):
+            yield files(short(label), target)
+
+
+def quick():
+    active = read(DATA + "/quick-active").strip()
+    if not os.path.isfile(f"{DATA}/quick-profiles/{active}.list"):
+        active = ""
+    out = []
+    try:
+        projects = sorted(n[:-5] for n in os.listdir(DATA + "/quick-profiles") if n.endswith(".list"))
+    except OSError:
+        projects = []
+    me = ("noctabox", "places-menu", "project")
+    for name in projects:
+        if printable(name):
+            out.append(item(("● " if name == active else "○ ") + short(name), *me, *([] if name == active else [name])))
+    if out:
+        out.append("<separator/>")
+    listed = read(f"{DATA}/quick-profiles/{active}.list" if active else DATA + "/quick")
+    for line in listed.splitlines():
+        kind, _, path = line.partition("\t")
+        if kind not in ("d", "f") or not printable(path) or not os.path.exists(path):
+            continue
+        name = short(os.path.basename(path.rstrip("/")) or path)
+        out.append(files(name + "/", path) if kind == "d" else item(name, "xdg-open", path))
+    return out
+
+
+def recent():
+    size = read(DATA + "/recent-size").strip()
+    size = int(size) if size in ("5", "10", "20", "50") else 10
+    found = []
+    for tag in re.findall(r"<bookmark\s[^>]*>", read(HOME + "/.local/share/recently-used.xbel")):
+        href = re.search(r'href="file://([^"]*)"', tag)
+        modified = re.search(r'modified="([^"]*)"', tag)
+        if href:
+            found.append((modified.group(1) if modified else "", unquote(unescape(href.group(1)))))
+    paths = [p for _, p in sorted(found, reverse=True) if printable(p) and os.path.exists(p)][:size]
+    names = [os.path.basename(p) for p in paths]
+    for path, name in zip(paths, names):
+        if names.count(name) > 1:
+            name = os.path.basename(os.path.dirname(path)) + "/" + name
+        yield item(short(name), "xdg-open", path)
+
+
+def drives():
+    """Partitions with a filesystem, mounted or not; the system mounts are left out."""
+    try:
+        r = subprocess.run(["lsblk", "-J", "-p", "-o", "NAME,LABEL,MOUNTPOINT,TYPE,FSTYPE,SIZE"], capture_output=True, text=True)
+        todo = json.loads(r.stdout)["blockdevices"]
+    except (OSError, ValueError, KeyError):
+        return []
+    found = []
+    while todo:
+        d = todo.pop(0)
+        todo = d.get("children", []) + todo
+        fs, mount = d.get("fstype") or "", d.get("mountpoint") or ""
+        system = any(mount == p or (p != "/" and mount.startswith(p + "/")) for p in SYSTEM)
+        if d.get("type") == "part" and fs and not fs.startswith("crypto") and not fs.endswith("_member") and fs != "swap" and not system:
+            found.append((d["name"], d.get("label") or os.path.basename(d["name"]), mount, d.get("size") or ""))
+    return found
+
+
+def menu():
+    me = ("noctabox", "places-menu")
+    out = ["<openbox_pipe_menu>", files("Home", HOME)]
+    out += [files(n, f"{HOME}/{n}") for n in FOLDERS if os.path.isdir(f"{HOME}/{n}")]
+    # follows Luciole's "Show Network" switch
+    if re.search(r"(?m)^show_network\s*=\s*true", read(HOME + "/.config/luciole/settings.toml")):
+        out.append(files("Network", "network:///"))
+    try:
+        trashed = len(os.listdir(HOME + "/.local/share/Trash/files"))
+    except OSError:
+        trashed = 0
+    empty = [sub("empty", "Empty...", [item("Delete for good", *me, "empty-trash")])] if trashed else []
+    out.append(sub("trash", f"Trash ({trashed})" if trashed else "Trash", [files("Open", "trash:///"), *empty]))
+    out.append("<separator/>")
+    for ident, label, body in (("bookmarks", "Bookmarks", list(bookmarks())), ("quick", "Quick", quick()), ("recent", "Recent", list(recent()))):
+        if body:
+            out.append(sub(ident, label, body))
+    disks = []
+    for i, (dev, name, mount, size) in enumerate(drives()):
+        if not printable(name + mount):
+            continue
+        label = f"{short(name)}  {size}"
+        if mount:
+            disks.append(sub(f"drive-{i}", "● " + label, [files("Open", mount), item("Unmount", *me, "unmount", dev)]))
+        else:
+            disks.append(item("○ " + label, *me, "mount", dev))
+    if disks:
+        out.append(sub("drives", "Drives", disks))
+    out.append("<separator/>")
+    if shutil.which("fsearch"):
+        out.append(item("FSearch", "jumpapp", "-m", "fsearch"))
+    out.append(item("Places panel", "noctalia", "msg", "panel-toggle", "noctabox/places:main"))
+    out.append("</openbox_pipe_menu>")
+    print("\n".join(out))
+
+
+def notify(title, text):
+    subprocess.run(["notify-send", "-a", "Places", title, text], check=False)
+
+
+def mount(dev):
+    r = subprocess.run(["udisksctl", "mount", "-b", dev], capture_output=True, text=True)
+    m = re.search(r" at (/.*?)\.?\s*$", r.stdout)
+    if r.returncode or not m:
+        notify("Mount failed", f"{dev}: {r.stderr.strip()}")
+        return 1
+    subprocess.run(["noctabox", "files", m.group(1)], check=False)
+    return 0
+
+
+def unmount(dev):
+    r = subprocess.run(["udisksctl", "unmount", "-b", dev], capture_output=True, text=True)
+    if not r.returncode:
+        notify("Unmounted", dev)
+        return 0
+    text = r.stderr.strip()
+    if "busy" in text:
+        # name the programs that hold the drive
+        users = subprocess.run(["sh", "-c", 'fuser -vm "$1" 2>&1 | awk \'NR>1 && !/kernel/ {print $NF}\' | sort -u | paste -sd, -',
+                                "_", dev], capture_output=True, text=True).stdout.strip()
+        if users:
+            text = f"in use by {users}. Close it there first."
+    notify("Unmount failed", f"{dev}: {text}")
+    return 1
+
+
+def main(a):
+    if not a:
+        menu()
+    elif a[0] == "mount" and len(a) == 2:
+        return mount(a[1])
+    elif a[0] == "unmount" and len(a) == 2:
+        return unmount(a[1])
+    elif a[0] == "project" and len(a) <= 2:
+        os.makedirs(DATA, exist_ok=True)
+        with open(DATA + "/quick-active", "w") as f:
+            f.write((a[1] if len(a) == 2 else "") + "\n")
+    elif a[0] == "empty-trash":
+        if subprocess.run(["gio", "trash", "--empty"]).returncode:
+            notify("Places", "Could not empty the trash")
+            return 1
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
