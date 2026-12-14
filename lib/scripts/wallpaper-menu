@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# labwc pipe menu for the wallpaper folders and slideshow, a small-screen alternative to the panel.
+#   noctabox wallpaper-menu        print the menu
+#   noctabox wallpaper-menu add    choose a folder and make it the wallpaper directory
+set -euo pipefail
+
+list=${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/noctalia/plugins/data/noctabox/wallpaper-dirs/dirs
+
+# strings come back quoted: single quotes, or double quotes when the value holds an apostrophe
+get() {
+    local v
+    v=$(noctalia msg config-get "$1" 2>/dev/null) || v=
+    case $v in
+        \'*\') v=${v:1:-1} ;;
+        \"*\") v=${v:1:-1}; v=${v//\\\"/\"}; v=${v//\\\\/\\} ;;
+    esac
+    printf '%s' "$v"
+}
+
+if [[ ${1:-} == add ]]; then
+    d=$(yad --file --directory --center --width=700 --height=450 --title="Wallpaper folder" --filename="$HOME/") || exit 0
+    exec noctabox wallpaper-dir "$d"
+fi
+
+xml() { local s=$1; s=${s//&/\&amp;}; s=${s//</\&lt;}; s=${s//>/\&gt;}; printf '%s' "${s//\"/\&quot;}"; }
+# one argument of a labwc command, which is split like a shell line
+quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+mark() { [[ $1 == "$2" ]] && printf '● ' || printf '○ '; }
+item() { printf '<item label="%s"><action name="Execute"><command>%s</command></action></item>\n' "$(xml "$1")" "$(xml "$2")"; }
+
+current=$(get wallpaper.directory)
+auto=$(get wallpaper.automation.enabled)
+order=$(get wallpaper.automation.order)
+secs=$(get wallpaper.automation.interval_seconds)
+[[ $secs =~ ^[0-9]+$ ]] || secs=0
+set_auto="noctalia msg config-set wallpaper.automation"
+
+dirs=()
+if [[ -f $list ]]; then
+    while IFS= read -r d || [[ -n $d ]]; do
+        [[ -d $d ]] && dirs+=("$d")
+    done < "$list"
+fi
+# The folder in use may not be saved yet; choosing another one must not lose it.
+if [[ -d $current ]] && ! grep -qxF -- "$current" "$list" 2>/dev/null; then
+    dirs=("$current" "${dirs[@]}")
+    {
+        mkdir -p "${list%/*}"
+        [[ ! -s $list || -z $(tail -c1 "$list") ]] || echo >> "$list"
+        echo "$current" >> "$list"
+    } || true
+fi
+declare -A count=()
+for d in "${dirs[@]}"; do name=${d##*/}; count[x$name]=$((${count[x$name]:-0} + 1)); done
+
+echo '<openbox_pipe_menu>'
+# Controls first: a long folder list runs off the bottom of a low screen.
+item "Next wallpaper" "noctalia msg wallpaper-next"
+[[ $auto == true ]] && state=on || state=off
+item "Slideshow ($state)" "noctabox slideshow"
+echo '<menu id="wallpaper-menu-interval" label="Every...">'
+for m in 1 5 10 30 60; do
+    item "$(mark "$((m * 60))" "$secs")$m min" "$set_auto.interval_seconds $((m * 60))"
+done
+echo '</menu>'
+echo '<menu id="wallpaper-menu-order" label="Order">'
+item "$(mark random "$order")Random" "$set_auto.order '\"random\"'"
+item "$(mark alphabetical "$order")Alphabetical" "$set_auto.order '\"alphabetical\"'"
+echo '</menu>'
+echo '<separator/>'
+item "Add folder..." "noctabox wallpaper-menu add"
+((${#dirs[@]})) || echo '<item label="No saved folders"/>'
+for d in "${dirs[@]}"; do
+    name=${d##*/}
+    if [[ ${count[x$name]} -gt 1 ]]; then parent=${d%/*}; name=${parent##*/}/$name; fi
+    item "$(mark "$d" "$current")$name" "noctabox wallpaper-dir $(quote "$d")"
+done
+echo '</openbox_pipe_menu>'
