@@ -64,6 +64,10 @@ case ${1:-} in
     --uninstall)
         [[ -s $state ]] || { echo "Nothing recorded in $state"; exit 0; }
         mapfile -t pkgs < <(while read -r p; do pacman -Qq "$p" 2>/dev/null; done < "$state")
+        # first: without noctabox the greeter preselects a missing session
+        if [[ -f ${XDG_STATE_HOME:-$HOME/.local/state}/noctabox/previous-login-manager ]]; then
+            "$dir/lib/scripts/extras" restore-login || echo "Login manager unchanged." >&2
+        fi
         (( ${#pkgs[@]} )) && sudo pacman -Rns "${pkgs[@]}"
         rm -f "$state"
         exit 0 ;;
@@ -152,6 +156,11 @@ if [[ -d $conf/noctabox && ! -e $al ]]; then
     al_new=1
 fi
 
+# ly is enabled per tty, without the display-manager.service link
+has_login=
+if [[ -L /etc/systemd/system/display-manager.service ]] \
+    || compgen -G '/etc/systemd/system/*.wants/ly@*.service' >/dev/null; then has_login=1; fi
+
 report() {
     local opt=() p
     echo; echo "Install summary"
@@ -177,8 +186,8 @@ report() {
     pl=$conf/noctabox/music/yt_music_list.csv src=$dir/configs/music/yt_music_list.csv
     if [[ ! -e $pl && ! -L $pl ]]; then install -Dm644 "$src" "$pl"; echo "[done] copied the default /music playlist to $pl"
     elif ! cmp -s "$src" "$pl"; then echo "[todo] /music playlist differs from the default: meld $src $pl"; fi
-    if [[ -f /usr/share/wayland-sessions/noctabox.desktop ]]; then echo "[todo] pick \"noctabox\" at the login screen"
-    else echo "[todo] noctabox.desktop session file is missing: reinstall the package"; fi
+    if [[ ! -f /usr/share/wayland-sessions/noctabox.desktop ]]; then echo "[todo] noctabox.desktop session file is missing: reinstall the package"
+    elif [[ -n $has_login ]]; then echo "[todo] pick \"noctabox\" at the login screen"; fi
     [[ ! -f $conf/noctabox/autostart ]] || grep -q autostart.local "$conf/noctabox/autostart" \
         || echo "[todo] autostart: add the line  [ -f ~/.config/noctabox/autostart.local ] && bash ~/.config/noctabox/autostart.local &"
     grep -qv '^\s*\(#\|$\)' "$al" 2>/dev/null \
@@ -191,11 +200,11 @@ report() {
         pacman -Qq "$p" >/dev/null 2>&1 || opt+=("$p")
     done
     if (( ${#opt[@]} )); then echo "[todo] optional packages not installed: ${opt[*]}"; fi
-    echo "[todo] log out and back in"
+    [[ -z $has_login ]] || echo "[todo] log out and back in"
 }
 report
 # After the report: it ends by offering a reboot.
-if [[ ! -L /etc/systemd/system/display-manager.service ]] \
-    && gum confirm "No login screen yet. Install greetd with the Noctalia greeter?"; then
+if [[ -z $has_login ]]; then
+    echo; echo "No login screen yet."
     "$dir/lib/scripts/extras" login
 fi

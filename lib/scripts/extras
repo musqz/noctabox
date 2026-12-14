@@ -133,7 +133,7 @@ declare -A plan=(
     [radio]="install pyradio"
     [sysinfo]="install fastfetch inxi"
     [kitty]="install kitty"
-    [login]="install greetd and noctalia-greeter, back up and write $greetd_conf, enable greetd instead of the current login manager"
+    [login]="install greetd and noctalia-greeter, back up and write $greetd_conf, enable greetd instead of the current login manager, boot to the graphical target"
 )
 
 is_done() {
@@ -166,7 +166,12 @@ run() {
 case ${1:-} in
     "") ;;
     -h|--help) usage; exit 0 ;;
-    login) login_install; exit ;;
+    login)
+        # a second run would record greetd as the way back
+        ! login_done || { echo "The login screen is already set up."; exit 0; }
+        echo "This will: ${plan[login]}"
+        if gum confirm "Continue?"; then login_install; else echo "Later: noctabox extras login"; fi
+        exit ;;
     restore-login) restore_login "${2:-}"; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
