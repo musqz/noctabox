@@ -54,6 +54,11 @@ for want in sys.argv[1:]:
 grep -q '^rec_dir=' "$f" && fail "default not restored"
 "$ms" folder nope 2>/dev/null && fail "unknown folder accepted"
 
+# both menus can be open in one root menu: ids must differ across them
+mkdir -p "$tmp/Videos/Recordings"; touch "$tmp/Videos/Recordings/a.mp4"
+dup=$({ "$ms" shot; "$ms"; } | grep -o 'menu id="[^"]*"' | sort | uniq -d)
+[[ -z $dup ]] || fail "menu ids used twice: $dup"
+
 # typed seconds
 printf '#!/bin/sh\necho 45\n' > "$tmp/bin/yad"
 "$ms" every
